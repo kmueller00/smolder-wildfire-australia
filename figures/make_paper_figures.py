@@ -226,12 +226,19 @@ def events():
         c = np.where(flag & y, 4, c)                   # next 3 days, flagged
         return np.where(~flag & y, 5, c)               # next 3 days, not flagged
 
+    figs = []                                   # (kind, first event, file name): 4 events per figure
     for kind in ("well", "poorly"):
-        n = sum(1 for k in z.files if k.startswith(kind) and k.endswith("_meta"))
+        n_all = sum(1 for k in z.files if k.startswith(kind) and k.endswith("_meta"))
+        figs.append((kind, 0, f"fig_events_{kind}_{year}.png"))
+        if kind == "well" and n_all > 4:
+            figs.append((kind, 4, f"fig_events_{kind}_more_{year}.png"))
+    for kind, first, fname in figs:
+        n_all = sum(1 for k in z.files if k.startswith(kind) and k.endswith("_meta"))
+        n = min(4, n_all - first)
         fig = plt.figure(figsize=(W, 3.4))
         pw, ph, gap, x_ev, y_row = 0.170, 0.170 * W / 3.4, 0.01, (0.11, 0.54), (0.555, 0.085)
         for i in range(n):
-            p = f"{kind}{i}_"; D, y0, x0, _ = z[p + "meta"]
+            p = f"{kind}{first + i}_"; D, y0, x0, _ = z[p + "meta"]
             land, recent, y = z[p + "land"], z[p + "recent"], z[p + "y"]
             lat = LAT0 - (y0 + S / 2) * PX; lon = LON0 + (x0 + S / 2) * PX; nf = int(y.sum())
             col, row = i % 2, i // 2
@@ -248,6 +255,9 @@ def events():
                 hit = int((flag & y).sum()); fa = int((flag & ~y).sum())
                 ax.set_title(f"{title}\n{100 * hit / max(nf, 1):.0f} % caught, {fa:,} false alarms", fontsize=6,
                              color=INK, loc="left", pad=2)
+                rec, prec = hit / max(nf, 1), hit / max(hit + fa, 1)       # within this window
+                f1 = 2 * prec * rec / max(prec + rec, 1e-12); f2 = 5 * prec * rec / max(4 * prec + rec, 1e-12)
+                ax.set_title(f"F1 {f1:.2f}, F2 {f2:.2f}\n", fontsize=6, color=INK, loc="right", pad=2)
                 if j == 0:
                     ax.plot([8, 58], [S - 10, S - 10], color=INK, lw=1.0)
                     ax.text(33, S - 14, "50 km", ha="center", va="bottom", fontsize=6, color=INK)
@@ -258,7 +268,7 @@ def events():
                    matplotlib.lines.Line2D([], [], color=COAST, lw=0.8, label="coastline")]
         fig.legend(handles=handles, loc="lower center", ncol=5, frameon=False, fontsize=6, bbox_to_anchor=(0.5, 0.0),
                    handlelength=1.2, columnspacing=1.0)
-        save(fig, f"fig_events_{kind}_{year}.png", 3.4)
+        save(fig, fname, 3.4)
 
 
 if __name__ == "__main__":

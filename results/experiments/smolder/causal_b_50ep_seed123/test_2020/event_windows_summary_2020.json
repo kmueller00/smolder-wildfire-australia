@@ -1,0 +1,21 @@
+{
+ "year": 2020,
+ "min_fire": 400,
+ "window_px": 192,
+ "stride_px": 64,
+ "n_windows": 1844,
+ "share_smolder_f2_higher": 0.7293926247288504,
+ "share_equal": 0.013557483731019523,
+ "f2_median_smolder": 0.21398647673035548,
+ "f2_median_persistence": 0.15757094048366604,
+ "f2_quartiles_smolder": [
+  0.10031240370331192,
+  0.39766269013805594
+ ],
+ "f2_quartiles_persistence": [
+  0.09186476805620253,
+  0.271154626994043
+ ],
+ "share_smolder_f2_ge_0_5": 0.14533622559652928,
+ "share_smolder_f2_le_0_25": 0.571583514099783
+}

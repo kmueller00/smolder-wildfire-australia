@@ -53,6 +53,54 @@
     "false_alarms": 966
    }
   },
+  "well 5": {
+   "date": "2020-11-20",
+   "fire_px": 532,
+   "persistence": {
+    "caught": 0.34962406015037595,
+    "false_alarms": 926
+   },
+   "full": {
+    "caught": 0.8458646616541353,
+    "false_alarms": 1699
+   }
+  },
+  "well 6": {
+   "date": "2020-11-16",
+   "fire_px": 429,
+   "persistence": {
+    "caught": 0.2703962703962704,
+    "false_alarms": 212
+   },
+   "full": {
+    "caught": 0.5384615384615384,
+    "false_alarms": 307
+   }
+  },
+  "well 7": {
+   "date": "2020-07-21",
+   "fire_px": 486,
+   "persistence": {
+    "caught": 0.345679012345679,
+    "false_alarms": 684
+   },
+   "full": {
+    "caught": 0.6460905349794238,
+    "false_alarms": 772
+   }
+  },
+  "well 8": {
+   "date": "2020-02-01",
+   "fire_px": 469,
+   "persistence": {
+    "caught": 0.5373134328358209,
+    "false_alarms": 626
+   },
+   "full": {
+    "caught": 0.8059701492537313,
+    "false_alarms": 645
+   }
+  },
   "poorly 1": {
    "date": "2020-06-02",
    "fire_px": 1504,
@@ -99,6 +147,54 @@
    "full": {
     "caught": 0.12004069175991862,
     "false_alarms": 1105
+   }
+  },
+  "poorly 5": {
+   "date": "2020-08-26",
+   "fire_px": 898,
+   "persistence": {
+    "caught": 0.10133630289532294,
+    "false_alarms": 586
+   },
+   "full": {
+    "caught": 0.21269487750556793,
+    "false_alarms": 669
+   }
+  },
+  "poorly 6": {
+   "date": "2020-07-21",
+   "fire_px": 897,
+   "persistence": {
+    "caught": 0.07915273132664437,
+    "false_alarms": 976
+   },
+   "full": {
+    "caught": 0.07357859531772576,
+    "false_alarms": 541
+   }
+  },
+  "poorly 7": {
+   "date": "2020-07-13",
+   "fire_px": 876,
+   "persistence": {
+    "caught": 0.07534246575342465,
+    "false_alarms": 317
+   },
+   "full": {
+    "caught": 0.10844748858447488,
+    "false_alarms": 197
+   }
+  },
+  "poorly 8": {
+   "date": "2020-11-14",
+   "fire_px": 854,
+   "persistence": {
+    "caught": 0.04566744730679157,
+    "false_alarms": 66
+   },
+   "full": {
+    "caught": 0.19789227166276346,
+    "false_alarms": 474
    }
   }
  }

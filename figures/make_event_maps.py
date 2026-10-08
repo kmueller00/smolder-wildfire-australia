@@ -46,7 +46,7 @@ THRESHOLD_CRIT = os.environ.get("THRESHOLD_CRIT", "f2")
 NAME_IN_AB = {"persistence": "persistence", "full": "SMOLDER"}     # names in adaptive_budget json
 BLOCK, WIN = 64, 3                        # windows of 3 x 3 blocks = 192 px, stride 64 px
 MIN_FIRE = 400
-N_EV = 4
+N_EV = int(os.environ.get("N_EV", 4))          # events per kind (the first 4 do not change with more)
 SEP_DAYS, SEP_PX = 30, 300
 RANKINGS = ["persistence", "full"]
 TITLES = {"persistence": "Persistence", "full": "SMOLDER"}
@@ -144,6 +144,7 @@ def compute():
     with Pool(int(os.environ.get("WORKERS", 24)), initializer=_init) as pool:
         res = list(pool.imap(_day, [(int(D), i) for i, D in enumerate(days)], chunksize=2))
     cand = []                                  # (kind, sort key, D, row, wy, wx, stats)
+    allw = []                                  # every fire-active window: F2 of SMOLDER and persistence, fire
     for D, row, b in res:
         w = {k: _win(v) for k, v in b.items()}
         fire = w["fire"]
@@ -154,10 +155,25 @@ def compute():
                       **{f"f2_{n}": float(f2[n][wy, wx]) for n in RANKINGS},
                       **{f"hit_{n}": int(w[f"hit_{n}"][wy, wx]) for n in RANKINGS},
                       **{f"fa_{n}": int(w[f"fa_{n}"][wy, wx]) for n in RANKINGS})
+            allw.append((st["f2_full"], st["f2_persistence"], st["fire"]))
             if st["f2_full"] >= 0.5:
                 cand.append(("well", st["f2_full"] - st["f2_persistence"], D, row, wy, wx, st))
             if st["f2_full"] <= 0.25:
                 cand.append(("poorly", st["fire"], D, row, wy, wx, st))
+    # how the chosen events sit among all fire-active windows (overlapping 192 px windows, stride 64 px)
+    a = np.array(allw)
+    summary = dict(year=YEAR, min_fire=MIN_FIRE, window_px=WIN * BLOCK, stride_px=BLOCK, n_windows=int(len(a)),
+                   share_smolder_f2_higher=float((a[:, 0] > a[:, 1]).mean()),
+                   share_equal=float((a[:, 0] == a[:, 1]).mean()),
+                   f2_median_smolder=float(np.median(a[:, 0])), f2_median_persistence=float(np.median(a[:, 1])),
+                   f2_quartiles_smolder=np.percentile(a[:, 0], [25, 75]).tolist(),
+                   f2_quartiles_persistence=np.percentile(a[:, 1], [25, 75]).tolist(),
+                   share_smolder_f2_ge_0_5=float((a[:, 0] >= 0.5).mean()),
+                   share_smolder_f2_le_0_25=float((a[:, 0] <= 0.25).mean()))
+    import json
+    res_dir = os.environ.get("EVENT_RES", os.path.join(HERE, "..", "results", "experiments", "smolder"))
+    json.dump(summary, open(os.path.join(res_dir, f"event_windows_summary_{YEAR}.json"), "w"), indent=1)
+    print("windows:", summary, flush=True)
     chosen = {"well": [], "poorly": []}
     for kind in chosen:
         for c in sorted([c for c in cand if c[0] == kind], key=lambda c: -c[1]):
