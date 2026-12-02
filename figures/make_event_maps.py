@@ -29,16 +29,15 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
-from matplotlib.patches import Patch
 
-from style_smolder import INK, PANEL_BG
+from style_smolder import INK
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = int(os.environ.get("YEAR", 2019))
 CACHE = os.environ.get("EVENT_CACHE", os.path.join(HERE, "data", f"event_maps_{YEAR}.npz"))
 FIG_OUT = os.environ.get("FIG_OUT", HERE)
-OUTS = {"well": os.path.join(FIG_OUT, f"fig_events_well_{YEAR}.png"),
-        "poorly": os.path.join(FIG_OUT, f"fig_events_poorly_{YEAR}.png")}
+OUTS = {"well": os.path.join(FIG_OUT, f"fig_events_well_{YEAR}_v2.png"),
+        "poorly": os.path.join(FIG_OUT, f"fig_events_poorly_{YEAR}_v2.png")}
 LON0, LAT0, PX = 112.904998779, -9.005000113999998, 0.01
 BUDGET = float(os.environ.get("BUDGET", 0.0013))
 THRESHOLDS_FROM = os.environ.get("THRESHOLDS_FROM")
@@ -56,9 +55,14 @@ SCORES = {"full": os.environ.get("EVENT_SCORES", f"{SCORE_DIR}/full_model_seed12
 OCEAN = "#FFFFFF"
 LAND = "#ECECEE"
 RECENT = "#505055"          # fire on days D-2..D (what persistence knows)
-HIT = "#2166AC"             # flagged, and fire followed
-MISS = "#B2182B"            # fire followed, not flagged
-FALSE = "#9EC3E0"           # flagged, no fire followed
+HIT = "#33BD80"             # fire in the next 3 days inside the flagged area (caught)
+MISS = "#A60E00"            # fire in the next 3 days, not flagged (missed)
+FALSE = "#E8710A"           # flagged, no fire followed (false alarm)
+# Shades chosen for deuteranopia and protanopia: CIEDE2000 between green and red is 29
+# (deuteranopia) and 45 (protanopia simulation, Machado et al. 2009, severity 1), and every
+# pair of the map colours is >= 17.7 in both views (figures/cvd_palette_check.py writes
+# results/experiments/smolder/causal_b_50ep_seed123/test_2020/event_map_colours_cvd.json).
+# `python make_event_maps.py --cvd` writes the simulated views next to the figures.
 G = {}
 
 
@@ -207,61 +211,135 @@ def compute():
 
 # --------------------------------------------------------------------- plot
 def _rgb(land, recent, y, flag):
-    """Category map: 0 ocean, 1 land, 2 recent fire, 3 hit, 4 miss, 5 false alarm."""
+    """Category map: 0 ocean, 1 land, 2 recent fire, 3 caught, 4 missed, 5 false alarm.
+    Draw order: false alarms, then caught and missed target fire, then the fire of
+    the 3 days before on top, except where fire also burns in the target window
+    (a pixel that burned before and after is grey only if it did not burn in the
+    target window)."""
     c = np.where(land, 1, 0)
-    c = np.where(recent, 2, c)
-    if flag is None:
-        c = np.where(y, 4, c)
-    else:
-        c = np.where(flag & ~y, 5, c)
-        c = np.where(flag & y, 3, c)
-        c = np.where(~flag & y, 4, c)
+    c = np.where(flag & ~y, 5, c)
+    c = np.where(flag & y, 3, c)
+    c = np.where(~flag & y, 4, c)
+    c = np.where(recent & ~y, 2, c)
     return c
 
 
+# region lookup from the window centre, no internet: states and territories by
+# longitude / latitude boxes (the VIC / NSW border follows the Murray, roughly)
+_STATES = {  # name: (lat_min, lat_max, lon_min, lon_max) for the N/S/E/W qualifier
+    "Western Australia": (-35.1, -13.7, 112.9, 129.0), "Northern Territory": (-26.0, -10.9, 129.0, 138.0),
+    "South Australia": (-38.1, -26.0, 129.0, 141.0), "Queensland": (-29.2, -10.7, 138.0, 153.6),
+    "New South Wales": (-37.5, -28.2, 141.0, 153.6), "Victoria": (-39.2, -34.0, 141.0, 150.0),
+    "Tasmania": (-43.7, -39.5, 144.6, 148.4)}
+_MURRAY = ([141.0, 143.5, 145.0, 147.0, 148.0, 149.0, 150.0], [-34.0, -35.1, -35.9, -36.0, -36.5, -37.0, -37.5])
+
+
+def region_name(lat, lon):
+    if lat < -39.5 and lon > 143.5:
+        st = "Tasmania"
+    elif lon < 129:
+        st = "Western Australia"
+    elif lon < 138:
+        st = "Northern Territory" if lat > -26 else "South Australia"
+    elif lon < 141:
+        st = "Queensland" if lat > -26 else "South Australia"
+    elif lat > -29:
+        st = "Queensland"
+    else:
+        st = "Victoria" if lat < np.interp(lon, *_MURRAY) else "New South Wales"
+    la0, la1, lo0, lo1 = _STATES[st]
+    fy, fx = (lat - la0) / (la1 - la0), (lon - lo0) / (lo1 - lo0)
+    v = "N" if fy >= 0.6 else "S" if fy <= 0.4 else ""
+    h = "E" if fx >= 0.75 else "W" if fx <= 0.25 else ""
+    return f"{v}{h} {st}" if v or h else f"Central {st}"
+
+
 def plot():
+    import datetime
+    from matplotlib.patches import Patch
     z = np.load(CACHE)
     cmap = ListedColormap([OCEAN, LAND, RECENT, HIT, MISS, FALSE])
     S = WIN * BLOCK
+    CM = 1 / 2.54
+    W = 13.0 * CM                                   # final width 13 cm (370 pt)
+    mx, gap_in, gap_pair = 0.05, 0.035, 0.13        # margins and gaps in inches
+    pw = (W - 2 * mx - 2 * gap_in - gap_pair) / 4   # panel width = height
+    lab_h, num_h, top_h, leg_h = 0.27, 0.19, 0.33, 0.24
+    # EVENT_OFFSET=4 EVENT_KINDS=well plots the events ranked 5 to 8 (cache with 8 events per kind)
+    off = int(os.environ.get("EVENT_OFFSET", 0))
+    kinds = os.environ.get("EVENT_KINDS", "well,poorly").split(",")
     for kind, out in OUTS.items():
-        n = sum(1 for k in z.files if k.startswith(kind) and k.endswith("_meta"))
-        fig, axes = plt.subplots(n, 1 + len(RANKINGS), figsize=(10.6, 3.65 * n), facecolor="white")
-        axes = np.atleast_2d(axes)
+        if kind not in kinds:
+            continue
+        if off:
+            out = out.replace(f"_{kind}_", f"_{kind}_more_")
+        n = min(int(os.environ.get("N_PLOT", 4)),
+                sum(1 for k in z.files if k.startswith(kind) and k.endswith("_meta")) - off)
+        rows = (n + 1) // 2
+        H = top_h + rows * (lab_h + pw + num_h) + leg_h
+        fig = plt.figure(figsize=(W, H), facecolor="white")
         for i in range(n):
-            p = f"{kind}{i}_"
+            p = f"{kind}{i + off}_"
             D, y0, x0, _ = z[p + "meta"]
             land, recent, y = z[p + "land"], z[p + "recent"], z[p + "y"]
             lat = LAT0 - (y0 + S / 2) * PX
             lon = LON0 + (x0 + S / 2) * PX
             n_fire = int(y.sum())
-            for j, col in enumerate(["obs"] + RANKINGS):
-                ax = axes[i, j]
-                flag = None if col == "obs" else z[p + col]
+            r, c = divmod(i, 2)
+            left = mx + c * (2 * pw + gap_in + gap_pair)
+            ytop = top_h + r * (lab_h + pw + num_h)
+            d = datetime.date.fromisoformat(str(z[p + "date"]))
+            fig.text(left / W, 1 - (ytop + 0.02) / H,
+                     f"{d.day} {d.strftime('%b')} {d.year}, {region_name(lat, lon)}",
+                     fontsize=7.5, fontweight="bold", color=INK, ha="left", va="top")
+            fig.text(left / W, 1 - (ytop + 0.135) / H, f"{n_fire:,} fire pixels in the next 3 days",
+                     fontsize=7, color=INK, ha="left", va="top")
+            for j, col in enumerate(RANKINGS):
+                lx = left + j * (pw + gap_in)
+                ax = fig.add_axes([lx / W, 1 - (ytop + lab_h + pw) / H, pw / W, pw / H])
+                flag = z[p + col]
                 ax.imshow(_rgb(land, recent, y, flag), cmap=cmap, vmin=-0.5, vmax=5.5, interpolation="nearest")
+                ax.contour(land.astype(float), levels=[0.5], colors="#9A9AA0", linewidths=0.35)
                 ax.set_xticks([]); ax.set_yticks([])
                 for s in ax.spines.values():
-                    s.set_color("#9A9AA0")
-                if col == "obs":
-                    ax.set_title(f"{str(z[p + 'date'])}  ({abs(lat):.1f}°S, {lon:.1f}°E)\n"
-                                 f"fire next 3 days: {n_fire:,} px", fontsize=10, color=INK, loc="left")
-                    ax.set_ylabel(f"Event {i + 1}", fontsize=11, color=INK)
-                else:
-                    hit = int((flag & y).sum()); fa = int((flag & ~y).sum())
-                    rec = hit / max(n_fire, 1)
-                    ax.set_title(f"{TITLES[col]}\ncaught {100 * rec:.0f} %, {fa:,} false alarms",
-                                 fontsize=10, color=INK, loc="left")
-            axes[i, 0].plot([8, 8 + 50], [S - 10, S - 10], color=INK, lw=2)
-            axes[i, 0].text(8 + 25, S - 14, "50 km", ha="center", va="bottom", fontsize=8, color=INK,
-                            bbox=dict(facecolor="white", edgecolor="none", alpha=0.8, pad=1.5))
-        handles = [Patch(color=RECENT, label="fire on issue day and 2 days before (D-2..D)"),
-                   Patch(color=HIT, label="flagged, fire followed (hit)"),
-                   Patch(color=MISS, label="fire followed, not flagged (miss; left: all fire D+1..D+3)"),
-                   Patch(color=FALSE, label="flagged, no fire followed (false alarm)")]
-        fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False, fontsize=10)
-        fig.tight_layout(rect=(0, 0.06, 1, 1))
-        fig.savefig(out, dpi=150)
+                    s.set_color("#9A9AA0"); s.set_linewidth(0.4)
+                if i < 2:                                 # column titles once, at the very top
+                    fig.text((lx + pw / 2) / W, 1 - (top_h - 0.02) / H,
+                             "Persistence\n(rule of thumb)" if col == "persistence" else "SMOLDER",
+                             fontsize=7.5, fontweight="bold", color=INK, ha="center", va="bottom",
+                             linespacing=1.1)
+                hit = int((flag & y).sum())
+                ax.text(0.5, -0.035, f"{100 * hit / max(n_fire, 1):.0f} % caught", transform=ax.transAxes,
+                        fontsize=10, fontweight="bold", color=INK, ha="center", va="top")
+                if i == 0 and j == 0:                     # one scale bar, first panel only
+                    ax.plot([8, 8 + 50], [S - 12, S - 12], color=INK, lw=1.1, solid_capstyle="butt")
+                    ax.text(8 + 25, S - 16, "50 km", ha="center", va="bottom", fontsize=7, color=INK,
+                            bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=0.8))
+        handles = [Patch(color=HIT, label="fire caught (flagged)"), Patch(color=MISS, label="fire missed (not flagged)"),
+                   Patch(color=FALSE, label="flagged, no fire"), Patch(color=RECENT, label="fire in the 3 days before")]
+        fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=7, handlelength=0.9,
+                   handleheight=0.9, handletextpad=0.4, columnspacing=1.0, borderaxespad=0.1,
+                   bbox_to_anchor=(0.5, 0.0))
+        for ext in ("png", "pdf"):
+            fig.savefig(out.replace(".png", f".{ext}"), dpi=300, facecolor="white")
         plt.close(fig)
-        print("wrote", out)
+        print("wrote", out, f"({W / CM:.1f} x {H / CM:.1f} cm)")
+
+
+def cvd_check():
+    """Deuteranopia / protanopia views of each figure (Machado et al. 2009, severity 1)
+    and the CIEDE2000 distances between the category colours."""
+    from PIL import Image
+    M = {"deuteranopia": np.array([[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]]),
+         "protanopia": np.array([[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]])}
+    for kind, out in OUTS.items():
+        im = np.asarray(Image.open(out).convert("RGB")) / 255.0
+        lin = np.where(im <= 0.04045, im / 12.92, ((im + 0.055) / 1.055) ** 2.4)
+        for name, m in M.items():
+            s = np.clip(lin @ m.T, 0, 1)
+            s = np.where(s <= 0.0031308, s * 12.92, 1.055 * s ** (1 / 2.4) - 0.055)
+            Image.fromarray((s * 255 + 0.5).astype(np.uint8)).save(out.replace(".png", f"_{name}.png"))
+            print("wrote", out.replace(".png", f"_{name}.png"))
 
 
 def event_table():
@@ -302,5 +380,7 @@ if __name__ == "__main__":
         compute()
     elif "--table" in sys.argv:
         event_table()
+    elif "--cvd" in sys.argv:
+        cvd_check()
     else:
         plot()

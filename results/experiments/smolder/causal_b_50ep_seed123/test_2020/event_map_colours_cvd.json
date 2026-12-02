@@ -1,0 +1,111 @@
+{
+ "method": "Machado et al. 2009 simulation, severity 1, CIEDE2000",
+ "used": {
+  "colours": {
+   "caught": "#33BD80",
+   "missed": "#A60E00",
+   "flagged_no_fire": "#E8710A",
+   "fire_before": "#505055",
+   "land": "#ECECEE"
+  },
+  "normal vision": {
+   "pairs": {
+    "caught vs missed": 72.7,
+    "caught vs flagged_no_fire": 54.8,
+    "caught vs fire_before": 43.9,
+    "caught vs land": 31.3,
+    "missed vs flagged_no_fire": 28.8,
+    "missed vs fire_before": 29.4,
+    "missed vs land": 56.4,
+    "flagged_no_fire vs fire_before": 40.2,
+    "flagged_no_fire vs land": 37.4,
+    "fire_before vs land": 49.5
+   },
+   "minimum": 28.8
+  },
+  "deuteranopia": {
+   "pairs": {
+    "caught vs missed": 29.2,
+    "caught vs flagged_no_fire": 17.7,
+    "caught vs fire_before": 36.0,
+    "caught vs land": 23.0,
+    "missed vs flagged_no_fire": 25.5,
+    "missed vs fire_before": 26.7,
+    "missed vs land": 49.8,
+    "flagged_no_fire vs fire_before": 42.9,
+    "flagged_no_fire vs land": 34.6,
+    "fire_before vs land": 49.6
+   },
+   "minimum": 17.7
+  },
+  "protanopia": {
+   "pairs": {
+    "caught vs missed": 45.1,
+    "caught vs flagged_no_fire": 18.0,
+    "caught vs fire_before": 41.6,
+    "caught vs land": 23.7,
+    "missed vs flagged_no_fire": 26.2,
+    "missed vs fire_before": 24.0,
+    "missed vs land": 63.3,
+    "flagged_no_fire vs fire_before": 34.6,
+    "flagged_no_fire vs land": 39.4,
+    "fire_before vs land": 49.5
+   },
+   "minimum": 18.0
+  }
+ },
+ "first_suggestion": {
+  "colours": {
+   "caught": "#1FA34A",
+   "missed": "#D62728",
+   "flagged_no_fire": "#F28E2B",
+   "fire_before": "#505055",
+   "land": "#ECECEE"
+  },
+  "normal vision": {
+   "pairs": {
+    "caught vs missed": 71.9,
+    "caught vs flagged_no_fire": 49.7,
+    "caught vs fire_before": 37.9,
+    "caught vs land": 37.1,
+    "missed vs flagged_no_fire": 29.6,
+    "missed vs fire_before": 31.7,
+    "missed vs land": 46.1,
+    "flagged_no_fire vs fire_before": 45.3,
+    "flagged_no_fire vs land": 33.1,
+    "fire_before vs land": 49.5
+   },
+   "minimum": 29.6
+  },
+  "deuteranopia": {
+   "pairs": {
+    "caught vs missed": 8.0,
+    "caught vs flagged_no_fire": 15.7,
+    "caught vs fire_before": 31.4,
+    "caught vs land": 33.1,
+    "missed vs flagged_no_fire": 17.3,
+    "missed vs fire_before": 31.7,
+    "missed vs land": 39.7,
+    "flagged_no_fire vs fire_before": 47.2,
+    "flagged_no_fire vs land": 31.4,
+    "fire_before vs land": 49.6
+   },
+   "minimum": 8.0
+  },
+  "protanopia": {
+   "pairs": {
+    "caught vs missed": 24.9,
+    "caught vs flagged_no_fire": 5.4,
+    "caught vs fire_before": 37.2,
+    "caught vs land": 32.9,
+    "missed vs flagged_no_fire": 28.2,
+    "missed vs fire_before": 21.6,
+    "missed vs land": 50.3,
+    "flagged_no_fire vs fire_before": 41.1,
+    "flagged_no_fire vs land": 34.7,
+    "fire_before vs land": 49.5
+   },
+   "minimum": 5.4
+  }
+ }
+}

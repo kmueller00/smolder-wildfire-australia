@@ -1,0 +1,50 @@
+{
+ "base_rate_val_y_mean": 0.0003727672446984,
+ "averaged_epochs_final": [
+  20,
+  34,
+  37
+ ],
+ "averaged_epochs_flips": [
+  39,
+  45,
+  49
+ ],
+ "final": {
+  "val_ap_best": 0.3529446423053741,
+  "val_ap_best_epoch": 20,
+  "val_ap_averaged_epochs": {
+   "20": 0.3529446423053741,
+   "34": 0.3523834347724914,
+   "37": 0.351971685886383
+  },
+  "val_ap_last_epoch": 0.3499172627925873,
+  "val_ap_over_base_rate_best": 946.8231110030496,
+  "val_ap_newfire_max": 0.0058591878041625,
+  "val_ap_newfire_max_epoch": 16,
+  "val_loss_bce_epoch0": 1.8992834091186523,
+  "val_loss_bce_epoch8": 0.8381602764129639,
+  "val_loss_bce_last": 0.8377974629402161,
+  "train_loss_bce_epoch0": 1.93265438079834,
+  "train_loss_bce_epoch8": 0.8548193573951721,
+  "train_loss_bce_last": 0.8533546924591064,
+  "pos_weight_epoch0": 100.0,
+  "pos_weight_epoch8": 20.0,
+  "pos_weight_last": 20.0,
+  "dice_epochs": [
+   0,
+   1,
+   2
+  ],
+  "lr_epoch0": 0.0003,
+  "lr_last": 2.959907357592662e-07
+ },
+ "flips": {
+  "val_ap_best": 0.3465802371501922,
+  "val_ap_best_epoch": 39,
+  "val_ap_last_epoch": 0.3465285301208496,
+  "val_ap_newfire_max": 0.0055739115923643,
+  "val_ap_newfire_max_epoch": 42
+ },
+ "validation_patches": 1024
+}

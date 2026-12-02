@@ -154,11 +154,14 @@ Configuration: [configs/smolder.env](configs/smolder.env),
 [configs/smolder_final.env](configs/smolder_final.env); weights:
 `checkpoints/smolder_causal_swa.ckpt`.
 
-![training convergence](figures/fig_convergence.png)
+![training of the final model](figures/supplement/fig_training_v2.png)
 
-The loss falls in steps over the first 8 epochs while the positive weight is
-annealed, and stays level afterwards. Validation AP rises to about 0.35 by
-epoch 20 and changes little after that.
+The loss (weighted binary cross-entropy of the main output, training and validation) falls in steps over
+the first 8 epochs while the positive weight is annealed from 100 to 20, and stays level afterwards, so the
+loss scale follows the weight and validation AP is the measure of progress. Validation AP rises to about
+0.35 by epoch 20 (about 950 times the base rate of 0.037 %) and changes little after that; the run with
+random flips and rotations (dashed) ends at the same level. AP for new fire stays below 0.006 throughout.
+Numbers: `results/experiments/final/causal_b_50ep_seed123/training_figure_numbers.json`.
 
 ## How it is evaluated
 
@@ -305,7 +308,10 @@ with half the area; between 3 and 10 km only SMOLDER catches fire; beyond
 thresholds of 2019: where SMOLDER improved most on persistence, and where it
 did worst (`event_maps_2020.json`).
 
-![events where SMOLDER works well](figures/fig_events_well_2020.png)
+Green is fire caught, red fire missed, orange flagged land without fire, grey fire of the three days
+before; the number under each panel is the share of the fire of the next three days that was caught.
+
+![events where SMOLDER works well](figures/fig_events_well_2020_v2.png)
 
 Where SMOLDER works well, all four windows are savanna fires in the north.
 Persistence flags only the last detections and their direct neighbours; SMOLDER flags
@@ -313,12 +319,33 @@ the area into which the fire spreads. On 21 November 2020 (17.6 S 144.6 E, 479 f
 pixels) SMOLDER caught 75.8 % with 290 false alarms, persistence 28.2 % with
 689.
 
-![events where SMOLDER works poorly](figures/fig_events_poorly_2020.png)
+![events where SMOLDER works poorly](figures/fig_events_poorly_2020_v2.png)
 
 Where it works poorly, fire appears far from earlier detections or as many
 small, scattered fires. On 6 February 2020 (33.0 S 119.6 E, 1065 fire pixels)
 the fire was not preceded by detections nearby; SMOLDER caught 0.7 %,
 persistence 3.1 %.
+
+**Precision-recall curves and score reliability.** From the stored scores, with the sampling of the
+national evaluation (every fire pixel and a 1-in-500 sample of the other pixels; `smolder.evaluation.pr_reliability`,
+`figures/make_eval_figures.py`). The AUC-PR of the curves is the one of `national_2019.json` and `national_2020.json`
+(SMOLDER 0.209 and 0.121, persistence 0.061 and 0.036). The SMOLDER value of 2019 depends on which random sample of the
+non-fire pixels is drawn: five samples give 0.203 to 0.213 (standard deviation 0.005), so the third decimal is not
+reliable. Over all pixels (no subsample, 8000 score bins, `roc_by_distance_*.json`) it is 0.205 and 0.128 for SMOLDER,
+0.058 and 0.033 for persistence.
+
+![precision-recall curves](figures/supplement/fig_pr_curves.png)
+
+SMOLDER has the higher precision at every recall up to about 0.9 (2.5 to 6 times that of persistence up to a
+recall of 0.3, 1.5 to 2.2 times at 0.7 to 0.8); the curves cross at a recall of about 0.9 (2019: 0.90 to 0.91,
+2020: 0.88 to 0.90), above which persistence is slightly ahead, as in the pooled ROC-AUC. The circles mark the
+threshold chosen on 2019 (best F2), applied to both years.
+
+The score ranks pixels; it is not a probability. In 2020, 97 % of all pixel-days have a mean score of 0.29 to
+0.32, yet the fraction of pixels that burned differs by a factor of about 40 among them (0.00006 to 0.002); the
+highest 0.01 % of scores (mean 0.91) burned in 37 % of the cases, in 2019 (mean 0.94) in 58 %.
+
+![reliability of the score](figures/supplement/fig_score_reliability.png)
 
 Sources: `results/experiments/smolder/causal_b_50ep_seed123/test_2020/`
 (`national_2020.json`, `comparison_2020.json`, `adaptive_budget_2020.json`,
