@@ -1,0 +1,46 @@
+{
+ "year": 2019,
+ "setting": {
+  "objective": "binary:logistic",
+  "eval_metric": "aucpr",
+  "tree_method": "hist",
+  "max_bin": 256,
+  "subsample": 0.7866815229720313,
+  "colsample_bytree": 0.15165039544533326,
+  "reg_lambda": 1.0287496122197943,
+  "seed": 0,
+  "nthread": 72,
+  "max_depth": 9,
+  "eta": 0.023184014203884426,
+  "min_child_weight": 637.0132693677722,
+  "colsample_bylevel": 0.9773802973188471,
+  "reg_alpha": 8.348566834413244,
+  "gamma": 0.009513434509983109,
+  "max_delta_step": 1.0
+ },
+ "rounds_fire": 821,
+ "auc_pr": {
+  "trees, fire inputs": 0.1953853900865538,
+  "trees, all inputs": 0.20974567442628403,
+  "SMOLDER": 0.20913252334983592
+ },
+ "auc_pr_held_out_days": {
+  "trees, fire inputs": 0.19520709526542876,
+  "trees, all inputs": 0.2088619070912192,
+  "SMOLDER": 0.20984220794117112
+ },
+ "trees, all inputs minus trees, fire inputs": {
+  "auc_pr": 0.014360284339730217,
+  "ci95": [
+   0.009056816565587744,
+   0.020500905052770888
+  ]
+ },
+ "SMOLDER minus trees, fire inputs": {
+  "auc_pr": 0.013747133263282113,
+  "ci95": [
+   0.007575972289175437,
+   0.019880488175935334
+  ]
+ }
+}

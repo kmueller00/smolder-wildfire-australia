@@ -4,8 +4,8 @@ title: "SMOLDER: next-3-day wildfire risk for continental Australia at 1 km"
 authors:
   - family-names: "Müller"
     given-names: "Korbinian"
-version: "2.0"
-date-released: "2026-10-08"
+version: "2.1"
+date-released: "2026-12-11"
 license: MIT
 repository-code: "https://github.com/kmueller00/smolder-wildfire-australia"
 references:
@@ -14,5 +14,5 @@ references:
     authors:
       - family-names: "Müller"
         given-names: "Korbinian"
-    doi: "10.5281/zenodo.21749289"
+    doi: "10.5281/zenodo.23158319"
     license: CC-BY-SA-4.0

@@ -1,0 +1,147 @@
+{
+ "setting": {
+  "variant": "all",
+  "config": "OPTUNA",
+  "params": {
+   "objective": "binary:logistic",
+   "eval_metric": "aucpr",
+   "tree_method": "hist",
+   "max_bin": 256,
+   "subsample": 0.7866815229720313,
+   "colsample_bytree": 0.15165039544533326,
+   "reg_lambda": 1.0287496122197943,
+   "seed": 0,
+   "nthread": 72,
+   "max_depth": 9,
+   "eta": 0.023184014203884426,
+   "min_child_weight": 637.0132693677722,
+   "colsample_bylevel": 0.9773802973188471,
+   "reg_alpha": 8.348566834413244,
+   "gamma": 0.009513434509983109,
+   "max_delta_step": 1.0
+  },
+  "weights": "pow_0.75",
+  "weight_power": 0.75,
+  "n_features": 562,
+  "best_iteration": 663,
+  "val_aucpr": 0.21722630453151393,
+  "val_days": "every 5th issue day of the evaluation year",
+  "n_train": 4647835,
+  "optuna_trial": 18,
+  "minutes": 20.137489950656892
+ },
+ "2019": {
+  "days": 349,
+  "smolder_threshold": 0.3440678621910986,
+  "smolder_area": 0.001071888783442934,
+  "rankings": {
+   "persistence": {
+    "auc_pr": 0.059701561778525224,
+    "roc_auc": 0.9354855502574193,
+    "auc_pr_new": 0.0035755788865422253,
+    "recall_on_smolder_area": 0.2254840073788526,
+    "auc_pr_held_out_days": 0.06054315493127928,
+    "smolder_minus_this": {
+     "auc_pr": 0.1494309615713107,
+     "ci95": [
+      0.13877195745023907,
+      0.1601929599397484
+     ],
+     "share_of_days_smolder_higher": 0.9856733524355301
+    }
+   },
+   "SMOLDER": {
+    "auc_pr": 0.20913252334983592,
+    "roc_auc": 0.9299380343526972,
+    "auc_pr_new": 0.009333760573250053,
+    "recall_on_smolder_area": 0.39481381267275034,
+    "auc_pr_held_out_days": 0.20984220794117092
+   },
+   "trees tuned": {
+    "auc_pr": 0.20974567442628403,
+    "roc_auc": 0.9577761932367401,
+    "auc_pr_new": 0.010725341260912673,
+    "recall_on_smolder_area": 0.3938309360233868,
+    "auc_pr_held_out_days": 0.2088619070912191,
+    "smolder_minus_this": {
+     "auc_pr": -0.0006131510764481041,
+     "ci95": [
+      -0.007296353983147062,
+      0.005523153448308745
+     ],
+     "share_of_days_smolder_higher": 0.4326647564469914
+    }
+   },
+   "mean of SMOLDER and trees": {
+    "auc_pr": 0.2204419413121919,
+    "roc_auc": 0.9580013439409033,
+    "auc_pr_new": 0.01083791874999209,
+    "recall_on_smolder_area": 0.4011462042422274,
+    "auc_pr_held_out_days": 0.21998023628307792,
+    "smolder_minus_this": {
+     "auc_pr": -0.011309417962355989,
+     "ci95": [
+      -0.015214380909529222,
+      -0.007576425181888307
+     ],
+     "share_of_days_smolder_higher": 0.29512893982808025
+    }
+   }
+  }
+ },
+ "2020": {
+  "days": 350,
+  "smolder_threshold": 0.3440678621910986,
+  "smolder_area": 0.0006821493231588823,
+  "rankings": {
+   "persistence": {
+    "auc_pr": 0.034595442897571306,
+    "roc_auc": 0.9357760368379138,
+    "auc_pr_new": 0.002172503804582805,
+    "recall_on_smolder_area": 0.17029741648270402,
+    "smolder_minus_this": {
+     "auc_pr": 0.08597359001611357,
+     "ci95": [
+      0.07781886061945906,
+      0.09477889064944599
+     ],
+     "share_of_days_smolder_higher": 0.92
+    }
+   },
+   "SMOLDER": {
+    "auc_pr": 0.12056903291368487,
+    "roc_auc": 0.9301788761006933,
+    "auc_pr_new": 0.00584652786336213,
+    "recall_on_smolder_area": 0.30135573045844716
+   },
+   "trees tuned": {
+    "auc_pr": 0.12537881247549204,
+    "roc_auc": 0.9619493118750888,
+    "auc_pr_new": 0.006487980593736306,
+    "recall_on_smolder_area": 0.299574220409105,
+    "smolder_minus_this": {
+     "auc_pr": -0.00480977956180717,
+     "ci95": [
+      -0.009238286721628228,
+      4.137599825577014e-05
+     ],
+     "share_of_days_smolder_higher": 0.44
+    }
+   },
+   "mean of SMOLDER and trees": {
+    "auc_pr": 0.1294134696514024,
+    "roc_auc": 0.9621059021262487,
+    "auc_pr_new": 0.0066616061156821145,
+    "recall_on_smolder_area": 0.3078486070400453,
+    "smolder_minus_this": {
+     "auc_pr": -0.008844436737717537,
+     "ci95": [
+      -0.011421920380063273,
+      -0.006507892667850697
+     ],
+     "share_of_days_smolder_higher": 0.37142857142857144
+    }
+   }
+  }
+ }
+}

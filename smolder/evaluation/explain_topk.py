@@ -133,6 +133,12 @@ def main():
     for name in ("elevation", "slope", "aspect", "lightning"):     # statics: in both branches
         if name in lay["fast"]:
             GROUPS.append((name, [("s", lay["slow"][name]), ("f", lay["fast"][name])], None))
+    if os.environ.get("JOINT_SLOW", "0") == "1":    # LAI, soil moisture and precipitation with one permutation
+        GROUPS.append(("slow inputs together", [("s", [sl["LAI"], sl["SM"], sl["PPT"]])], None))
+    if os.environ.get("GROUPS_ONLY"):               # subset by name (";" separated); the draws stay the same
+        wanted = os.environ["GROUPS_ONLY"].split(";")
+        GROUPS = [g for g in GROUPS if g[0] in wanted]
+        assert len(GROUPS) == len(wanted), ([g[0] for g in GROUPS], wanted)
     stats = json.loads(CHANNEL_STATS.read_text())
     mu, sd = np.asarray(stats["x_mean"]), np.asarray(stats["x_std"])
     sd = np.where(sd < 1e-6, 1.0, sd)
