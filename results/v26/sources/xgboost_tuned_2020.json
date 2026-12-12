@@ -1,0 +1,350 @@
+{
+ "eval_year": 2020,
+ "n_days": 350,
+ "pixels_sampled": 5586896,
+ "fire_pixels": 762836,
+ "other_land_pixels_sampled": 4824060,
+ "sample": "all fire pixels plus 1 in 500 other land pixels, weighted back (weight 1 on fire pixels, 500 on sampled non-fire land pixels)",
+ "base_rate": 0.00031616307401867634,
+ "thresholds": "/home/saturn/gwgi/gwgi107h/wildfire_data/firecastnet/figures/cowork_handoff/results/v26/sources/xgboost_tuned_2019.json",
+ "bootstrap": {
+  "method": "moving-block bootstrap of consecutive issue days",
+  "block_days": 7,
+  "resamples": 4000,
+  "seed": 0
+ },
+ "blend_note": "No blend of SMOLDER and tree scores is used or reported as a result.",
+ "rankings": {
+  "persistence": {
+   "auc_pr": 0.034595442897571306,
+   "roc_auc": 0.9357760368379138,
+   "auc_pr_new": 0.002172503804582805,
+   "roc_auc_new": 0.8980325902215816,
+   "n_days": 350,
+   "pixels_sampled": 5586896,
+   "fire_pixels": 762836,
+   "sample": "all fire pixels plus 1 in 500 other land pixels, weighted back (weight 1 on fire pixels, 500 on sampled non-fire land pixels)",
+   "daily_auc_pr_mean_on_sample": 0.0660273353912335,
+   "best_f2": {
+    "threshold": -2.0000045150503674,
+    "recall": 0.29517353664483587,
+    "precision": 0.05697352517060885,
+    "flagged_share": 0.0016380059410952264,
+    "fp_per_tp": 16.552012044286737,
+    "f2": 0.16075432429410785,
+    "recall_by_distance": {
+     "0 px": 1.0,
+     "up to 1": 1.0,
+     "1-2": 0.7554602301906171,
+     "2-3": 0.0,
+     "3-5": 0.0,
+     "5-10": 0.0,
+     "10-25": 0.0,
+     "> 25": 0.0
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 29.517353664483586,
+     "2-5 px": 0.0,
+     "more than 5 px": 0.0
+    }
+   },
+   "at_smolder_area": {
+    "threshold": -1.0000052713550698,
+    "recall": 0.17029741648270402,
+    "precision": 0.0789284219236908,
+    "flagged_share": 0.0006821592701380186,
+    "fp_per_tp": 11.669707256618095,
+    "f2": 0.13828188517842238,
+    "recall_by_distance": {
+     "0 px": 1.0,
+     "up to 1": 0.5261614511331741,
+     "1-2": 0.0,
+     "2-3": 0.0,
+     "3-5": 0.0,
+     "5-10": 0.0,
+     "10-25": 0.0,
+     "> 25": 0.0
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 17.029741648270402,
+     "2-5 px": 0.0,
+     "more than 5 px": 0.0
+    }
+   },
+   "minus_SMOLDER": {
+    "auc_pr": -0.08597359001611357,
+    "ci95": [
+     -0.10103321450001422,
+     -0.0724840227021124
+    ],
+    "daily_auc_pr_mean_difference": -0.08913790499225345,
+    "daily_auc_pr_mean_ci95": [
+     -0.10370858904075346,
+     -0.07719887505527159
+    ],
+    "share_of_days_higher_than_SMOLDER": 0.08,
+    "share_of_days_SMOLDER_higher": 0.92
+   }
+  },
+  "SMOLDER": {
+   "auc_pr": 0.12056903291368487,
+   "roc_auc": 0.9301788761006933,
+   "auc_pr_new": 0.00584652786336213,
+   "roc_auc_new": 0.890197916188045,
+   "n_days": 350,
+   "pixels_sampled": 5586896,
+   "fire_pixels": 762836,
+   "sample": "all fire pixels plus 1 in 500 other land pixels, weighted back (weight 1 on fire pixels, 500 on sampled non-fire land pixels)",
+   "daily_auc_pr_mean_on_sample": 0.15516524038348695,
+   "best_f2": {
+    "threshold": 0.3440678621910986,
+    "recall": 0.30135573045844716,
+    "precision": 0.13967257736719152,
+    "flagged_share": 0.0006821493231588823,
+    "fp_per_tp": 6.159601539900385,
+    "f2": 0.24470278115033356,
+    "recall_by_distance": {
+     "0 px": 0.8910994238662466,
+     "up to 1": 0.7812932009551339,
+     "1-2": 0.6215297707156451,
+     "2-3": 0.4380497421898696,
+     "3-5": 0.2327267512269743,
+     "5-10": 0.042625591234418066,
+     "10-25": 0.0035857674851623414,
+     "> 25": 0.006532902982508679
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 24.48009795028027,
+     "2-5 px": 4.943788704256223,
+     "more than 5 px": 0.7116863913082235
+    }
+   },
+   "at_smolder_area": {
+    "threshold": 0.34407792952928967,
+    "recall": 0.30135573045844716,
+    "precision": 0.13967257736719152,
+    "flagged_share": 0.0006821493231588823,
+    "fp_per_tp": 6.159601539900385,
+    "f2": 0.24470278115033356,
+    "recall_by_distance": {
+     "0 px": 0.8910994238662466,
+     "up to 1": 0.7812932009551339,
+     "1-2": 0.6215297707156451,
+     "2-3": 0.4380497421898696,
+     "3-5": 0.2327267512269743,
+     "5-10": 0.042625591234418066,
+     "10-25": 0.0035857674851623414,
+     "> 25": 0.006532902982508679
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 24.48009795028027,
+     "2-5 px": 4.943788704256223,
+     "more than 5 px": 0.7116863913082235
+    }
+   }
+  },
+  "trees all inputs tuned": {
+   "auc_pr": 0.12537881247549207,
+   "roc_auc": 0.9619493118750888,
+   "auc_pr_new": 0.006487980593736306,
+   "roc_auc_new": 0.9397278792068301,
+   "n_days": 350,
+   "pixels_sampled": 5586896,
+   "fire_pixels": 762836,
+   "sample": "all fire pixels plus 1 in 500 other land pixels, weighted back (weight 1 on fire pixels, 500 on sampled non-fire land pixels)",
+   "daily_auc_pr_mean_on_sample": 0.1600332003392951,
+   "best_f2": {
+    "threshold": -1.4712785482406616,
+    "recall": 0.298003764898353,
+    "precision": 0.1403408263099539,
+    "flagged_share": 0.0006713498050190663,
+    "fp_per_tp": 6.125510275900901,
+    "f2": 0.2433307957831568,
+    "recall_by_distance": {
+     "0 px": 0.8969737288029221,
+     "up to 1": 0.7918499434460223,
+     "1-2": 0.6322840830136242,
+     "2-3": 0.41878980891719747,
+     "3-5": 0.19403722353241123,
+     "5-10": 0.029717682020802376,
+     "10-25": 0.002436576283021064,
+     "> 25": 0.00650517419226034
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 24.766922379122118,
+     "2-5 px": 4.492315517358908,
+     "more than 5 px": 0.5411385933542727
+    }
+   },
+   "at_smolder_area": {
+    "threshold": -1.486087441444397,
+    "recall": 0.299574220409105,
+    "precision": 0.13883498802570554,
+    "flagged_share": 0.0006822077616613082,
+    "fp_per_tp": 6.2027953055669816,
+    "f2": 0.24324888182110418,
+    "recall_by_distance": {
+     "0 px": 0.8989945901166074,
+     "up to 1": 0.7952641280214486,
+     "1-2": 0.6358940277316255,
+     "2-3": 0.4231308765544434,
+     "3-5": 0.19655491108419912,
+     "5-10": 0.030341526490704717,
+     "10-25": 0.0025093099034097523,
+     "> 25": 0.006616089353253697
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 24.862093556150995,
+     "2-5 px": 4.543047260485871,
+     "more than 5 px": 0.5522812242736316
+    }
+   },
+   "minus_SMOLDER": {
+    "auc_pr": 0.004809779561807198,
+    "ci95": [
+     -0.00036739120578122513,
+     0.009424194480956946
+    ],
+    "daily_auc_pr_mean_difference": 0.004867959955808172,
+    "daily_auc_pr_mean_ci95": [
+     6.716870973989992e-06,
+     0.00853618102952149
+    ],
+    "share_of_days_higher_than_SMOLDER": 0.56,
+    "share_of_days_SMOLDER_higher": 0.44
+   }
+  },
+  "trees fire inputs tuned": {}
+ },
+ "fire_inputs_tuned_note": "The tuned fire-input trees (job 4601427, 11 December 2026, 821 rounds) were trained and scored on 2019 only and were not scored on 2020 before 11 December 2026; left empty on 2020.",
+ "differences": {
+  "trees all inputs minus SMOLDER": {
+   "auc_pr": 0.004809779561807198,
+   "ci95": [
+    -0.00036739120578122513,
+    0.009424194480956946
+   ],
+   "daily_auc_pr_mean_difference": 0.004867959955808172,
+   "daily_auc_pr_mean_ci95": [
+    6.716870973989992e-06,
+    0.00853618102952149
+   ],
+   "share_of_days_first_higher": 0.56,
+   "share_of_days_second_higher": 0.44,
+   "days_first_higher": 196,
+   "days_second_higher": 154,
+   "n_days_compared": 350
+  },
+  "share_of_days_SMOLDER_higher_than_trees_all_inputs": 0.44,
+  "SMOLDER minus trees fire inputs": {},
+  "trees all inputs minus trees fire inputs": {}
+ },
+ "models": {
+  "trees all inputs tuned": {
+   "config": "OPTUNA",
+   "optuna_trial": 18,
+   "params": {
+    "objective": "binary:logistic",
+    "eval_metric": "aucpr",
+    "tree_method": "hist",
+    "max_bin": 256,
+    "subsample": 0.7866815229720313,
+    "colsample_bytree": 0.15165039544533326,
+    "reg_lambda": 1.0287496122197943,
+    "seed": 0,
+    "nthread": 72,
+    "max_depth": 9,
+    "eta": 0.023184014203884426,
+    "min_child_weight": 637.0132693677722,
+    "colsample_bylevel": 0.9773802973188471,
+    "reg_alpha": 8.348566834413244,
+    "gamma": 0.009513434509983109,
+    "max_delta_step": 1.0
+   },
+   "weights": "pow_0.75",
+   "weight_power": 0.75,
+   "best_iteration": 663,
+   "val_aucpr": 0.21722630453151393,
+   "n_features": 562,
+   "n_train": 4647835,
+   "early_stopping_patience": 323,
+   "val_days": "every 5th issue day of 2019 (70 days)",
+   "n_trials_total": 30,
+   "n_trials_complete": 21,
+   "n_trials_pruned": 9,
+   "gain_by_input": {
+    "fire_dist": 0.2997849753586746,
+    "fire_d0_2": 0.22097372761257483,
+    "frp_ndet": 0.12088058000670461,
+    "frp_sum": 0.0743780197083325,
+    "frp_night": 0.05487691325233373,
+    "fuel_age": 0.03487649253816831,
+    "precip": 0.028127355947869963,
+    "vpd": 0.01903459893043088,
+    "tmax": 0.01633037471809659,
+    "lai": 0.015162759890988335,
+    "fire_d1_3": 0.013721443123428767,
+    "soil_moisture": 0.0133060123726275,
+    "wind_u": 0.012805041781579566,
+    "wind_v": 0.0124342499036383,
+    "ndvi": 0.012213471034536983,
+    "wind": 0.00900149930198942,
+    "wind_align": 0.008745844837927513,
+    "fire_d2_4": 0.007482977030435422,
+    "elevation": 0.0055320727089150125,
+    "biomass": 0.005180122784566128,
+    "doy_sin": 0.004125438587615631,
+    "slope": 0.0032296919647116255,
+    "climate_zone": 0.002916236958253391,
+    "doy_cos": 0.002278113378928226,
+    "landcover": 0.0018721224177213047,
+    "landmask": 0.0005583150914994033,
+    "aspect_sin": 9.764702787771513e-05,
+    "aspect_cos": 7.39017295737607e-05
+   },
+   "gain_by_scale": {
+    "r16": 0.2442146178894824,
+    "r30": 0.19842343992854872,
+    "r8": 0.14825741272427018,
+    "pixel": 0.12195107831063229,
+    "r4": 0.11589850427743487,
+    "r2": 0.08977865185565648,
+    "r1": 0.06417429070656072,
+    "r38": 0.009503289883126764,
+    "direction": 0.007798714424287529
+   }
+  },
+  "trees fire inputs tuned": {}
+ },
+ "held_out_days": {
+  "n_days": 280,
+  "auc_pr": {
+   "persistence": 0.034408052671861505,
+   "SMOLDER": 0.12081563525719488,
+   "trees all inputs tuned": 0.12564356888184472
+  }
+ },
+ "persistence_below_2px": {
+  "threshold": -1.99,
+  "recall": 0.27765469904409334,
+  "precision": 0.06251983216271302,
+  "flagged_share": 0.0014041010688743607,
+  "fp_per_tp": 14.99492457685135,
+  "f2": 0.16446660886399742,
+  "recall_by_distance": {
+   "0 px": 1.0,
+   "up to 1": 1.0,
+   "1-2": 0.5536054134066399,
+   "2-3": 0.0,
+   "3-5": 0.0,
+   "5-10": 0.0,
+   "10-25": 0.0,
+   "> 25": 0.0
+  },
+  "caught_percent_of_all_fire_by_group": {
+   "within 2 px": 27.765469904409336,
+   "2-5 px": 0.0,
+   "more than 5 px": 0.0
+  }
+ }
+}

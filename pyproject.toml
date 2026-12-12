@@ -23,6 +23,17 @@ dependencies = [
     "xarray",
 ]
 
+[project.optional-dependencies]
+trees = [
+    "xgboost>=2.0",
+    "optuna>=3.0",
+]
+video = [
+    "imageio>=2.30",
+    "imageio-ffmpeg>=0.4",
+    "pillow>=10.0",
+]
+
 [tool.setuptools.packages.find]
 include = ["smolder*"]
 

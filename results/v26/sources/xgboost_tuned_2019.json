@@ -1,0 +1,609 @@
+{
+ "eval_year": 2019,
+ "n_days": 349,
+ "pixels_sampled": 6114567,
+ "fire_pixels": 1305352,
+ "other_land_pixels_sampled": 4809215,
+ "sample": "all fire pixels plus 1 in 500 other land pixels, weighted back (weight 1 on fire pixels, 500 on sampled non-fire land pixels)",
+ "base_rate": 0.0005425599680033631,
+ "thresholds": "best F2 on this sample",
+ "bootstrap": {
+  "method": "moving-block bootstrap of consecutive issue days",
+  "block_days": 7,
+  "resamples": 4000,
+  "seed": 0
+ },
+ "blend_note": "No blend of SMOLDER and tree scores is used or reported as a result.",
+ "rankings": {
+  "persistence": {
+   "auc_pr": 0.059701561778525224,
+   "roc_auc": 0.9354855502574193,
+   "auc_pr_new": 0.0035755788865422253,
+   "roc_auc_new": 0.8839516623619683,
+   "n_days": 349,
+   "pixels_sampled": 6114567,
+   "fire_pixels": 1305352,
+   "sample": "all fire pixels plus 1 in 500 other land pixels, weighted back (weight 1 on fire pixels, 500 on sampled non-fire land pixels)",
+   "daily_auc_pr_mean_on_sample": 0.08098282533075517,
+   "best_f2": {
+    "threshold": -2.0000045150503674,
+    "recall": 0.3544568821283455,
+    "precision": 0.08872836377073924,
+    "flagged_share": 0.0021674480003151834,
+    "fp_per_tp": 10.27035321629338,
+    "f2": 0.22167813854583018,
+    "recall_by_distance": {
+     "0 px": 1.0,
+     "up to 1": 1.0,
+     "1-2": 0.7415130197556976,
+     "2-3": 0.0,
+     "3-5": 0.0,
+     "5-10": 0.0,
+     "10-25": 0.0,
+     "> 25": 0.0
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 35.44568821283455,
+     "2-5 px": 0.0,
+     "more than 5 px": 0.0
+    }
+   },
+   "at_smolder_area": {
+    "threshold": -1.0000061805604898,
+    "recall": 0.2254840073788526,
+    "precision": 0.11411308957033903,
+    "flagged_share": 0.0010720820572764453,
+    "fp_per_tp": 7.76323657316808,
+    "f2": 0.1886589279176448,
+    "recall_by_distance": {
+     "0 px": 1.0,
+     "up to 1": 0.6174578408532284,
+     "1-2": 0.0,
+     "2-3": 0.0,
+     "3-5": 0.0,
+     "5-10": 0.0,
+     "10-25": 0.0,
+     "> 25": 0.0
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 22.54840073788526,
+     "2-5 px": 0.0,
+     "more than 5 px": 0.0
+    }
+   },
+   "minus_SMOLDER": {
+    "auc_pr": -0.1494309615713107,
+    "ci95": [
+     -0.16714882810803952,
+     -0.12997465494940644
+    ],
+    "daily_auc_pr_mean_difference": -0.14288193171857608,
+    "daily_auc_pr_mean_ci95": [
+     -0.15937855263258904,
+     -0.12717903393585347
+    ],
+    "share_of_days_higher_than_SMOLDER": 0.014326647564469915,
+    "share_of_days_SMOLDER_higher": 0.9856733524355301
+   }
+  },
+  "SMOLDER": {
+   "auc_pr": 0.20913252334983592,
+   "roc_auc": 0.9299380343526972,
+   "auc_pr_new": 0.009333760573250053,
+   "roc_auc_new": 0.8752883402674569,
+   "n_days": 349,
+   "pixels_sampled": 6114567,
+   "fire_pixels": 1305352,
+   "sample": "all fire pixels plus 1 in 500 other land pixels, weighted back (weight 1 on fire pixels, 500 on sampled non-fire land pixels)",
+   "daily_auc_pr_mean_on_sample": 0.22386475704933123,
+   "best_f2": {
+    "threshold": 0.3440678621910986,
+    "recall": 0.39481381267275034,
+    "precision": 0.19984365251305708,
+    "flagged_share": 0.001071888783442934,
+    "fp_per_tp": 4.003911745131178,
+    "f2": 0.3303542091250839,
+    "recall_by_distance": {
+     "0 px": 0.9129768430473207,
+     "up to 1": 0.8385929852309402,
+     "1-2": 0.7090747467316505,
+     "2-3": 0.5403805104408352,
+     "3-5": 0.27777865029133225,
+     "5-10": 0.043902800115746196,
+     "10-25": 0.0051766555046812,
+     "> 25": 0.006589568052812684
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 31.615456980186188,
+     "2-5 px": 7.170479686705195,
+     "more than 5 px": 0.6954446003836513
+    }
+   },
+   "at_smolder_area": {
+    "threshold": 0.3440678621910986,
+    "recall": 0.39481381267275034,
+    "precision": 0.19984365251305708,
+    "flagged_share": 0.001071888783442934,
+    "fp_per_tp": 4.003911745131178,
+    "f2": 0.3303542091250839,
+    "recall_by_distance": {
+     "0 px": 0.9129768430473207,
+     "up to 1": 0.8385929852309402,
+     "1-2": 0.7090747467316505,
+     "2-3": 0.5403805104408352,
+     "3-5": 0.27777865029133225,
+     "5-10": 0.043902800115746196,
+     "10-25": 0.0051766555046812,
+     "> 25": 0.006589568052812684
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 31.615456980186188,
+     "2-5 px": 7.170479686705195,
+     "more than 5 px": 0.6954446003836513
+    }
+   }
+  },
+  "trees all inputs tuned": {
+   "auc_pr": 0.20974567442628403,
+   "roc_auc": 0.9577761932367401,
+   "auc_pr_new": 0.010725341260912671,
+   "roc_auc_new": 0.924085941787474,
+   "n_days": 349,
+   "pixels_sampled": 6114567,
+   "fire_pixels": 1305352,
+   "sample": "all fire pixels plus 1 in 500 other land pixels, weighted back (weight 1 on fire pixels, 500 on sampled non-fire land pixels)",
+   "daily_auc_pr_mean_on_sample": 0.22749980689005825,
+   "best_f2": {
+    "threshold": -1.4712785482406616,
+    "recall": 0.4020961395853379,
+    "precision": 0.1919899834557297,
+    "flagged_share": 0.0011363158884692636,
+    "fp_per_tp": 4.208605063662534,
+    "f2": 0.3298920151823599,
+    "recall_by_distance": {
+     "0 px": 0.9111421859268375,
+     "up to 1": 0.8474202235663753,
+     "1-2": 0.731121737397888,
+     "2-3": 0.5561856148491879,
+     "3-5": 0.29459896659494605,
+     "5-10": 0.05708575312413779,
+     "10-25": 0.0030182919884279825,
+     "> 25": 0.0061088700793552235
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 31.937285881509354,
+     "2-5 px": 7.465036250758416,
+     "more than 5 px": 0.8072918262660187
+    }
+   },
+   "at_smolder_area": {
+    "threshold": -1.4021037817001343,
+    "recall": 0.3938309360233868,
+    "precision": 0.19932937534508322,
+    "flagged_share": 0.0010719789778985728,
+    "fp_per_tp": 4.016822022688722,
+    "f2": 0.32952263548369237,
+    "recall_by_distance": {
+     "0 px": 0.9035182906365365,
+     "up to 1": 0.8366212836899138,
+     "1-2": 0.7163777644949193,
+     "2-3": 0.5371600928074246,
+     "3-5": 0.27701694595825543,
+     "5-10": 0.05061877107152711,
+     "10-25": 0.002522836511082257,
+     "> 25": 0.005532032511206272
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 31.530652268506884,
+     "2-5 px": 7.136465872806722,
+     "more than 5 px": 0.7159754610250721
+    }
+   },
+   "minus_SMOLDER": {
+    "auc_pr": 0.0006131510764481041,
+    "ci95": [
+     -0.007830150592549635,
+     0.009680417874701149
+    ],
+    "daily_auc_pr_mean_difference": 0.0036350498407270227,
+    "daily_auc_pr_mean_ci95": [
+     -0.00022559911359566707,
+     0.007936385843829163
+    ],
+    "share_of_days_higher_than_SMOLDER": 0.5673352435530086,
+    "share_of_days_SMOLDER_higher": 0.4326647564469914
+   }
+  },
+  "trees fire inputs tuned": {
+   "auc_pr": 0.1953853900865538,
+   "roc_auc": 0.9533898960506384,
+   "auc_pr_new": 0.010703458384712677,
+   "roc_auc_new": 0.9162354045365749,
+   "n_days": 349,
+   "pixels_sampled": 6114567,
+   "fire_pixels": 1305352,
+   "sample": "all fire pixels plus 1 in 500 other land pixels, weighted back (weight 1 on fire pixels, 500 on sampled non-fire land pixels)",
+   "daily_auc_pr_mean_on_sample": 0.21116546860086335,
+   "best_f2": {
+    "threshold": -1.318108081817627,
+    "recall": 0.39883648242006753,
+    "precision": 0.18110972503515244,
+    "flagged_share": 0.0011948155136252624,
+    "fp_per_tp": 4.521514649784296,
+    "f2": 0.3215291939382635,
+    "recall_by_distance": {
+     "0 px": 0.8700413916545475,
+     "up to 1": 0.8243155149934811,
+     "1-2": 0.7187456894569866,
+     "2-3": 0.561707656612529,
+     "3-5": 0.32848303048387856,
+     "5-10": 0.081049252696819,
+     "10-25": 0.005091232146518144,
+     "> 25": 0.006898015919114554
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 30.919399518290852,
+     "2-5 px": 7.841180003554597,
+     "more than 5 px": 1.1230687201613052
+    }
+   },
+   "at_smolder_area": {
+    "threshold": -1.1869854927062988,
+    "recall": 0.382875270425142,
+    "precision": 0.1937694409346459,
+    "flagged_share": 0.0010720616907864626,
+    "fp_per_tp": 4.160772489080348,
+    "f2": 0.32034773824639984,
+    "recall_by_distance": {
+     "0 px": 0.8515326099116233,
+     "up to 1": 0.8010131019300233,
+     "1-2": 0.6923230186828513,
+     "2-3": 0.5309048723897912,
+     "3-5": 0.29810908862469176,
+     "5-10": 0.06662808460239164,
+     "10-25": 0.003923779584956377,
+     "> 25": 0.006168957326037406
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 30.067675232427728,
+     "2-5 px": 7.290600542995299,
+     "more than 5 px": 0.9292512670911754
+    }
+   },
+   "minus_SMOLDER": {
+    "auc_pr": -0.013747133263282113,
+    "ci95": [
+     -0.021196907713752357,
+     -0.006626761061260956
+    ],
+    "daily_auc_pr_mean_difference": -0.012699288448467872,
+    "daily_auc_pr_mean_ci95": [
+     -0.020268285350237173,
+     -0.005939479125749771
+    ],
+    "share_of_days_higher_than_SMOLDER": 0.42406876790830944,
+    "share_of_days_SMOLDER_higher": 0.5759312320916905
+   }
+  }
+ },
+ "all_minus_fire_inputs": {
+  "auc_pr": 0.014360284339730217,
+  "ci95": [
+   0.008331376908734823,
+   0.022155455162734827
+  ]
+ },
+ "differences": {
+  "trees all inputs minus SMOLDER": {
+   "auc_pr": 0.0006131510764481041,
+   "ci95": [
+    -0.007830150592549635,
+    0.009680417874701149
+   ],
+   "daily_auc_pr_mean_difference": 0.0036350498407270227,
+   "daily_auc_pr_mean_ci95": [
+    -0.00022559911359566707,
+    0.007936385843829163
+   ],
+   "share_of_days_first_higher": 0.5673352435530086,
+   "share_of_days_second_higher": 0.4326647564469914,
+   "days_first_higher": 198,
+   "days_second_higher": 151,
+   "n_days_compared": 349
+  },
+  "share_of_days_SMOLDER_higher_than_trees_all_inputs": 0.4326647564469914,
+  "SMOLDER minus trees fire inputs": {
+   "auc_pr": 0.013747133263282113,
+   "ci95": [
+    0.0066267610612609565,
+    0.021196907713752357
+   ],
+   "daily_auc_pr_mean_difference": 0.012699288448467872,
+   "daily_auc_pr_mean_ci95": [
+    0.005939479125749772,
+    0.020268285350237177
+   ],
+   "share_of_days_first_higher": 0.5759312320916905,
+   "share_of_days_second_higher": 0.42406876790830944,
+   "days_first_higher": 201,
+   "days_second_higher": 148,
+   "n_days_compared": 349
+  },
+  "trees all inputs minus trees fire inputs": {
+   "auc_pr": 0.014360284339730217,
+   "ci95": [
+    0.008331376908734823,
+    0.022155455162734827
+   ],
+   "daily_auc_pr_mean_difference": 0.01633433828919489,
+   "daily_auc_pr_mean_ci95": [
+    0.011128892495504097,
+    0.022281652902510676
+   ],
+   "share_of_days_first_higher": 0.6504297994269341,
+   "share_of_days_second_higher": 0.3495702005730659,
+   "days_first_higher": 227,
+   "days_second_higher": 122,
+   "n_days_compared": 349
+  },
+  "share_of_days_SMOLDER_higher_than_trees_fire_inputs": 0.5759312320916905
+ },
+ "models": {
+  "trees all inputs tuned": {
+   "config": "OPTUNA",
+   "optuna_trial": 18,
+   "params": {
+    "objective": "binary:logistic",
+    "eval_metric": "aucpr",
+    "tree_method": "hist",
+    "max_bin": 256,
+    "subsample": 0.7866815229720313,
+    "colsample_bytree": 0.15165039544533326,
+    "reg_lambda": 1.0287496122197943,
+    "seed": 0,
+    "nthread": 72,
+    "max_depth": 9,
+    "eta": 0.023184014203884426,
+    "min_child_weight": 637.0132693677722,
+    "colsample_bylevel": 0.9773802973188471,
+    "reg_alpha": 8.348566834413244,
+    "gamma": 0.009513434509983109,
+    "max_delta_step": 1.0
+   },
+   "weights": "pow_0.75",
+   "weight_power": 0.75,
+   "best_iteration": 663,
+   "val_aucpr": 0.21722630453151393,
+   "n_features": 562,
+   "n_train": 4647835,
+   "early_stopping_patience": 323,
+   "val_days": "every 5th issue day of 2019 (70 days)",
+   "n_trials_total": 30,
+   "n_trials_complete": 21,
+   "n_trials_pruned": 9,
+   "gain_by_input": {
+    "fire_dist": 0.2997849753586746,
+    "fire_d0_2": 0.22097372761257483,
+    "frp_ndet": 0.12088058000670461,
+    "frp_sum": 0.0743780197083325,
+    "frp_night": 0.05487691325233373,
+    "fuel_age": 0.03487649253816831,
+    "precip": 0.028127355947869963,
+    "vpd": 0.01903459893043088,
+    "tmax": 0.01633037471809659,
+    "lai": 0.015162759890988335,
+    "fire_d1_3": 0.013721443123428767,
+    "soil_moisture": 0.0133060123726275,
+    "wind_u": 0.012805041781579566,
+    "wind_v": 0.0124342499036383,
+    "ndvi": 0.012213471034536983,
+    "wind": 0.00900149930198942,
+    "wind_align": 0.008745844837927513,
+    "fire_d2_4": 0.007482977030435422,
+    "elevation": 0.0055320727089150125,
+    "biomass": 0.005180122784566128,
+    "doy_sin": 0.004125438587615631,
+    "slope": 0.0032296919647116255,
+    "climate_zone": 0.002916236958253391,
+    "doy_cos": 0.002278113378928226,
+    "landcover": 0.0018721224177213047,
+    "landmask": 0.0005583150914994033,
+    "aspect_sin": 9.764702787771513e-05,
+    "aspect_cos": 7.39017295737607e-05
+   },
+   "gain_by_scale": {
+    "r16": 0.2442146178894824,
+    "r30": 0.19842343992854872,
+    "r8": 0.14825741272427018,
+    "pixel": 0.12195107831063229,
+    "r4": 0.11589850427743487,
+    "r2": 0.08977865185565648,
+    "r1": 0.06417429070656072,
+    "r38": 0.009503289883126764,
+    "direction": 0.007798714424287529
+   }
+  },
+  "trees fire inputs tuned": {
+   "config": "OPTUNA_trial18_fire_retrained",
+   "optuna_trial": 18,
+   "params": {
+    "objective": "binary:logistic",
+    "eval_metric": "aucpr",
+    "tree_method": "hist",
+    "max_bin": 256,
+    "subsample": 0.7866815229720313,
+    "colsample_bytree": 0.15165039544533326,
+    "reg_lambda": 1.0287496122197943,
+    "seed": 0,
+    "nthread": 72,
+    "max_depth": 9,
+    "eta": 0.023184014203884426,
+    "min_child_weight": 637.0132693677722,
+    "colsample_bylevel": 0.9773802973188471,
+    "reg_alpha": 8.348566834413244,
+    "gamma": 0.009513434509983109,
+    "max_delta_step": 1.0
+   },
+   "weights": "pow_0.75",
+   "weight_power": 0.75,
+   "best_iteration": 821,
+   "n_features": 237,
+   "n_train": 4647835,
+   "early_stopping_patience": 323,
+   "val_days": "every 5th issue day of 2019 (70 days)",
+   "gain_by_input": {
+    "fire_dist": 0.3864747219206907,
+    "fire_d0_2": 0.24988792498261356,
+    "frp_ndet": 0.13395655118195543,
+    "frp_night": 0.07405306974655787,
+    "frp_sum": 0.06452188878175877,
+    "fuel_age": 0.053410254585010586,
+    "fire_d1_3": 0.020178304615219855,
+    "fire_d2_4": 0.01412455367821587,
+    "landmask": 0.003392730507977353
+   },
+   "gain_by_scale": {
+    "r30": 0.2517939180289319,
+    "r16": 0.20046214332250628,
+    "r8": 0.15834890938161958,
+    "r4": 0.15483679107460002,
+    "r2": 0.09022808681511929,
+    "r1": 0.07052402408907729,
+    "pixel": 0.06038291080028875,
+    "direction": 0.011644222968514585,
+    "r38": 0.001778993519342404
+   }
+  }
+ },
+ "held_out_days": {
+  "n_days": 279,
+  "auc_pr": {
+   "persistence": 0.06054315493127928,
+   "SMOLDER": 0.20984220794117092,
+   "trees all inputs tuned": 0.2088619070912191,
+   "trees fire inputs tuned": 0.1952070952654293
+  }
+ },
+ "persistence_below_2px": {
+  "threshold": -1.99,
+  "recall": 0.3330795065239108,
+  "precision": 0.09442045732418401,
+  "flagged_share": 0.0019139454682126616,
+  "fp_per_tp": 9.590925190783512,
+  "f2": 0.22123825359035248,
+  "recall_by_distance": {
+   "0 px": 1.0,
+   "up to 1": 1.0,
+   "1-2": 0.5276717703495947,
+   "2-3": 0.0,
+   "3-5": 0.0,
+   "5-10": 0.0,
+   "10-25": 0.0,
+   "> 25": 0.0
+  },
+  "caught_percent_of_all_fire_by_group": {
+   "within 2 px": 33.30795065239108,
+   "2-5 px": 0.0,
+   "more than 5 px": 0.0
+  }
+ },
+ "selection_audit": {
+  "optuna_job_id": 4598685,
+  "optuna_dates_cet": "2026-12-10 17:24:20 to 2026-12-11 00:15:13",
+  "chosen_trial": 18,
+  "total_2019_issue_days": 349,
+  "total_2019_date_range": [
+   "2019-01-14",
+   "2019-12-28"
+  ],
+  "selection_rule": "every 5th valid issue day of 2019 (days[::5])",
+  "selection_n_days": 70,
+  "selection_day_indices": [
+   13,
+   18,
+   23,
+   28,
+   33,
+   38,
+   43,
+   48,
+   53,
+   58,
+   63,
+   68,
+   73,
+   78,
+   83,
+   88,
+   93,
+   98,
+   103,
+   108,
+   113,
+   118,
+   123,
+   128,
+   133,
+   138,
+   143,
+   148,
+   153,
+   158,
+   163,
+   168,
+   173,
+   178,
+   183,
+   188,
+   193,
+   198,
+   203,
+   208,
+   213,
+   218,
+   223,
+   228,
+   233,
+   238,
+   243,
+   248,
+   253,
+   258,
+   263,
+   268,
+   273,
+   278,
+   283,
+   288,
+   293,
+   298,
+   303,
+   308,
+   313,
+   318,
+   323,
+   328,
+   333,
+   338,
+   343,
+   348,
+   353,
+   358
+  ],
+  "selection_first_dates": [
+   "2019-01-14",
+   "2019-01-19",
+   "2019-01-24"
+  ],
+  "selection_last_dates": [
+   "2019-12-15",
+   "2019-12-20",
+   "2019-12-25"
+  ],
+  "selection_pixels_sampled": 1220580,
+  "selection_fire_pixels": 256431,
+  "held_out_2019_n_days": 279,
+  "held_out_2019_pixels_sampled": 4893987,
+  "used_any_2020_data_or_score": false
+ }
+}
