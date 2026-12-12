@@ -32,6 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from style_smolder import ACCENT, ACCENT2, INK, MUTED, PANEL_BG  # noqa: E402
 from style_smolder import style_axes as _style_axes  # noqa: E402
+from wind_overlay import draw_wind_quiver, load_wind_cache, wind_legend_handle  # noqa: E402
 
 W, DPI = 6.93, 450
 FS, FS_T = 6.5, 7.5                                    # body text, panel tags; nothing below 6 pt
@@ -214,6 +215,7 @@ def events():
     outside it (missed); fire of the previous 3 days dark grey, beneath the fire of the
     next 3 days so that it never hides it."""
     year = int(os.environ.get("YEAR", 2020)); z = np.load(os.environ["EVENT_CACHE"])
+    w = load_wind_cache() if year == 2020 else None
     OCEAN, LAND, FLAG, PREV, CAUGHT, MISSED = "#FFFFFF", "#ECECEE", "#BCD4EA", "#505055", "#9E2A2B", "#EE9B3B"
     COAST = "#8A8A90"
     cmap = ListedColormap([OCEAN, LAND, FLAG, PREV, CAUGHT, MISSED]); S = 192
@@ -235,20 +237,25 @@ def events():
     for kind, first, fname in figs:
         n_all = sum(1 for k in z.files if k.startswith(kind) and k.endswith("_meta"))
         n = min(4, n_all - first)
-        fig = plt.figure(figsize=(W, 3.4))
-        pw, ph, gap, x_ev, y_row = 0.170, 0.170 * W / 3.4, 0.01, (0.11, 0.54), (0.555, 0.085)
+        H_fig = 3.55
+        fig = plt.figure(figsize=(W, H_fig))
+        pw, ph, gap, x_ev, y_row = 0.170, 0.170 * W / H_fig, 0.01, (0.11, 0.54), (0.575, 0.125)
         for i in range(n):
             p = f"{kind}{first + i}_"; D, y0, x0, _ = z[p + "meta"]
             land, recent, y = z[p + "land"], z[p + "recent"], z[p + "y"]
             lat = LAT0 - (y0 + S / 2) * PX; lon = LON0 + (x0 + S / 2) * PX; nf = int(y.sum())
             col, row = i % 2, i // 2
-            fig.text(x_ev[col], y_row[row] + ph + 0.075, f"{str(z[p + 'date'])}, {abs(lat):.1f}°S {lon:.1f}°E, "
+            fig.text(x_ev[col], y_row[row] + ph + 0.072, f"{str(z[p + 'date'])}, {abs(lat):.1f}°S {lon:.1f}°E, "
                      f"{nf:,} fire pixels in the next 3 days", fontsize=6, color=INK, fontweight="bold")
             for j, (c, title) in enumerate((("persistence", "Persistence"), ("full", "SMOLDER"))):
                 ax = fig.add_axes([x_ev[col] + j * (pw + gap), y_row[row], pw, ph])
                 flag = z[p + c]
                 ax.imshow(rgb(land, recent, y, flag), cmap=cmap, vmin=-0.5, vmax=5.5, interpolation="nearest")
                 ax.contour(land.astype(float), levels=[0.5], colors=COAST, linewidths=0.5)
+                ev_k = f"ev_{kind}{first + i}"
+                if w is not None and f"{ev_k}_u" in w:
+                    draw_wind_quiver(ax, land, w[f"{ev_k}_u"], w[f"{ev_k}_v"], w["ev_coords"],
+                                     scale=48.0, width=0.0052, zorder=6)
                 ax.set_xticks([]); ax.set_yticks([])
                 for sp in ax.spines.values():
                     sp.set_color("#9A9AA0"); sp.set_linewidth(0.5)
@@ -259,17 +266,22 @@ def events():
                 f1 = 2 * prec * rec / max(prec + rec, 1e-12); f2 = 5 * prec * rec / max(4 * prec + rec, 1e-12)
                 ax.set_title(f"F1 {f1:.2f}, F2 {f2:.2f}\n", fontsize=6, color=INK, loc="right", pad=2)
                 if j == 0:
-                    ax.plot([8, 58], [S - 10, S - 10], color=INK, lw=1.0)
-                    ax.text(33, S - 14, "50 km", ha="center", va="bottom", fontsize=6, color=INK)
+                    ax.plot([8, 58], [S - 10, S - 10], color=INK, lw=1.0, zorder=9)
+                    ax.text(33, S - 14, "50 km", ha="center", va="bottom", fontsize=6, color=INK, zorder=9,
+                            bbox=dict(facecolor="white", edgecolor="none", alpha=0.88, pad=0.6))
         handles = [Patch(color=PREV, label="fire on the previous 3 days"),
                    Patch(color=CAUGHT, label="fire in the next 3 days, flagged"),
                    Patch(color=MISSED, label="fire in the next 3 days, not flagged"),
                    Patch(color=FLAG, label="flagged, no fire"),
-                   matplotlib.lines.Line2D([], [], color=COAST, lw=0.8, label="coastline")]
-        fig.legend(handles=handles, loc="lower center", ncol=5, frameon=False, fontsize=6, bbox_to_anchor=(0.5, 0.0),
-                   handlelength=1.2, columnspacing=1.0)
-        save(fig, fname, 3.4)
+                   matplotlib.lines.Line2D([], [], color=COAST, lw=0.8, label="coastline"),
+                   wind_legend_handle("10 m wind")]
+        fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=6, bbox_to_anchor=(0.5, 0.004),
+                   handlelength=1.2, columnspacing=1.3, labelspacing=0.25)
+        save(fig, fname, H_fig)
 
 
 if __name__ == "__main__":
-    national_skill(); budget_curves(); distance_bands(); importance(); events()
+    if "--only-events" in sys.argv:
+        events()
+    else:
+        national_skill(); budget_curves(); distance_bands(); importance(); events()

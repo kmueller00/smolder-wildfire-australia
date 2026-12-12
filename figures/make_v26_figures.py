@@ -28,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import style_smolder  # noqa: E402,F401  (registers Aptos)
 from style_smolder import ACCENT, ACCENT2, INK, MUTED, PANEL_BG, style_axes  # noqa: E402
+from wind_overlay import draw_wind_quiver, load_wind_cache, wind_legend_handle  # noqa: E402
 
 RES = os.path.join(HERE, "..", "results", "experiments")
 RUN = os.path.join(RES, "smolder", "causal_b_50ep_seed123", "test_2020")
@@ -289,11 +290,12 @@ def events(chosen=None, name="fig_events", W=14.2, numbered=True):
     """Fig. 7 (default) and, with `chosen`, the supplement figures of four events."""
     chosen = chosen or EVENTS
     z = np.load(os.path.join(HERE, "data", "event_maps_2020_final.npz"))
+    w = load_wind_cache()
     cmap = ListedColormap([OCEAN, LAND, RECENT, HIT, MISS, FALSE])
     gap, mid = 0.08, 0.30                                   # cm
     pw = 3.40 * W / 14.2
     mx = (W - 4 * pw - 2 * gap - mid) / 2
-    head, foot, leg = 0.78, 0.46, 0.55
+    head, foot, leg = 0.78, 0.46, 0.85
     H = 2 * (head + pw + foot) + leg
     fig = plt.figure(figsize=(W * CM, H * CM), facecolor="white")
     for i, (key, region) in enumerate(chosen):
@@ -317,6 +319,9 @@ def events(chosen=None, name="fig_events", W=14.2, numbered=True):
             img = np.where(recent & ~y, 2, img)
             ax.imshow(img, cmap=cmap, vmin=-0.5, vmax=5.5, interpolation="none")
             ax.contour(land.astype(float), levels=[0.5], colors="#9A9AA0", linewidths=0.35)
+            if w is not None and f"ev_{key}_u" in w:
+                draw_wind_quiver(ax, land, w[f"ev_{key}_u"], w[f"ev_{key}_v"], w["ev_coords"],
+                                 scale=48.0, width=0.0052, zorder=6)
             ax.set_xticks([]); ax.set_yticks([])
             for s in ax.spines.values():
                 s.set_color("#9A9AA0"); s.set_linewidth(0.5)
@@ -325,13 +330,14 @@ def events(chosen=None, name="fig_events", W=14.2, numbered=True):
             ax.text(0.5, -0.04, f"{label}: {txt} % caught", transform=ax.transAxes, fontsize=FS, color=INK,
                     ha="center", va="top")
             if i == 0 and j == 0:
-                ax.plot([8, 58], [180, 180], color=INK, lw=1.1, solid_capstyle="butt")
-                ax.text(33, 175, "50 km", ha="center", va="bottom", fontsize=FS, color=INK,
-                        bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=0.6))
+                ax.plot([8, 58], [180, 180], color=INK, lw=1.1, solid_capstyle="butt", zorder=9)
+                ax.text(33, 175, "50 km", ha="center", va="bottom", fontsize=FS, color=INK, zorder=9,
+                        bbox=dict(facecolor="white", edgecolor="none", alpha=0.88, pad=0.6))
     handles = [Patch(color=HIT, label="fire caught (flagged)"), Patch(color=MISS, label="fire missed (not flagged)"),
-               Patch(color=FALSE, label="flagged, no fire"), Patch(color=RECENT, label="fire of the 3 days before")]
-    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=FS, handlelength=1.0,
-               handletextpad=0.4, columnspacing=1.1, borderaxespad=0.1, bbox_to_anchor=(0.5, 0.0))
+               Patch(color=FALSE, label="flagged, no fire"), Patch(color=RECENT, label="fire of the 3 days before"),
+               wind_legend_handle("10 m wind")]
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=FS, handlelength=1.0,
+               handletextpad=0.4, columnspacing=1.2, labelspacing=0.28, borderaxespad=0.1, bbox_to_anchor=(0.5, 0.005))
     save(fig, name)
 
 

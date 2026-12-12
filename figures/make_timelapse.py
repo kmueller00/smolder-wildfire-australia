@@ -39,6 +39,7 @@ sys.path.insert(0, REPO)
 
 import style_smolder  # noqa: E402,F401 (registers Aptos when SMOLDER_FONT_DIR is set)
 from style_smolder import ACCENT, INK  # noqa: E402
+from wind_overlay import draw_wind_quiver, wind_legend_handle, wind_to_compass  # noqa: E402
 
 CACHE = os.environ.get("TIMELAPSE_CACHE", os.path.join(HERE, "data", "timelapse_2020.npz"))
 DEFAULT_SCORES = os.path.join(
@@ -740,13 +741,6 @@ def build_cache(scores_path=DEFAULT_SCORES, cache_path=CACHE):
     print(f"wrote cache {cache_path} ({os.path.getsize(cache_path) / (1024 * 1024):.2f} MB)", flush=True)
 
 
-def _wind_to_compass(u, v):
-    """Meteorological vector destination compass bearing (where wind blows toward)."""
-    deg = (np.degrees(np.arctan2(u, v)) + 360.0) % 360.0
-    dirs = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
-    return dirs[int((deg + 22.5) // 45) % 8]
-
-
 def _stripes(shape, mask):
     """Diagonal stripes in #74747A: ((row + col) % 5) < 2 on fire of next 3 days."""
     ii, jj = np.indices(shape)
@@ -785,10 +779,9 @@ def _draw_scale_bar(ax, px_len=50, label="50 km", fs=7.0):
     )
 
 
-def _draw_class_map(ax, land, cls_grid, recent, y, wy0, wx0, title, lat_labels=True, fs=7.0,
-                    show_scale=True, wind=None):
-    """Draw README-style rank-class map with striped future fire, filled past fire, coastline & degree ticks."""
-    ax.imshow(np.where(land, cls_grid + 1, 0), cmap=RISK_CMAP, vmin=-0.5, vmax=6.5, interpolation="none")
+def _finish_geo_map(ax, land, recent, y, wy0, wx0, title, lat_labels=True, fs=7.0,
+                    show_scale=True, wind=None, wind_scale=42.0, wind_width=0.0048):
+    """Overlay future striped fire, past dark-grey fire, coastline, wind arrows, degree ticks & scale bar."""
     over = np.zeros(land.shape + (4,), dtype=np.float32)
     over[_stripes(land.shape, y & land)] = (*to_rgb(STRIPE), 1.0)
     over[recent & land] = (*to_rgb(PAST_FIRE), 1.0)
@@ -797,23 +790,31 @@ def _draw_class_map(ax, land, cls_grid, recent, y, wy0, wx0, title, lat_labels=T
         ax.contour(land.astype(float), levels=[0.5], colors="black", linewidths=0.7, zorder=6)
     if wind is not None:
         qu, qv, qs = wind
-        qx, qy = np.meshgrid(qs, qs)
-        land_q = land[qy, qx]
-        ax.quiver(
-            qx, qy, np.where(land_q, qu, np.nan), np.where(land_q, qv, np.nan),
-            color="#1A202C", alpha=0.56, angles="uv", scale=38, width=0.0046,
-            headwidth=3.5, headlength=4.5, zorder=7,
-        )
+        draw_wind_quiver(ax, land, qu, qv, qs, scale=wind_scale, width=wind_width, zorder=7)
     ax.set_xlim(-0.5, SIZE - 0.5)
     ax.set_ylim(SIZE - 0.5, -0.5)
     _degree_ticks(ax, wy0, wx0, lat_labels=lat_labels, fs=fs)
     if title:
-        ax.set_title(title, fontsize=fs + 0.5, fontweight="bold", color=INK, loc="left", pad=3.5)
+        ax.set_title(title, fontsize=fs + 0.4, fontweight="bold", color=INK, loc="left", pad=3.5)
     for sp in ax.spines.values():
         sp.set_color("#9A9AA0")
         sp.set_linewidth(0.6)
     if show_scale:
         _draw_scale_bar(ax, fs=fs)
+
+
+def _draw_truth_map(ax, land, recent, y, wy0, wx0, title, lat_labels=True, fs=7.0,
+                    show_scale=True, wind=None, wind_scale=42.0, wind_width=0.0048):
+    """Draw observed fire map (D-2..D dark grey, D+1..D+3 striped) and wind arrows with no model classes."""
+    ax.imshow(np.where(land, 1, 0), cmap=ListedColormap([OCEAN_BLUE, LAND]), vmin=-0.5, vmax=1.5, interpolation="none")
+    _finish_geo_map(ax, land, recent, y, wy0, wx0, title, lat_labels, fs, show_scale, wind, wind_scale, wind_width)
+
+
+def _draw_class_map(ax, land, cls_grid, recent, y, wy0, wx0, title, lat_labels=True, fs=7.0,
+                    show_scale=False, wind=None, wind_scale=42.0, wind_width=0.0048):
+    """Draw README-style rank-class map with striped future fire, filled past fire, coastline & wind arrows."""
+    ax.imshow(np.where(land, cls_grid + 1, 0), cmap=RISK_CMAP, vmin=-0.5, vmax=6.5, interpolation="none")
+    _finish_geo_map(ax, land, recent, y, wy0, wx0, title, lat_labels, fs, show_scale, wind, wind_scale, wind_width)
 
 
 def _draw_locator_inset(ax, land_overview, sc):
@@ -952,6 +953,7 @@ def _legend_handles():
         Patch(facecolor=PAST_FIRE, label="fire of the 3 days before"),
         Patch(facecolor=LAND, edgecolor=STRIPE, hatch="////", linewidth=0, label="fire of the next 3 days"),
         Patch(facecolor=OCEAN_BLUE, edgecolor="#9A9AA0", lw=0.3, label="ocean"),
+        wind_legend_handle("10 m wind"),
     ]
     return handles
 
@@ -966,9 +968,9 @@ def _model_meta(model_name):
             mode="compare",
             label="SMOLDER & XGBoost",
             short="SM / XGB",
-            mp4_title="SMOLDER vs XGBoost 2020: Risk Classes, Persistence & Causal Inputs",
-            gif_title="SMOLDER vs XGBoost 2020: Risk Classes & Persistence",
-            strip_title="SMOLDER vs XGBoost 2020 Overview: 2019 Risk Classes, Persistence & Trends",
+            mp4_title="SMOLDER vs XGBoost 2020: Fire, Wind, Risk & Inputs",
+            gif_title="SMOLDER vs XGBoost 2020: Fire, Wind & Risk",
+            strip_title="SMOLDER vs XGBoost 2020 Overview: Fire, Wind, Risk Classes & Trends",
             suffix="",
         )
     if model_name == "xgboost":
@@ -1159,7 +1161,7 @@ def _render_mp4_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=144):
     x_red, x_any, x_catch = float(data[p + "xgb_red_pct"][ti]), float(data[p + "xgb_any_pct"][ti]), float(data[p + "xgb_catch"][ti])
     p_red, p_any, p_catch = float(data[p + "p_red_pct"][ti]), float(data[p + "p_any_pct"][ti]), float(data[p + "p_catch"][ti])
     wind_ms = float(data[p + "wind_mean"][ti])
-    wind_to = _wind_to_compass(float(data[p + "wind_u"][ti]), float(data[p + "wind_v"][ti]))
+    wind_to = wind_to_compass(float(data[p + "wind_u"][ti]), float(data[p + "wind_v"][ti]))
     vpd_kpa = float(data[p + "vpd_mean"][ti])
     tmax_c = float(data[p + "tmax_mean"][ti])
     frp_gw = float(data[p + "frp_gw"][ti])
@@ -1195,23 +1197,86 @@ def _render_mp4_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=144):
     land2 = land.reshape(SIZE // 2, 2, SIZE // 2, 2).any(axis=(1, 3))
 
     if m["mode"] == "compare":
-        # 3-map side-by-side comparison + 3 cols x 2 rows dynamic inputs + right legend & scorecard
-        mw, mh = 0.166, 0.166 * 10.0 / 5.625  # ~0.295 (239 x 239 px)
-        my = 0.520
-        _draw_class_map(
-            fig.add_axes([0.042, my, mw, mh]), land, sm_cls, recent, y, sc["wy0"], sc["wx0"],
-            "(a) SMOLDER (2019) & wind", lat_labels=True, fs=FS, show_scale=True, wind=(qu, qv, qs),
+        # 4 maps side by side: (a) Fire & wind -> (b) Persistence -> (c) SMOLDER -> (d) XGBoost (ALL with wind arrows)
+        mw, mh = 0.138, 0.138 * 10.0 / 5.625  # ~0.2453 (199 x 199 px)
+        my = 0.584
+        w_arg = (qu, qv, qs)
+        _draw_truth_map(
+            fig.add_axes([0.042, my, mw, mh]), land, recent, y, sc["wy0"], sc["wx0"],
+            "(a) Fire & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg, wind_scale=44, wind_width=0.0052,
         )
         _draw_class_map(
-            fig.add_axes([0.218, my, mw, mh]), land, xgb_cls, recent, y, sc["wy0"], sc["wx0"],
-            "(b) XGBoost (2019 classes)", lat_labels=False, fs=FS, show_scale=False, wind=None,
+            fig.add_axes([0.189, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
+            "(b) Persistence (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=44, wind_width=0.0052,
         )
         _draw_class_map(
-            fig.add_axes([0.394, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
-            "(c) Persistence (2019)", lat_labels=False, fs=FS, show_scale=False, wind=None,
+            fig.add_axes([0.336, my, mw, mh]), land, sm_cls, recent, y, sc["wy0"], sc["wx0"],
+            "(c) SMOLDER (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=44, wind_width=0.0052,
+        )
+        _draw_class_map(
+            fig.add_axes([0.483, my, mw, mh]), land, xgb_cls, recent, y, sc["wy0"], sc["wx0"],
+            "(d) XGBoost (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=44, wind_width=0.0052,
+        )
+
+        # Horizontal 3-column legend neatly tucked under the 4 map columns
+        fig.legend(
+            handles=_legend_handles(), loc="upper left", bbox_to_anchor=(0.042, 0.538),
+            ncol=3, frameon=False, fontsize=6.9, handlelength=1.05, labelspacing=0.14,
+            handletextpad=0.38, columnspacing=1.05, borderaxespad=0.0,
         )
 
         # 3 cols x 2 rows = 6 dynamic spatial inputs
+        drivers = [
+            ("(e1) FRP", np.log1p(frp_thumb), "inferno_r", 0.0, 5.0),
+            ("(e2) VPD (kPa)", vpd_thumb, "YlOrBr", 0.3, 4.5),
+            ("(e3) Tmax (\u00b0C)", tmax_thumb, "OrRd", 16.0, 42.0),
+            ("(e4) Rain (mm)", ppt_thumb, "Blues", 0.0, 45.0),
+            ("(e5) NDVI", ndvi_thumb, "YlGn", 0.1, 0.85),
+            ("(e6) Soil moist.", sm_thumb, "PuBu", 0.0, 0.85),
+        ]
+        sw, sh = 0.068, 0.068 * 10.0 / 5.625  # ~0.121 (98 x 98 px)
+        d_coords = [
+            (0.640, 0.708), (0.716, 0.708), (0.792, 0.708),
+            (0.640, 0.538), (0.716, 0.538), (0.792, 0.538),
+        ]
+        for (mx, my_i), (mtitle, marr, mcmap, vmin, vmax) in zip(d_coords, drivers):
+            _draw_scalar_field(fig.add_axes([mx, my_i, sw, sh]), marr, land2, mcmap, vmin, vmax, title=mtitle, fs=FS)
+
+        score_lines = (
+            f"Next 3d: {n_fire} px\n"
+            f"Pers / SM / XGB\n"
+            f"Red: {_fmt_pct(p_red)}/{_fmt_pct(s_red)}/{_fmt_pct(x_red)}%\n"
+            f"Any: {p_any:.0f}/{s_any:.0f}/{x_any:.0f}%\n"
+            f"F2: {p_catch:.0f}/{s_catch:.0f}/{x_catch:.0f}%\n"
+            f"VPD {vpd_kpa:.1f} | {tmax_c:.0f}\u00b0C"
+        )
+        fig.text(
+            0.870, 0.828, score_lines, fontsize=6.9, color=INK, va="top", linespacing=1.24,
+            bbox=dict(boxstyle="square,pad=0.22", facecolor="white", edgecolor="black", lw=0.65),
+        )
+        ax_map = fig.add_axes([0.882, 0.485, 0.088, 0.128])
+        _draw_locator_inset(ax_map, data["land_overview"], sc)
+    else:
+        # Standalone spotlight (e.g. --model xgboost): 3 maps side by side (Fire & wind, Persistence, XGBoost), all with wind arrows
+        m_cls = data[p + m["cls_key"]][ai]
+        m_red = float(data[p + m["red_key"]][ti])
+        m_any = float(data[p + m["any_key"]][ti])
+        m_catch = float(data[p + m["catch_key"]][ti])
+        mw, mh = 0.166, 0.166 * 10.0 / 5.625
+        my = 0.520
+        w_arg = (qu, qv, qs)
+        _draw_truth_map(
+            fig.add_axes([0.042, my, mw, mh]), land, recent, y, sc["wy0"], sc["wx0"],
+            "(a) Fire & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg,
+        )
+        _draw_class_map(
+            fig.add_axes([0.218, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
+            "(b) Persistence (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg,
+        )
+        _draw_class_map(
+            fig.add_axes([0.394, my, mw, mh]), land, m_cls, recent, y, sc["wy0"], sc["wx0"],
+            f"(c) {m['label']} (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg,
+        )
         drivers = [
             ("(d1) FRP", np.log1p(frp_thumb), "inferno_r", 0.0, 5.0),
             ("(d2) VPD (kPa)", vpd_thumb, "YlOrBr", 0.3, 4.5),
@@ -1220,79 +1285,31 @@ def _render_mp4_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=144):
             ("(d5) NDVI", ndvi_thumb, "YlGn", 0.1, 0.85),
             ("(d6) Soil moist.", sm_thumb, "PuBu", 0.0, 0.85),
         ]
-        sw, sh = 0.068, 0.068 * 10.0 / 5.625  # ~0.121 (98 x 98 px)
+        sw, sh = 0.068, 0.068 * 10.0 / 5.625
         d_coords = [
             (0.578, 0.694), (0.654, 0.694), (0.730, 0.694),
             (0.578, 0.520), (0.654, 0.520), (0.730, 0.520),
         ]
         for (mx, my_i), (mtitle, marr, mcmap, vmin, vmax) in zip(d_coords, drivers):
             _draw_scalar_field(fig.add_axes([mx, my_i, sw, sh]), marr, land2, mcmap, vmin, vmax, title=mtitle, fs=FS)
-
         fig.legend(
             handles=_legend_handles(), loc="upper left", bbox_to_anchor=(0.808, 0.865),
-            frameon=False, fontsize=FS, handlelength=1.05, labelspacing=0.20, handletextpad=0.40,
+            frameon=False, fontsize=6.9, handlelength=1.05, labelspacing=0.17, handletextpad=0.40,
             borderaxespad=0.0,
         )
-
         score_lines = (
-            f"Next 3d fire: {n_fire} px\n"
-            f"Order: SM / XGB / Pers\n"
-            f"Red (0.1%): {_fmt_pct(s_red)} / {_fmt_pct(x_red)} / {_fmt_pct(p_red)} %\n"
-            f"Any (3%): {s_any:.0f} / {x_any:.0f} / {p_any:.0f} %\n"
-            f"F2 caught: {s_catch:.0f} / {x_catch:.0f} / {p_catch:.0f} %\n"
-            f"VPD {vpd_kpa:.1f} | {tmax_c:.0f}\u00b0C | {ppt_mm:.0f} mm"
+            f"Next 3d: {n_fire} px\n"
+            f"Pers / {m['short']} / SM\n"
+            f"Red: {_fmt_pct(p_red)}/{_fmt_pct(m_red)}/{_fmt_pct(s_red)}%\n"
+            f"Any: {p_any:.0f}/{m_any:.0f}/{s_any:.0f}%\n"
+            f"F2: {p_catch:.0f}/{m_catch:.0f}/{s_catch:.0f}%\n"
+            f"VPD {vpd_kpa:.1f} | {tmax_c:.0f}\u00b0C | {ppt_mm:.0f}mm"
         )
         fig.text(
-            0.808, 0.640, score_lines, fontsize=FS, color=INK, va="top", linespacing=1.22,
+            0.808, 0.628, score_lines, fontsize=6.9, color=INK, va="top", linespacing=1.22,
             bbox=dict(boxstyle="square,pad=0.22", facecolor="white", edgecolor="black", lw=0.65),
         )
-        ax_map = fig.add_axes([0.922, 0.415, 0.064, 0.092])
-        _draw_locator_inset(ax_map, data["land_overview"], sc)
-    else:
-        # Standalone single-model spotlight (e.g. --model xgboost)
-        m_cls = data[p + m["cls_key"]][ai]
-        m_red = float(data[p + m["red_key"]][ti])
-        m_any = float(data[p + m["any_key"]][ti])
-        m_catch = float(data[p + m["catch_key"]][ti])
-        _draw_class_map(
-            fig.add_axes([0.044, 0.502, 0.195, 0.347]), land, m_cls, recent, y, sc["wy0"], sc["wx0"],
-            m["map_a_title"], lat_labels=True, fs=FS, show_scale=True, wind=(qu, qv, qs),
-        )
-        _draw_class_map(
-            fig.add_axes([0.252, 0.502, 0.195, 0.347]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
-            "(b) Persistence (2019 classes)", lat_labels=False, fs=FS, show_scale=False, wind=None,
-        )
-        drivers = [
-            ("(c1) FRP (MW)", np.log1p(frp_thumb), "inferno_r", 0.0, 5.0),
-            ("(c2) VPD (kPa)", vpd_thumb, "YlOrBr", 0.3, 4.5),
-            ("(c3) Tmax (\u00b0C)", tmax_thumb, "OrRd", 16.0, 42.0),
-            ("(c4) 8d Rain (mm)", ppt_thumb, "Blues", 0.0, 45.0),
-            ("(c5) NDVI", ndvi_thumb, "YlGn", 0.1, 0.85),
-            ("(c6) Soil moist.", sm_thumb, "PuBu", 0.0, 0.85),
-        ]
-        d_coords = [
-            (0.464, 0.692), (0.556, 0.692), (0.648, 0.692),
-            (0.464, 0.502), (0.556, 0.502), (0.648, 0.502),
-        ]
-        for (mx, my_i), (mtitle, marr, mcmap, vmin, vmax) in zip(d_coords, drivers):
-            _draw_scalar_field(fig.add_axes([mx, my_i, 0.080, 0.142]), marr, land2, mcmap, vmin, vmax, title=mtitle, fs=FS)
-        fig.legend(
-            handles=_legend_handles(), loc="upper left", bbox_to_anchor=(0.748, 0.868),
-            frameon=False, fontsize=FS, handlelength=1.10, labelspacing=0.22, handletextpad=0.42,
-            borderaxespad=0.0,
-        )
-        score_lines = (
-            f"Next 3d fire: {n_fire} px\n"
-            f"Red (0.1%): {m['short']} {_fmt_pct(m_red)} | SM {_fmt_pct(s_red)} | P {_fmt_pct(p_red)}%\n"
-            f"Any (3%): {m_any:.0f}% vs Pers {p_any:.0f}%\n"
-            f"F2 caught: {m_catch:.0f}% vs Pers {p_catch:.0f}%\n"
-            f"VPD {vpd_kpa:.1f} | Tmax {tmax_c:.0f}\u00b0C | Rain {ppt_mm:.0f}mm"
-        )
-        fig.text(
-            0.748, 0.606, score_lines, fontsize=FS, color=INK, va="top", linespacing=1.24,
-            bbox=dict(boxstyle="square,pad=0.26", facecolor="white", edgecolor="black", lw=0.65),
-        )
-        _draw_locator_inset(fig.add_axes([0.916, 0.422, 0.068, 0.092]), data["land_overview"], sc)
+        _draw_locator_inset(fig.add_axes([0.922, 0.415, 0.064, 0.092]), data["land_overview"], sc)
 
     # ---- Lower 2 x 2 Synchronized White Trend Dashboard
     xs = np.arange(len(dates))
@@ -1325,7 +1342,7 @@ def _render_mp4_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=144):
     ax_d.set_ylabel("Caught (%)", fontsize=FS, color=INK)
     _clean_trend_axis(ax_d, dates, show_xticklabels=False, fs=FS)
     _add_playhead(ax_d)
-    ch_tags = ("e", "f", "g", "h") if m["mode"] == "compare" else ("d", "e", "f", "g")
+    ch_tags = ("f", "g", "h", "i") if m["mode"] == "compare" else ("e", "f", "g", "h")
     ax_d.legend(loc="upper left", ncol=3, frameon=False, fontsize=FS, handlelength=1.2, columnspacing=0.9, borderaxespad=0.2)
     ax_d.set_title(f"({ch_tags[0]}) Daily share of fire caught (2019 F2) & burned area", fontsize=7.6, fontweight="bold", color=INK, loc="left", pad=3)
 
@@ -1427,78 +1444,79 @@ def _render_gif_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=150):
     x_red, x_any, x_catch = float(data[p + "xgb_red_pct"][ti]), float(data[p + "xgb_any_pct"][ti]), float(data[p + "xgb_catch"][ti])
     p_red, p_any, p_catch = float(data[p + "p_red_pct"][ti]), float(data[p + "p_any_pct"][ti]), float(data[p + "p_catch"][ti])
     wind_ms = float(data[p + "wind_mean"][ti])
-    wind_to = _wind_to_compass(float(data[p + "wind_u"][ti]), float(data[p + "wind_v"][ti]))
+    wind_to = wind_to_compass(float(data[p + "wind_u"][ti]), float(data[p + "wind_v"][ti]))
     vpd_kpa = float(data[p + "vpd_mean"][ti])
     tmax_c = float(data[p + "tmax_mean"][ti])
     frp_gw = float(data[p + "frp_gw"][ti])
     sm_val = float(data[p + "sm_mean"][ti])
 
     FS = 7.4
+    w_arg = (qu, qv, qs)
     if m["mode"] == "compare":
-        # 8.80 x 4.50 in @ 150 dpi = exact 1320 x 675 px (>= 1200 px wide)
-        fig = plt.figure(figsize=(8.80, 4.50), dpi=dpi, facecolor="white")
-        fig.text(0.042, 0.946, m["gif_title"], fontsize=10.2, fontweight="bold", color=INK, va="center")
+        # 9.60 x 4.50 in @ 150 dpi = exact 1440 x 675 px (>= 1200 px wide)
+        fig = plt.figure(figsize=(9.60, 4.50), dpi=dpi, facecolor="white")
+        fig.text(0.040, 0.946, m["gif_title"], fontsize=10.2, fontweight="bold", color=INK, va="center")
         fig.text(
-            0.475, 0.946, f"{sc_idx + 1}/{n_sc}: {sc['title']}",
+            0.470, 0.946, f"{sc_idx + 1}/{n_sc}: {sc['title']}",
             fontsize=7.6, fontweight="bold", color="white", va="center",
             bbox=dict(boxstyle="square,pad=0.24", facecolor=sc["badge_col"], edgecolor="none"),
         )
         lat_c = LAT0 - (sc["wy0"] + SIZE / 2) * PXLAT
         lon_c = LON0 + (sc["wx0"] + SIZE / 2) * PXLON
         fig.text(
-            0.042, 0.892,
+            0.040, 0.892,
             f"{sc['subtitle']} ({abs(lat_c):.1f}\u00b0 S, {lon_c:.1f}\u00b0 E; 224 x 224 km)  |  {kg_label}  |  "
             f"Wind {wind_ms:.1f} m/s toward {wind_to}",
             fontsize=7.5, color=INK, va="center",
         )
         day_col = "#A60E00" if n_fire >= 200 else ACCENT
         fig.text(
-            0.980, 0.922, f"{date_str} ({ai + 1}/{n_anim})",
+            0.982, 0.922, f"{date_str} ({ai + 1}/{n_anim})",
             fontsize=8.3, fontweight="bold", color="white", ha="right", va="center",
             bbox=dict(boxstyle="square,pad=0.26", facecolor=day_col, edgecolor="none"),
         )
 
-        mw, mh = 0.228, 0.228 * 8.80 / 4.50  # ~0.446, fits 0.340..0.786? -> wait check height!
-        # Height check: mw=0.228 -> mh=0.4459 fits cleanly at y=0.335..0.781! Even bigger: mw=0.232 -> mh=0.4537
-        mw = 0.232
-        mh = mw * 8.80 / 4.50  # 0.4537, y=0.335..0.789
-        my = 0.340
-        _draw_class_map(
-            fig.add_axes([0.044, my, mw, mh]), land, sm_cls, recent, y, sc["wy0"], sc["wx0"],
-            "(a) SMOLDER & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=(qu, qv, qs),
+        mw = 0.182
+        mh = mw * 9.60 / 4.50  # 0.3883 (262 x 262 px)
+        my = 0.398
+        _draw_truth_map(
+            fig.add_axes([0.040, my, mw, mh]), land, recent, y, sc["wy0"], sc["wx0"],
+            "(a) Fire & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg, wind_scale=42, wind_width=0.0050,
         )
         _draw_class_map(
-            fig.add_axes([0.290, my, mw, mh]), land, xgb_cls, recent, y, sc["wy0"], sc["wx0"],
-            "(b) XGBoost (2019 classes)", lat_labels=False, fs=FS, show_scale=False, wind=None,
+            fig.add_axes([0.233, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
+            "(b) Persistence (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=42, wind_width=0.0050,
         )
         _draw_class_map(
-            fig.add_axes([0.536, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
-            "(c) Persistence (2019 classes)", lat_labels=False, fs=FS, show_scale=False, wind=None,
+            fig.add_axes([0.426, my, mw, mh]), land, sm_cls, recent, y, sc["wy0"], sc["wx0"],
+            "(c) SMOLDER (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=42, wind_width=0.0050,
+        )
+        _draw_class_map(
+            fig.add_axes([0.619, my, mw, mh]), land, xgb_cls, recent, y, sc["wy0"], sc["wx0"],
+            "(d) XGBoost (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=42, wind_width=0.0050,
         )
 
         score_lines = (
             f"Next 3d fire: {n_fire} px\n"
-            f"In red (0.1%):\n"
-            f"  SM {_fmt_pct(s_red)} | XGB {_fmt_pct(x_red)} | Pers {_fmt_pct(p_red)}%\n"
-            f"Any colour (3%):\n"
-            f"  SM {s_any:.0f} | XGB {x_any:.0f} | Pers {p_any:.0f}%\n"
-            f"F2 caught:\n"
-            f"  SM {s_catch:.0f} | XGB {x_catch:.0f} | Pers {p_catch:.0f}%\n"
-            f"VPD {vpd_kpa:.1f} | Tmax {tmax_c:.0f}\u00b0C\n"
+            f"Pers / SM / XGB:\n"
+            f"  Red: {_fmt_pct(p_red)}/{_fmt_pct(s_red)}/{_fmt_pct(x_red)}%\n"
+            f"  Any: {p_any:.0f}/{s_any:.0f}/{x_any:.0f}%\n"
+            f"  F2: {p_catch:.0f}/{s_catch:.0f}/{x_catch:.0f}%\n"
+            f"VPD {vpd_kpa:.1f} | {tmax_c:.0f}\u00b0C\n"
             f"FRP {frp_gw:.0f} GW | SM {sm_val:.2f}"
         )
         fig.text(
-            0.785, 0.790, score_lines, fontsize=7.0, color=INK, va="top", linespacing=1.22,
-            bbox=dict(boxstyle="square,pad=0.26", facecolor="white", edgecolor="black", lw=0.65),
+            0.816, 0.788, score_lines, fontsize=7.0, color=INK, va="top", linespacing=1.24,
+            bbox=dict(boxstyle="square,pad=0.24", facecolor="white", edgecolor="black", lw=0.65),
         )
-        _draw_locator_inset(fig.add_axes([0.818, 0.255, 0.135, 0.205]), data["land_overview"], sc)
+        _draw_locator_inset(fig.add_axes([0.835, 0.345, 0.130, 0.195]), data["land_overview"], sc)
     else:
-        fig = plt.figure(figsize=(8.80, 4.50), dpi=dpi, facecolor="white")
+        fig = plt.figure(figsize=(9.20, 4.50), dpi=dpi, facecolor="white")
         m_cls = data[p + m["cls_key"]][ai]
         m_red = float(data[p + m["red_key"]][ti])
         m_any = float(data[p + m["any_key"]][ti])
         m_catch = float(data[p + m["catch_key"]][ti])
-        fig.text(0.048, 0.946, m["gif_title"], fontsize=10.5, fontweight="bold", color=INK, va="center")
+        fig.text(0.042, 0.946, m["gif_title"], fontsize=10.5, fontweight="bold", color=INK, va="center")
         fig.text(
             0.440, 0.946, f"{sc_idx + 1}/{n_sc}: {sc['title']}",
             fontsize=7.8, fontweight="bold", color="white", va="center",
@@ -1507,43 +1525,51 @@ def _render_gif_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=150):
         lat_c = LAT0 - (sc["wy0"] + SIZE / 2) * PXLAT
         lon_c = LON0 + (sc["wx0"] + SIZE / 2) * PXLON
         fig.text(
-            0.048, 0.892,
+            0.042, 0.892,
             f"{sc['subtitle']} ({abs(lat_c):.1f}\u00b0 S, {lon_c:.1f}\u00b0 E; 224 x 224 km)  |  {kg_label}  |  "
             f"Wind {wind_ms:.1f} m/s toward {wind_to}",
             fontsize=7.6, color=INK, va="center",
         )
         day_col = "#A60E00" if n_fire >= 200 else ACCENT
         fig.text(
-            0.978, 0.922, f"{date_str} ({ai + 1}/{n_anim})",
+            0.980, 0.922, f"{date_str} ({ai + 1}/{n_anim})",
             fontsize=8.5, fontweight="bold", color="white", ha="right", va="center",
             bbox=dict(boxstyle="square,pad=0.28", facecolor=day_col, edgecolor="none"),
         )
-        _draw_class_map(
-            fig.add_axes([0.048, 0.175, 0.340, 0.645]), land, m_cls, recent, y, sc["wy0"], sc["wx0"],
-            m["gif_map_a_title"], lat_labels=True, fs=FS, show_scale=True, wind=(qu, qv, qs),
+        mw = 0.224
+        mh = mw * 9.20 / 4.50
+        my = 0.345
+        _draw_truth_map(
+            fig.add_axes([0.042, my, mw, mh]), land, recent, y, sc["wy0"], sc["wx0"],
+            "(a) Fire & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg,
         )
         _draw_class_map(
-            fig.add_axes([0.408, 0.175, 0.340, 0.645]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
-            "(b) Persistence (2019 classes)", lat_labels=False, fs=FS, show_scale=False, wind=None,
+            fig.add_axes([0.282, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
+            "(b) Persistence (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg,
+        )
+        _draw_class_map(
+            fig.add_axes([0.522, my, mw, mh]), land, m_cls, recent, y, sc["wy0"], sc["wx0"],
+            f"(c) {m['label']} (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg,
         )
         score_lines = (
             f"Next 3d fire: {n_fire} px\n"
-            f"In red (0.1%):\n  {m['short']} {_fmt_pct(m_red)} | SM {_fmt_pct(s_red)} | Pers {_fmt_pct(p_red)}%\n"
-            f"Any colour (3%):\n  {m['short']} {m_any:.0f}% | Pers {p_any:.0f}%\n"
-            f"F2 caught:\n  {m['short']} {m_catch:.0f} | SM {s_catch:.0f} | Pers {p_catch:.0f}%\n"
+            f"Pers / {m['short']} / SM:\n"
+            f"  Red: {_fmt_pct(p_red)}/{_fmt_pct(m_red)}/{_fmt_pct(s_red)}%\n"
+            f"  Any: {p_any:.0f}/{m_any:.0f}/{s_any:.0f}%\n"
+            f"  F2: {p_catch:.0f}/{m_catch:.0f}/{s_catch:.0f}%\n"
             f"VPD {vpd_kpa:.1f} | Tmax {tmax_c:.0f}\u00b0C\n"
             f"FRP {frp_gw:.0f} GW | SM {sm_val:.2f}"
         )
         fig.text(
-            0.770, 0.805, score_lines, fontsize=FS, color=INK, va="top", linespacing=1.24,
-            bbox=dict(boxstyle="square,pad=0.30", facecolor="white", edgecolor="black", lw=0.65),
+            0.768, 0.790, score_lines, fontsize=7.0, color=INK, va="top", linespacing=1.24,
+            bbox=dict(boxstyle="square,pad=0.26", facecolor="white", edgecolor="black", lw=0.65),
         )
-        _draw_locator_inset(fig.add_axes([0.790, 0.205, 0.165, 0.250]), data["land_overview"], sc)
+        _draw_locator_inset(fig.add_axes([0.805, 0.255, 0.135, 0.205]), data["land_overview"], sc)
 
     fig.legend(
-        handles=_legend_handles(), loc="lower center", ncol=3, frameon=False, fontsize=FS,
-        handlelength=1.2, handletextpad=0.45, columnspacing=1.35, labelspacing=0.25,
-        bbox_to_anchor=(0.50, 0.008),
+        handles=_legend_handles(), loc="lower center", ncol=4, frameon=False, fontsize=FS - 0.2,
+        handlelength=1.1, handletextpad=0.40, columnspacing=1.15, labelspacing=0.22,
+        bbox_to_anchor=(0.50, 0.010),
     )
 
     buf = io.BytesIO()
@@ -1558,9 +1584,9 @@ def _render_scenario_strip(data, sc_list, out_path, model_name):
     m = _model_meta(model_name)
     n = len(sc_list)
 
-    FS = 6.9
+    FS = 6.8
     W = 17.7
-    top_h, leg_h = 0.88, 1.48
+    top_h, leg_h = 0.88, 1.72
     short_names = {
         "black_summer": "NSW/VIC",
         "queensland_savanna": "N Queensland",
@@ -1569,25 +1595,26 @@ def _render_scenario_strip(data, sc_list, out_path, model_name):
     }
 
     if m["mode"] == "compare":
-        row_head, map_s, tick_h, foot_h = 0.42, 2.38, 0.42, 0.56
+        row_head, map_s, tick_h, foot_h = 0.42, 2.00, 0.42, 0.56
         row_tot = row_head + map_s + tick_h + foot_h
         H = top_h + n * row_tot + leg_h
         fig = plt.figure(figsize=(W * CM, H * CM), facecolor="white")
 
-        x_c0, x_c1, x_c2 = 0.78, 3.30, 5.82
-        x_c3, w_c3 = 9.02, 3.72
-        x_c4, w_c4 = 13.56, 3.34
+        x_c0, x_c1, x_c2, x_c3 = 0.66, 2.79, 4.92, 7.05
+        x_c4, w_c4 = 10.02, 3.24
+        x_c5, w_c5 = 14.08, 2.94
         chart_h = map_s
 
         fig.text(0.5, 1.0 - 0.12 / H, m["strip_title"], fontsize=8.8, fontweight="bold", color=INK, ha="center", va="top")
         for x0, cw, ch in (
-            (x_c0, map_s, "SMOLDER (2019)"),
-            (x_c1, map_s, "XGBoost (2019)"),
-            (x_c2, map_s, "Persistence (2019)"),
-            (x_c3, w_c3, "Daily fire caught (%)"),
-            (x_c4, w_c4, "Weather & soil moisture"),
+            (x_c0, map_s, "Fire & wind"),
+            (x_c1, map_s, "Persistence"),
+            (x_c2, map_s, "SMOLDER"),
+            (x_c3, map_s, "XGBoost"),
+            (x_c4, w_c4, "Daily fire caught (%)"),
+            (x_c5, w_c5, "Weather & SM"),
         ):
-            fig.text((x0 + cw / 2) / W, 1.0 - 0.50 / H, ch, fontsize=7.2, fontweight="bold", color=INK, ha="center", va="top")
+            fig.text((x0 + cw / 2) / W, 1.0 - 0.50 / H, ch, fontsize=7.0, fontweight="bold", color=INK, ha="center", va="top")
 
         for row_i, sc in enumerate(sc_list):
             p = f"{sc['key']}_"
@@ -1616,27 +1643,38 @@ def _render_scenario_strip(data, sc_list, out_path, model_name):
             fig.text(
                 x_c0 / W, (y_row_top - 0.04) / H,
                 f"({row_i + 1}) {reg} | {kg_label} | {dates[offset]} to {dates[-1]} (map: {dates[ti]}, {int(nf[ai]):,} fire px)".replace(",", " "),
-                fontsize=7.1, fontweight="bold", color=INK, ha="left", va="top",
+                fontsize=7.0, fontweight="bold", color=INK, ha="left", va="top",
             )
 
-            for cx, cls_g, red_k, any_k, lat_lbl, sc_bar, w_arg in (
-                (x_c0, sm_cls, "s_red_pct", "s_any_pct", True, row_i == 0, (qu, qv, qs)),
-                (x_c1, xgb_cls, "xgb_red_pct", "xgb_any_pct", False, False, None),
-                (x_c2, p_cls, "p_red_pct", "p_any_pct", False, False, None),
+            w_arg = (qu, qv, qs)
+            axt = fig.add_axes([x_c0 / W, y_map_bot / H, map_s / W, map_s / H])
+            _draw_truth_map(
+                axt, land, recent, y, sc["wy0"], sc["wx0"], "",
+                lat_labels=True, fs=6.4, show_scale=(row_i == 0), wind=w_arg, wind_scale=48, wind_width=0.0044,
+            )
+            axt.text(
+                0.5, -(tick_h + 0.04) / map_s, f"{int(nf[ai]):,} px".replace(",", " "),
+                transform=axt.transAxes, fontsize=6.4, color=INK, ha="center", va="top",
+            )
+
+            for cx, cls_g, red_k, any_k in (
+                (x_c1, p_cls, "p_red_pct", "p_any_pct"),
+                (x_c2, sm_cls, "s_red_pct", "s_any_pct"),
+                (x_c3, xgb_cls, "xgb_red_pct", "xgb_any_pct"),
             ):
                 axm = fig.add_axes([cx / W, y_map_bot / H, map_s / W, map_s / H])
                 _draw_class_map(
                     axm, land, cls_g, recent, y, sc["wy0"], sc["wx0"],
-                    "", lat_labels=lat_lbl, fs=FS, show_scale=sc_bar, wind=w_arg,
+                    "", lat_labels=False, fs=6.4, show_scale=False, wind=w_arg, wind_scale=48, wind_width=0.0044,
                 )
                 r_v = float(data[p + red_k][ti])
                 a_v = float(data[p + any_k][ti])
                 axm.text(
                     0.5, -(tick_h + 0.04) / map_s, f"{_fmt_pct(r_v)} % red, {a_v:.0f} % any",
-                    transform=axm.transAxes, fontsize=FS, color=INK, ha="center", va="top",
+                    transform=axm.transAxes, fontsize=6.3, color=INK, ha="center", va="top",
                 )
 
-            ax3 = fig.add_axes([x_c3 / W, y_map_bot / H, w_c3 / W, chart_h / H])
+            ax3 = fig.add_axes([x_c4 / W, y_map_bot / H, w_c4 / W, chart_h / H])
             xs = np.arange(len(dates))
             if offset > 0:
                 ax3.axvspan(-0.5, offset - 0.5, color="#F2F3F5", zorder=0)
@@ -1646,53 +1684,54 @@ def _render_scenario_strip(data, sc_list, out_path, model_name):
             ax3.axvline(ti, color="#A60E00", lw=1.0, alpha=0.80)
             ax3.set_ylim(-4, 134)
             ax3.set_yticks([0, 50, 100])
-            ax3.set_ylabel("Caught (%)", fontsize=FS, labelpad=2)
-            _clean_trend_axis(ax3, dates, show_xticklabels=True, fs=FS, max_ticks=4)
+            ax3.set_ylabel("Caught (%)", fontsize=6.6, labelpad=2)
+            _clean_trend_axis(ax3, dates, show_xticklabels=True, fs=6.5, max_ticks=4)
             if row_i == 0:
-                ax3.legend(loc="upper left", ncol=3, frameon=False, fontsize=6.5, handlelength=1.0, columnspacing=0.6, borderaxespad=0.2)
+                ax3.legend(loc="upper left", ncol=3, frameon=False, fontsize=6.2, handlelength=1.0, columnspacing=0.55, borderaxespad=0.2)
 
-            ax4 = fig.add_axes([x_c4 / W, y_map_bot / H, w_c4 / W, chart_h / H])
+            ax4 = fig.add_axes([x_c5 / W, y_map_bot / H, w_c5 / W, chart_h / H])
             if offset > 0:
                 ax4.axvspan(-0.5, offset - 0.5, color="#F2F3F5", zorder=0)
             ax4.plot(xs, data[p + "vpd_mean"], color="#E07A1A", lw=1.25, label="VPD")
             ax4.plot(xs, data[p + "wind_mean"], color=ACCENT, lw=1.0, ls="--", label="Wind")
             v_top = max(float(data[p + "vpd_mean"].max()), float(data[p + "wind_mean"].max()), 4.0)
             ax4.set_ylim(0, v_top * 1.40)
-            ax4.set_ylabel("VPD / Wind", fontsize=FS, labelpad=2)
-            _clean_trend_axis(ax4, dates, show_xticklabels=True, fs=FS, max_ticks=4)
+            ax4.set_ylabel("VPD / Wind", fontsize=6.6, labelpad=2)
+            _clean_trend_axis(ax4, dates, show_xticklabels=True, fs=6.5, max_ticks=3)
 
             ax4t = ax4.twinx()
             ax4t.plot(xs, data[p + "sm_mean"], color="#3182CE", lw=1.1, ls=":", label="SM")
             ax4t.plot(xs, data[p + "ndvi_mean"], color="#2E7D4F", lw=1.1, label="NDVI")
             ax4t.set_ylim(0, 1.40)
             ax4t.set_yticks([0.0, 0.5, 1.0])
-            ax4t.set_ylabel("SM / NDVI", fontsize=FS, labelpad=2)
-            _style_white(ax4t, grid=False, fs=FS, show_bottom=False, show_left=False)
+            ax4t.set_ylabel("SM / NDVI", fontsize=6.6, labelpad=2)
+            _style_white(ax4t, grid=False, fs=6.5, show_bottom=False, show_left=False)
             ax4.axvline(ti, color="#A60E00", lw=1.0, alpha=0.80)
             if row_i == 0:
                 h1, l1 = ax4.get_legend_handles_labels()
                 h2, l2 = ax4t.get_legend_handles_labels()
-                ax4.legend(h1 + h2, l1 + l2, loc="upper left", ncol=2, frameon=False, fontsize=6.5, columnspacing=0.6, borderaxespad=0.2)
+                ax4.legend(h1 + h2, l1 + l2, loc="upper left", ncol=2, frameon=False, fontsize=6.2, columnspacing=0.55, borderaxespad=0.2)
     else:
-        FS = 7.0
-        row_head, map_s, tick_h, foot_h = 0.42, 2.95, 0.42, 0.56
+        FS = 6.9
+        row_head, map_s, tick_h, foot_h = 0.42, 2.38, 0.42, 0.56
         row_tot = row_head + map_s + tick_h + foot_h
         H = top_h + n * row_tot + leg_h
         fig = plt.figure(figsize=(W * CM, H * CM), facecolor="white")
 
-        x_c0, x_c1 = 0.85, 3.98
-        x_c2, w_c2 = 7.92, 4.10
-        x_c3, w_c3 = 13.02, 3.78
-        chart_h = 2.95
+        x_c0, x_c1, x_c2 = 0.78, 3.30, 5.82
+        x_c3, w_c3 = 9.02, 3.72
+        x_c4, w_c4 = 13.56, 3.34
+        chart_h = map_s
 
         fig.text(0.5, 1.0 - 0.12 / H, m["strip_title"], fontsize=8.8, fontweight="bold", color=INK, ha="center", va="top")
         for x0, cw, ch in (
-            (x_c0, map_s, m["strip_col_a"]),
-            (x_c1, map_s, "Persistence (2019 classes)"),
-            (x_c2, w_c2, "Daily fire caught (%)"),
-            (x_c3, w_c3, "Weather & fuel moisture"),
+            (x_c0, map_s, "Fire & wind"),
+            (x_c1, map_s, "Persistence (2019)"),
+            (x_c2, map_s, m["strip_col_a"]),
+            (x_c3, w_c3, "Daily fire caught (%)"),
+            (x_c4, w_c4, "Weather & soil moisture"),
         ):
-            fig.text((x0 + cw / 2) / W, 1.0 - 0.50 / H, ch, fontsize=7.5, fontweight="bold", color=INK, ha="center", va="top")
+            fig.text((x0 + cw / 2) / W, 1.0 - 0.50 / H, ch, fontsize=7.2, fontweight="bold", color=INK, ha="center", va="top")
 
         for row_i, sc in enumerate(sc_list):
             p = f"{sc['key']}_"
@@ -1719,22 +1758,28 @@ def _render_scenario_strip(data, sc_list, out_path, model_name):
             fig.text(
                 x_c0 / W, (y_row_top - 0.04) / H,
                 f"({row_i + 1}) {reg} | {dates[offset]} to {dates[-1]} (map: {dates[ti]}, {int(nf[ai]):,} fire px)".replace(",", " "),
-                fontsize=7.3, fontweight="bold", color=INK, ha="left", va="top",
+                fontsize=7.1, fontweight="bold", color=INK, ha="left", va="top",
             )
 
-            ax0 = fig.add_axes([x_c0 / W, y_map_bot / H, map_s / W, map_s / H])
-            _draw_class_map(ax0, land, m_cls, recent, y, sc["wy0"], sc["wx0"], "", lat_labels=True, fs=FS, show_scale=(row_i == 0), wind=(qu, qv, qs))
-            m_r, m_a = float(data[p + m["red_key"]][ti]), float(data[p + m["any_key"]][ti])
-            ax0.text(0.5, -(tick_h + 0.04) / map_s, f"{_fmt_pct(m_r)} % in red, {m_a:.0f} % any colour",
-                     transform=ax0.transAxes, fontsize=FS, color=INK, ha="center", va="top")
+            w_arg = (qu, qv, qs)
+            axt = fig.add_axes([x_c0 / W, y_map_bot / H, map_s / W, map_s / H])
+            _draw_truth_map(axt, land, recent, y, sc["wy0"], sc["wx0"], "", lat_labels=True, fs=FS, show_scale=(row_i == 0), wind=w_arg, wind_scale=46, wind_width=0.0046)
+            axt.text(0.5, -(tick_h + 0.04) / map_s, f"{int(nf[ai]):,} px".replace(",", " "),
+                     transform=axt.transAxes, fontsize=FS, color=INK, ha="center", va="top")
 
             ax1 = fig.add_axes([x_c1 / W, y_map_bot / H, map_s / W, map_s / H])
-            _draw_class_map(ax1, land, p_cls, recent, y, sc["wy0"], sc["wx0"], "", lat_labels=False, fs=FS, show_scale=False, wind=None)
+            _draw_class_map(ax1, land, p_cls, recent, y, sc["wy0"], sc["wx0"], "", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=46, wind_width=0.0046)
             p_r, p_a = float(data[p + "p_red_pct"][ti]), float(data[p + "p_any_pct"][ti])
-            ax1.text(0.5, -(tick_h + 0.04) / map_s, f"{_fmt_pct(p_r)} % in red, {p_a:.0f} % any colour",
+            ax1.text(0.5, -(tick_h + 0.04) / map_s, f"{_fmt_pct(p_r)} % red, {p_a:.0f} % any",
                      transform=ax1.transAxes, fontsize=FS, color=INK, ha="center", va="top")
 
-            ax2 = fig.add_axes([x_c2 / W, y_map_bot / H, w_c2 / W, chart_h / H])
+            ax2m = fig.add_axes([x_c2 / W, y_map_bot / H, map_s / W, map_s / H])
+            _draw_class_map(ax2m, land, m_cls, recent, y, sc["wy0"], sc["wx0"], "", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=46, wind_width=0.0046)
+            m_r, m_a = float(data[p + m["red_key"]][ti]), float(data[p + m["any_key"]][ti])
+            ax2m.text(0.5, -(tick_h + 0.04) / map_s, f"{_fmt_pct(m_r)} % red, {m_a:.0f} % any",
+                      transform=ax2m.transAxes, fontsize=FS, color=INK, ha="center", va="top")
+
+            ax2 = fig.add_axes([x_c3 / W, y_map_bot / H, w_c3 / W, chart_h / H])
             xs = np.arange(len(dates))
             if offset > 0:
                 ax2.axvspan(-0.5, offset - 0.5, color="#F2F3F5", zorder=0)
@@ -1745,11 +1790,11 @@ def _render_scenario_strip(data, sc_list, out_path, model_name):
             ax2.set_ylim(-4, 134)
             ax2.set_yticks([0, 50, 100])
             ax2.set_ylabel("Caught (%)", fontsize=FS, labelpad=2)
-            _clean_trend_axis(ax2, dates, show_xticklabels=True, fs=FS)
+            _clean_trend_axis(ax2, dates, show_xticklabels=True, fs=FS, max_ticks=4)
             if row_i == 0:
-                ax2.legend(loc="upper left", ncol=3, frameon=False, fontsize=6.5, handlelength=1.1, columnspacing=0.6, borderaxespad=0.2)
+                ax2.legend(loc="upper left", ncol=3, frameon=False, fontsize=6.4, handlelength=1.1, columnspacing=0.6, borderaxespad=0.2)
 
-            ax3 = fig.add_axes([x_c3 / W, y_map_bot / H, w_c3 / W, chart_h / H])
+            ax3 = fig.add_axes([x_c4 / W, y_map_bot / H, w_c4 / W, chart_h / H])
             if offset > 0:
                 ax3.axvspan(-0.5, offset - 0.5, color="#F2F3F5", zorder=0)
             ax3.plot(xs, data[p + "vpd_mean"], color="#E07A1A", lw=1.3, label="VPD")
@@ -1757,7 +1802,7 @@ def _render_scenario_strip(data, sc_list, out_path, model_name):
             v_top = max(float(data[p + "vpd_mean"].max()), float(data[p + "wind_mean"].max()), 4.0)
             ax3.set_ylim(0, v_top * 1.38)
             ax3.set_ylabel("VPD / Wind", fontsize=FS, labelpad=2)
-            _clean_trend_axis(ax3, dates, show_xticklabels=True, fs=FS)
+            _clean_trend_axis(ax3, dates, show_xticklabels=True, fs=FS, max_ticks=4)
 
             ax3t = ax3.twinx()
             ax3t.plot(xs, data[p + "sm_mean"], color="#3182CE", lw=1.1, ls=":", label="SM")
@@ -1770,7 +1815,7 @@ def _render_scenario_strip(data, sc_list, out_path, model_name):
             if row_i == 0:
                 h1, l1 = ax3.get_legend_handles_labels()
                 h2, l2 = ax3t.get_legend_handles_labels()
-                ax3.legend(h1 + h2, l1 + l2, loc="upper left", ncol=2, frameon=False, fontsize=6.6, columnspacing=0.7, borderaxespad=0.2)
+                ax3.legend(h1 + h2, l1 + l2, loc="upper left", ncol=2, frameon=False, fontsize=6.5, columnspacing=0.7, borderaxespad=0.2)
 
     fig.legend(
         handles=_legend_handles(), loc="lower center", ncol=3, frameon=False, fontsize=FS,

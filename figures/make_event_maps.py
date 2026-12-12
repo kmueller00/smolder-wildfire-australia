@@ -31,6 +31,7 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 
 from style_smolder import INK
+from wind_overlay import draw_wind_quiver, load_wind_cache, wind_legend_handle
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 YEAR = int(os.environ.get("YEAR", 2019))
@@ -258,13 +259,14 @@ def plot():
     import datetime
     from matplotlib.patches import Patch
     z = np.load(CACHE)
+    w = load_wind_cache() if YEAR == 2020 else None
     cmap = ListedColormap([OCEAN, LAND, RECENT, HIT, MISS, FALSE])
     S = WIN * BLOCK
     CM = 1 / 2.54
     W = 13.0 * CM                                   # final width 13 cm (370 pt)
     mx, gap_in, gap_pair = 0.05, 0.035, 0.13        # margins and gaps in inches
     pw = (W - 2 * mx - 2 * gap_in - gap_pair) / 4   # panel width = height
-    lab_h, num_h, top_h, leg_h = 0.27, 0.19, 0.33, 0.24
+    lab_h, num_h, top_h, leg_h = 0.27, 0.19, 0.33, 0.42
     # EVENT_OFFSET=4 EVENT_KINDS=well plots the events ranked 5 to 8 (cache with 8 events per kind)
     off = int(os.environ.get("EVENT_OFFSET", 0))
     kinds = os.environ.get("EVENT_KINDS", "well,poorly").split(",")
@@ -300,6 +302,10 @@ def plot():
                 flag = z[p + col]
                 ax.imshow(_rgb(land, recent, y, flag), cmap=cmap, vmin=-0.5, vmax=5.5, interpolation="nearest")
                 ax.contour(land.astype(float), levels=[0.5], colors="#9A9AA0", linewidths=0.35)
+                ev_k = f"ev_{kind}{i + off}"
+                if w is not None and f"{ev_k}_u" in w:
+                    draw_wind_quiver(ax, land, w[f"{ev_k}_u"], w[f"{ev_k}_v"], w["ev_coords"],
+                                     scale=48.0, width=0.0052, zorder=6)
                 ax.set_xticks([]); ax.set_yticks([])
                 for s in ax.spines.values():
                     s.set_color("#9A9AA0"); s.set_linewidth(0.4)
@@ -312,14 +318,15 @@ def plot():
                 ax.text(0.5, -0.035, f"{100 * hit / max(n_fire, 1):.0f} % caught", transform=ax.transAxes,
                         fontsize=10, fontweight="bold", color=INK, ha="center", va="top")
                 if i == 0 and j == 0:                     # one scale bar, first panel only
-                    ax.plot([8, 8 + 50], [S - 12, S - 12], color=INK, lw=1.1, solid_capstyle="butt")
-                    ax.text(8 + 25, S - 16, "50 km", ha="center", va="bottom", fontsize=7, color=INK,
-                            bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=0.8))
+                    ax.plot([8, 8 + 50], [S - 12, S - 12], color=INK, lw=1.1, solid_capstyle="butt", zorder=9)
+                    ax.text(8 + 25, S - 16, "50 km", ha="center", va="bottom", fontsize=7, color=INK, zorder=9,
+                            bbox=dict(facecolor="white", edgecolor="none", alpha=0.88, pad=0.8))
         handles = [Patch(color=HIT, label="fire caught (flagged)"), Patch(color=MISS, label="fire missed (not flagged)"),
-                   Patch(color=FALSE, label="flagged, no fire"), Patch(color=RECENT, label="fire in the 3 days before")]
-        fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=7, handlelength=0.9,
-                   handleheight=0.9, handletextpad=0.4, columnspacing=1.0, borderaxespad=0.1,
-                   bbox_to_anchor=(0.5, 0.0))
+                   Patch(color=FALSE, label="flagged, no fire"), Patch(color=RECENT, label="fire in the 3 days before"),
+                   wind_legend_handle("10 m wind")]
+        fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=7, handlelength=0.9,
+                   handleheight=0.9, handletextpad=0.4, columnspacing=1.2, labelspacing=0.28, borderaxespad=0.1,
+                   bbox_to_anchor=(0.5, 0.005))
         for ext in ("png", "pdf"):
             fig.savefig(out.replace(".png", f".{ext}"), dpi=300, facecolor="white")
         plt.close(fig)

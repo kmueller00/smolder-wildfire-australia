@@ -35,6 +35,7 @@ REPO = os.environ.get("SMOLDER_REPO", os.path.dirname(os.path.dirname(os.path.ab
 sys.path.insert(0, os.path.join(REPO, "figures"))
 import style_smolder  # noqa: E402,F401  (registers Aptos)
 from style_smolder import ACCENT, ACCENT2, INK  # noqa: E402
+from wind_overlay import draw_wind_quiver, load_wind_cache, wind_legend_handle  # noqa: E402
 
 RES = os.path.join(REPO, "results")
 RUN = os.path.join(RES, "experiments", "smolder", "causal_b_50ep_seed123", "test_2020")
@@ -234,9 +235,10 @@ WORDS = ["highest: top 0.05 % of land", "very high: 0.05 to 0.1 %", "high: 0.1 t
 def events():
     """Risk classes of the three rankings on two events (data: gains/maps_2019/make_risk_data_2020.py)."""
     z = np.load(os.path.join(RISK, "event_risk_2020.npz"))
+    w = load_wind_cache()
     W, gap = 17.7, 0.16                                                  # cm
     pw = (W - 0.2 - 3 * gap) / 4
-    top, head, foot, leg = 0.44, 0.44, 0.74, 0.92
+    top, head, foot, leg = 0.44, 0.44, 0.74, 1.24
     H = top + 2 * (head + pw + foot) + leg
     fig = plt.figure(figsize=(W * CM, H * CM), facecolor=BG)
     left = lambda j: 0.1 + j * (pw + gap)
@@ -257,8 +259,9 @@ def events():
                 ax.imshow(img, cmap=ListedColormap([OCEAN, LAND, "#8C8C90", "#101014"]), vmin=-0.5, vmax=3.5,
                           interpolation="none")
                 note = f"{int(y.sum()):,}".replace(",", " ") + " fire pixels\nin the next 3 days"
-                ax.plot([10, 60], [180, 180], color=INK, lw=1.2, solid_capstyle="butt")
-                ax.text(35, 176, "50 km", ha="center", va="bottom", fontsize=FS)
+                ax.plot([10, 60], [180, 180], color=INK, lw=1.2, solid_capstyle="butt", zorder=9)
+                ax.text(35, 176, "50 km", ha="center", va="bottom", fontsize=FS, zorder=9,
+                        bbox=dict(facecolor=BG, edgecolor="none", alpha=0.88, pad=0.6))
             else:
                 k = z[f"{key}_{name}"]
                 ax.imshow(np.where(land, k + 1, 0), cmap=ListedColormap([OCEAN, LAND] + RAMP), vmin=-0.5, vmax=6.5,
@@ -267,6 +270,9 @@ def events():
                 red, any_ = (100 * float((k[y] >= c).mean()) for c in (4, 1))
                 note = "".join(("%.1f" if v < 10 else "%.0f") % v + tail
                                for v, tail in ((red, " % of the fire in red\n"), (any_, " % in any colour")))
+            if w is not None and f"ev_{key}_u" in w:
+                draw_wind_quiver(ax, land, w[f"ev_{key}_u"], w[f"ev_{key}_v"], w["ev_coords"],
+                                 scale=48.0, width=0.0046, zorder=6)
             ax.text(0.5, -0.025, note, transform=ax.transAxes, fontsize=FS, ha="center", va="top", linespacing=1.15)
             ax.set_xticks([])
             ax.set_yticks([])
@@ -275,8 +281,9 @@ def events():
                 sp.set_linewidth(0.5)
     handles = [Patch(facecolor=c, label=l) for c, l in zip(RAMP[::-1] + [LAND], WORDS)]
     handles += [Patch(facecolor="#101014", label="fire of the next 3 days"),
-                Patch(facecolor="#8C8C90", label="fire of the 3 days before")]
-    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=FS, handlelength=1.2,
+                Patch(facecolor="#8C8C90", label="fire of the 3 days before"),
+                wind_legend_handle("10 m wind")]
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=FS, handlelength=1.2,
                handletextpad=0.5, columnspacing=1.4, labelspacing=0.35, borderaxespad=0.1, bbox_to_anchor=(0.5, 0.0))
     save(fig, "fig_events")
 
@@ -315,15 +322,19 @@ def _degree_ticks(ax, lon_l, lat_t, lat_labels):
 
 def events_web():
     """Event figure for the README: ocean blue, black coastline, degree ticks, past fire dark grey, fire of the
-    next three days as a grey shading on top of the risk classes."""
+    next three days as a grey shading on top of the risk classes, and 10 m wind arrows overlaid."""
     z = np.load(os.path.join(RISK, "event_risk_2020.npz"))
     meta = np.load(os.path.join(DATA, "event_maps_2020_final.npz"))
+    w = load_wind_cache()
     W, gap, lm = 17.7, 0.2, 1.25                                         # cm, gap between panels, left margin
     pw = (W - lm - 0.1 - 3 * gap) / 4
-    top, heads, tick, foot, leg = 0.2, (1.1, 0.6), 0.5, 1.05, 1.5
+    top, heads, tick, foot, leg = 0.2, (1.1, 0.6), 0.5, 1.05, 1.90
     H = top + sum(heads) + 2 * (pw + tick + foot) + leg
     fig = plt.figure(figsize=(W * CM, H * CM), facecolor=BG)
     left = lambda j: lm + j * (pw + gap)
+    w_col = "#E6EDF3" if DARK else "#151922"
+    w_cas = "#0D1117" if DARK else "white"
+    w_alp = 0.72 if DARK else 0.68
     for i, (key, region) in enumerate(EVENTS):
         land, recent, y = z[key + "_land"], z[key + "_recent"], z[key + "_y"]
         _, wy0, wx0, _ = meta[key + "_meta"]
@@ -346,8 +357,9 @@ def events_web():
                 ax.imshow(img, cmap=ListedColormap([OCEAN_BLUE, LAND, STRIPE, PAST_FIRE]), vmin=-0.5, vmax=3.5,
                           interpolation="none")
                 note = f"{int(y.sum()):,} fire pixels\nin the next 3 days"
-                ax.plot([10, 60], [182, 182], color=FG, lw=1.4, solid_capstyle="butt")
-                ax.text(35, 178, "50 km", ha="center", va="bottom", fontsize=FS)
+                ax.plot([10, 60], [182, 182], color=FG, lw=1.4, solid_capstyle="butt", zorder=9)
+                ax.text(35, 178, "50 km", ha="center", va="bottom", fontsize=FS, color=INK, zorder=9,
+                        bbox=dict(facecolor=LAND, edgecolor="none", alpha=0.92, pad=0.6))
             else:
                 k = z[f"{key}_{name}"]
                 ax.imshow(np.where(land, k + 1, 0), cmap=ListedColormap([OCEAN_BLUE, LAND] + RAMP_WEB), vmin=-0.5,
@@ -359,6 +371,9 @@ def events_web():
                 red, any_ = (100 * float((k[y] >= c).mean()) for c in (4, 1))
                 note = "".join(("%.1f" if v < 10 else "%.0f") % v + tail
                                for v, tail in ((red, " % of the fire in red\n"), (any_, " % in any colour")))
+            if w is not None and f"ev_{key}_u" in w:
+                draw_wind_quiver(ax, land, w[f"ev_{key}_u"], w[f"ev_{key}_v"], w["ev_coords"],
+                                 scale=48.0, width=0.0048, alpha=w_alp, zorder=6, color=w_col, casing=w_cas)
             if (~land).any():
                 ax.contour(land.astype(float), levels=[0.5], colors=FG, linewidths=0.7)
             _degree_ticks(ax, lon_l, lat_t, j == 0)
@@ -371,9 +386,10 @@ def events_web():
     handles = [Patch(facecolor=c, label=l) for c, l in zip(RAMP_WEB[::-1] + [LAND], WORDS)]
     handles += [Patch(facecolor=PAST_FIRE, label="fire of the 3 days before"),
                 Patch(facecolor=LAND, edgecolor=STRIPE, hatch="////", linewidth=0, label="fire of the next 3 days"),
-                Patch(facecolor=OCEAN_BLUE, label="ocean")]
+                Patch(facecolor=OCEAN_BLUE, label="ocean"),
+                wind_legend_handle("10 m wind", color=w_col)]
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=FS, handlelength=1.2,
-               handletextpad=0.5, columnspacing=1.4, labelspacing=0.35, borderaxespad=0.1, bbox_to_anchor=(0.5, 0.0))
+               handletextpad=0.5, columnspacing=1.4, labelspacing=0.35, borderaxespad=0.1, bbox_to_anchor=(0.5, 0.005))
     save(fig, "fig_events")
 
 

@@ -26,6 +26,7 @@ from matplotlib.patches import Patch, Rectangle
 from matplotlib.ticker import FuncFormatter, MultipleLocator
 
 from style_smolder import GRID_COLOR, INK, MUTED, PANEL_BG, SPINE_COLOR
+from wind_overlay import draw_wind_quiver, load_wind_cache, wind_legend_handle
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.environ.get("GT_CACHE", os.path.join(HERE, "data", "gt_vs_pred_2020.npz"))
@@ -178,6 +179,8 @@ def _locator(ax, nat, y0, x0, yy, xx):
 
 def plot():
     d = np.load(CACHE)
+    w = load_wind_cache()
+    wtag = "gtf" if os.path.basename(CACHE).endswith("_final.npz") else "gto"
     nat = np.load(os.path.join(os.environ.get("NATIONAL_DIR", os.path.join(HERE, "..", "results")), "national_2020_maps.npz"))
     n = int(d["n"])
     nrow = (n + 1) // 2                     # two forecasts per row, each as observed | predicted
@@ -212,6 +215,9 @@ def plot():
         ax.scatter(fx[~hit], fy[~hit], s=2.2, c=FIRE_MISS, marker="s", linewidths=0, zorder=3)
         ax.scatter(fx[hit], fy[hit], s=2.2, c=FIRE_HIT, marker="s", linewidths=0, zorder=3)
         _coastline(ax, land, ext, 0.9, 3.5)
+        if w is not None and f"{wtag}_{r}_u" in w:
+            draw_wind_quiver(ax, land, w[f"{wtag}_{r}_u"], w[f"{wtag}_{r}_v"], w["gt_coords"],
+                             extent=ext, scale=46.0, width=0.0042, zorder=4.2)
         _locator(ax, nat, y0, x0, yy, xx)
         ax.set_title(f"Observed fire, 3 days after {date}", fontsize=10.5,
                      fontweight="bold", color=INK, pad=6)
@@ -232,6 +238,9 @@ def plot():
         _coastline(ax, land, ext, 0.9, 4.5)
         ax.scatter(fx[~hit], fy[~hit], s=1.6, c=FIRE_MISS, marker="s", linewidths=0, zorder=4)
         ax.scatter(fx[hit], fy[hit], s=1.6, c=FIRE_HIT, marker="s", linewidths=0, zorder=4)
+        if w is not None and f"{wtag}_{r}_u" in w:
+            draw_wind_quiver(ax, land, w[f"{wtag}_{r}_u"], w[f"{wtag}_{r}_v"], w["gt_coords"],
+                             extent=ext, scale=46.0, width=0.0042, zorder=4.8)
         ax.set_title(f"SMOLDER risk, issued {date}", fontsize=10.5, fontweight="bold",
                      color=INK, pad=6)
         ax.text(0.025, 0.04, f"{caught}/{nfire} in {AREA} ({100 * caught / max(nfire, 1):.0f}%)",
@@ -254,7 +263,8 @@ def plot():
                Patch(facecolor=FIRE_MISS, label="Observed fire outside it"),
                Patch(facecolor="none", edgecolor=HATCH, hatch="////", label=AREA_LEGEND),
                Patch(facecolor=OCEAN, label="Ocean"),
-               Patch(facecolor="none", edgecolor=LOCATOR, lw=1.3, label="Location of the patch (inset)")]
+               Patch(facecolor="none", edgecolor=LOCATOR, lw=1.3, label="Location of the patch (inset)"),
+               wind_legend_handle("10 m wind")]
     fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.05, 0.02), ncol=3,
                fontsize=8.6, frameon=True, facecolor="white", edgecolor=MUTED)
     fig.suptitle("Observed fire vs predicted risk, 2020 hold-out year",
