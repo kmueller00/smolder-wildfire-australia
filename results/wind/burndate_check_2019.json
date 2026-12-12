@@ -1,0 +1,729 @@
+{
+ "agreement": {
+  "det_new": 24838,
+  "det_new_in_ba_new": 7113,
+  "det_new_in_ba_any": 21008,
+  "ba_new": 35114,
+  "ba_new_in_det_new": 7113
+ },
+ "burn date|dayD|all|1-2|ring": {
+  "n": 137519,
+  "mean_cos": -0.06820681836054002,
+  "share_downwind": 0.45748587467913526
+ },
+ "burn date|dayD|all|1-2|new fire": {
+  "n": 14482,
+  "mean_cos": -0.21060306053488487,
+  "share_downwind": 0.3694931639276343
+ },
+ "burn date|dayD|all|1-2|SMOLDER class>=3": {
+  "n": 45919,
+  "mean_cos": -0.158342320545966,
+  "share_downwind": 0.40046603802347613
+ },
+ "burn date|dayD|tropics|1-2|ring": {
+  "n": 122717,
+  "mean_cos": -0.06789009888192886,
+  "share_downwind": 0.4576790501723478
+ },
+ "burn date|dayD|tropics|1-2|new fire": {
+  "n": 13130,
+  "mean_cos": -0.2151178933401605,
+  "share_downwind": 0.3661081492764661
+ },
+ "burn date|dayD|tropics|1-2|SMOLDER class>=3": {
+  "n": 43224,
+  "mean_cos": -0.16115489040967307,
+  "share_downwind": 0.3986211364057005
+ },
+ "burn date|dayD|all|3-5|ring": {
+  "n": 231774,
+  "mean_cos": -0.023707787120041904,
+  "share_downwind": 0.48407931864661263
+ },
+ "burn date|dayD|all|3-5|new fire": {
+  "n": 5534,
+  "mean_cos": -0.054312582423663984,
+  "share_downwind": 0.4624141669678352
+ },
+ "burn date|dayD|all|3-5|SMOLDER class>=3": {
+  "n": 41646,
+  "mean_cos": -0.04001845465334049,
+  "share_downwind": 0.4719300773183499
+ },
+ "burn date|dayD|tropics|3-5|ring": {
+  "n": 205916,
+  "mean_cos": -0.02232189324497385,
+  "share_downwind": 0.4851978476660386
+ },
+ "burn date|dayD|tropics|3-5|new fire": {
+  "n": 4952,
+  "mean_cos": -0.04017192617694154,
+  "share_downwind": 0.4697092084006462
+ },
+ "burn date|dayD|tropics|3-5|SMOLDER class>=3": {
+  "n": 39467,
+  "mean_cos": -0.03819050098745671,
+  "share_downwind": 0.4736108647731016
+ },
+ "burn date|dayD|all|6-10|ring": {
+  "n": 423375,
+  "mean_cos": -0.025081435977489817,
+  "share_downwind": 0.4827044582226159
+ },
+ "burn date|dayD|all|6-10|new fire": {
+  "n": 3432,
+  "mean_cos": 0.005761477010719227,
+  "share_downwind": 0.5110722610722611
+ },
+ "burn date|dayD|all|6-10|SMOLDER class>=3": {
+  "n": 27124,
+  "mean_cos": 0.08700132526896617,
+  "share_downwind": 0.5581403922725262
+ },
+ "burn date|dayD|tropics|6-10|ring": {
+  "n": 365419,
+  "mean_cos": -0.02371874411229721,
+  "share_downwind": 0.48369132420591154
+ },
+ "burn date|dayD|tropics|6-10|new fire": {
+  "n": 3145,
+  "mean_cos": 0.00734670151627617,
+  "share_downwind": 0.5100158982511924
+ },
+ "burn date|dayD|tropics|6-10|SMOLDER class>=3": {
+  "n": 25450,
+  "mean_cos": 0.09026754032684431,
+  "share_downwind": 0.5601178781925343
+ },
+ "burn date|dayD|all|11-15|ring": {
+  "n": 378665,
+  "mean_cos": -0.035051811265279696,
+  "share_downwind": 0.4742424042359341
+ },
+ "burn date|dayD|all|11-15|new fire": {
+  "n": 1529,
+  "mean_cos": -0.037855451444854894,
+  "share_downwind": 0.48463047743623283
+ },
+ "burn date|dayD|all|11-15|SMOLDER class>=3": {
+  "n": 8814,
+  "mean_cos": 0.07565036333685232,
+  "share_downwind": 0.5408441116405718
+ },
+ "burn date|dayD|tropics|11-15|ring": {
+  "n": 313977,
+  "mean_cos": -0.03700126355105141,
+  "share_downwind": 0.4729040662214111
+ },
+ "burn date|dayD|tropics|11-15|new fire": {
+  "n": 1444,
+  "mean_cos": -0.005232694800189832,
+  "share_downwind": 0.5048476454293629
+ },
+ "burn date|dayD|tropics|11-15|SMOLDER class>=3": {
+  "n": 8129,
+  "mean_cos": 0.10687649001585359,
+  "share_downwind": 0.5626768360191906
+ },
+ "burn date|next3|all|1-2|ring": {
+  "n": 138110,
+  "mean_cos": -0.06453178138191243,
+  "share_downwind": 0.4602707986387662
+ },
+ "burn date|next3|all|1-2|new fire": {
+  "n": 14486,
+  "mean_cos": -0.1876609778476244,
+  "share_downwind": 0.38754659671406877
+ },
+ "burn date|next3|all|1-2|SMOLDER class>=3": {
+  "n": 45876,
+  "mean_cos": -0.1519213725068238,
+  "share_downwind": 0.40639986049350424
+ },
+ "burn date|next3|tropics|1-2|ring": {
+  "n": 123299,
+  "mean_cos": -0.06984621676245069,
+  "share_downwind": 0.4573921929618245
+ },
+ "burn date|next3|tropics|1-2|new fire": {
+  "n": 13135,
+  "mean_cos": -0.2110471950980092,
+  "share_downwind": 0.37327750285496764
+ },
+ "burn date|next3|tropics|1-2|SMOLDER class>=3": {
+  "n": 43123,
+  "mean_cos": -0.1601656803500312,
+  "share_downwind": 0.4023606891913828
+ },
+ "burn date|next3|all|3-5|ring": {
+  "n": 232551,
+  "mean_cos": -0.02360837918099098,
+  "share_downwind": 0.48540750201031174
+ },
+ "burn date|next3|all|3-5|new fire": {
+  "n": 5511,
+  "mean_cos": -0.020833658796043715,
+  "share_downwind": 0.48847759027399745
+ },
+ "burn date|next3|all|3-5|SMOLDER class>=3": {
+  "n": 41562,
+  "mean_cos": -0.03835173279071233,
+  "share_downwind": 0.47620422501323323
+ },
+ "burn date|next3|tropics|3-5|ring": {
+  "n": 206841,
+  "mean_cos": -0.02409230720054559,
+  "share_downwind": 0.48528579923709514
+ },
+ "burn date|next3|tropics|3-5|new fire": {
+  "n": 4936,
+  "mean_cos": -0.029343815005083627,
+  "share_downwind": 0.4823743922204214
+ },
+ "burn date|next3|tropics|3-5|SMOLDER class>=3": {
+  "n": 39306,
+  "mean_cos": -0.039946499336363635,
+  "share_downwind": 0.4757543377601384
+ },
+ "burn date|next3|all|6-10|ring": {
+  "n": 425250,
+  "mean_cos": -0.02554815126611171,
+  "share_downwind": 0.4835155790711346
+ },
+ "burn date|next3|all|6-10|new fire": {
+  "n": 3412,
+  "mean_cos": 0.0014662764358968584,
+  "share_downwind": 0.5093786635404455
+ },
+ "burn date|next3|all|6-10|SMOLDER class>=3": {
+  "n": 27113,
+  "mean_cos": 0.07013153224149507,
+  "share_downwind": 0.5490355180171873
+ },
+ "burn date|next3|tropics|6-10|ring": {
+  "n": 367891,
+  "mean_cos": -0.02541701048859984,
+  "share_downwind": 0.4837383899035312
+ },
+ "burn date|next3|tropics|6-10|new fire": {
+  "n": 3110,
+  "mean_cos": 0.01140505625456798,
+  "share_downwind": 0.5131832797427652
+ },
+ "burn date|next3|tropics|6-10|SMOLDER class>=3": {
+  "n": 25313,
+  "mean_cos": 0.0712174674421063,
+  "share_downwind": 0.5479002883893651
+ },
+ "burn date|next3|all|11-15|ring": {
+  "n": 381502,
+  "mean_cos": -0.03680142236698468,
+  "share_downwind": 0.4753841395326892
+ },
+ "burn date|next3|all|11-15|new fire": {
+  "n": 1507,
+  "mean_cos": -0.11149176669249232,
+  "share_downwind": 0.44724618447246184
+ },
+ "burn date|next3|all|11-15|SMOLDER class>=3": {
+  "n": 8845,
+  "mean_cos": 0.0372995865591539,
+  "share_downwind": 0.5202939513849633
+ },
+ "burn date|next3|tropics|11-15|ring": {
+  "n": 317524,
+  "mean_cos": -0.03742801203346462,
+  "share_downwind": 0.47454995527897104
+ },
+ "burn date|next3|tropics|11-15|new fire": {
+  "n": 1417,
+  "mean_cos": -0.12879210819445097,
+  "share_downwind": 0.4326040931545519
+ },
+ "burn date|next3|tropics|11-15|SMOLDER class>=3": {
+  "n": 8128,
+  "mean_cos": 0.04512634723215972,
+  "share_downwind": 0.5207923228346457
+ },
+ "detections|dayD|all|1-2|ring": {
+  "n": 117749,
+  "mean_cos": -0.06427854446573955,
+  "share_downwind": 0.45999541397379173
+ },
+ "detections|dayD|all|1-2|new fire": {
+  "n": 7689,
+  "mean_cos": -0.2538333899662663,
+  "share_downwind": 0.33684484328261155
+ },
+ "detections|dayD|all|1-2|SMOLDER class>=3": {
+  "n": 73135,
+  "mean_cos": -0.14614681500974452,
+  "share_downwind": 0.4078211526628837
+ },
+ "detections|dayD|tropics|1-2|ring": {
+  "n": 104489,
+  "mean_cos": -0.06758960966160149,
+  "share_downwind": 0.4579333709768492
+ },
+ "detections|dayD|tropics|1-2|new fire": {
+  "n": 7069,
+  "mean_cos": -0.2589890021110055,
+  "share_downwind": 0.332720328193521
+ },
+ "detections|dayD|tropics|1-2|SMOLDER class>=3": {
+  "n": 67908,
+  "mean_cos": -0.14937359783693394,
+  "share_downwind": 0.40588737703952404
+ },
+ "detections|dayD|all|3-5|ring": {
+  "n": 212992,
+  "mean_cos": -0.019808282752133723,
+  "share_downwind": 0.48780235877403844
+ },
+ "detections|dayD|all|3-5|new fire": {
+  "n": 3896,
+  "mean_cos": -0.01884420550237938,
+  "share_downwind": 0.48716632443531827
+ },
+ "detections|dayD|all|3-5|SMOLDER class>=3": {
+  "n": 43891,
+  "mean_cos": 0.06706437911363115,
+  "share_downwind": 0.5412271308468707
+ },
+ "detections|dayD|tropics|3-5|ring": {
+  "n": 180480,
+  "mean_cos": -0.020935742032300753,
+  "share_downwind": 0.48740580673758865
+ },
+ "detections|dayD|tropics|3-5|new fire": {
+  "n": 3349,
+  "mean_cos": 0.004985030187906596,
+  "share_downwind": 0.5058226336219767
+ },
+ "detections|dayD|tropics|3-5|SMOLDER class>=3": {
+  "n": 41474,
+  "mean_cos": 0.0766476871506341,
+  "share_downwind": 0.5475478613107007
+ },
+ "detections|dayD|all|6-10|ring": {
+  "n": 406380,
+  "mean_cos": -0.020060726588681174,
+  "share_downwind": 0.48679314926915696
+ },
+ "detections|dayD|all|6-10|new fire": {
+  "n": 2954,
+  "mean_cos": 0.0603838598593963,
+  "share_downwind": 0.5514556533513879
+ },
+ "detections|dayD|all|6-10|SMOLDER class>=3": {
+  "n": 14826,
+  "mean_cos": 0.34208499244689583,
+  "share_downwind": 0.7141508161338189
+ },
+ "detections|dayD|tropics|6-10|ring": {
+  "n": 331919,
+  "mean_cos": -0.023396200917617693,
+  "share_downwind": 0.48510931883983743
+ },
+ "detections|dayD|tropics|6-10|new fire": {
+  "n": 2442,
+  "mean_cos": 0.12037891057271706,
+  "share_downwind": 0.5864045864045864
+ },
+ "detections|dayD|tropics|6-10|SMOLDER class>=3": {
+  "n": 14152,
+  "mean_cos": 0.3551486238628941,
+  "share_downwind": 0.7225127190503109
+ },
+ "detections|dayD|all|11-15|ring": {
+  "n": 375058,
+  "mean_cos": -0.029314559119972418,
+  "share_downwind": 0.48049101738931044
+ },
+ "detections|dayD|all|11-15|new fire": {
+  "n": 1746,
+  "mean_cos": 0.08656452242283916,
+  "share_downwind": 0.5406643757159221
+ },
+ "detections|dayD|all|11-15|SMOLDER class>=3": {
+  "n": 1113,
+  "mean_cos": 0.2538515570285428,
+  "share_downwind": 0.6522911051212938
+ },
+ "detections|dayD|tropics|11-15|ring": {
+  "n": 298736,
+  "mean_cos": -0.03749735509703791,
+  "share_downwind": 0.4748841786728081
+ },
+ "detections|dayD|tropics|11-15|new fire": {
+  "n": 1469,
+  "mean_cos": 0.11957830677199381,
+  "share_downwind": 0.5602450646698435
+ },
+ "detections|dayD|tropics|11-15|SMOLDER class>=3": {
+  "n": 1016,
+  "mean_cos": 0.30293660781727083,
+  "share_downwind": 0.6801181102362205
+ },
+ "detections|next3|all|1-2|ring": {
+  "n": 117686,
+  "mean_cos": -0.0614239124733963,
+  "share_downwind": 0.46199208062131436
+ },
+ "detections|next3|all|1-2|new fire": {
+  "n": 7610,
+  "mean_cos": -0.2338694258236577,
+  "share_downwind": 0.3486202365308804
+ },
+ "detections|next3|all|1-2|SMOLDER class>=3": {
+  "n": 73072,
+  "mean_cos": -0.13584577540264756,
+  "share_downwind": 0.41502901248084084
+ },
+ "detections|next3|tropics|1-2|ring": {
+  "n": 104387,
+  "mean_cos": -0.07014588922866846,
+  "share_downwind": 0.45665648021305333
+ },
+ "detections|next3|tropics|1-2|new fire": {
+  "n": 6975,
+  "mean_cos": -0.25168050729327396,
+  "share_downwind": 0.33978494623655914
+ },
+ "detections|next3|tropics|1-2|SMOLDER class>=3": {
+  "n": 67704,
+  "mean_cos": -0.1459663817710033,
+  "share_downwind": 0.4090600259955099
+ },
+ "detections|next3|all|3-5|ring": {
+  "n": 213002,
+  "mean_cos": -0.020848974217901387,
+  "share_downwind": 0.4876292241387405
+ },
+ "detections|next3|all|3-5|new fire": {
+  "n": 3892,
+  "mean_cos": 0.01643026696465041,
+  "share_downwind": 0.5146454265159301
+ },
+ "detections|next3|all|3-5|SMOLDER class>=3": {
+  "n": 43804,
+  "mean_cos": 0.07152553148116134,
+  "share_downwind": 0.5470733266368368
+ },
+ "detections|next3|tropics|3-5|ring": {
+  "n": 181288,
+  "mean_cos": -0.02403524142787184,
+  "share_downwind": 0.485972596090199
+ },
+ "detections|next3|tropics|3-5|new fire": {
+  "n": 3357,
+  "mean_cos": 0.012819854059690874,
+  "share_downwind": 0.5141495382782246
+ },
+ "detections|next3|tropics|3-5|SMOLDER class>=3": {
+  "n": 41349,
+  "mean_cos": 0.06894230467333168,
+  "share_downwind": 0.5458656799438922
+ },
+ "detections|next3|all|6-10|ring": {
+  "n": 406875,
+  "mean_cos": -0.023934189249872236,
+  "share_downwind": 0.4858543778801843
+ },
+ "detections|next3|all|6-10|new fire": {
+  "n": 2954,
+  "mean_cos": 0.12378235771833881,
+  "share_downwind": 0.577183480027082
+ },
+ "detections|next3|all|6-10|SMOLDER class>=3": {
+  "n": 14842,
+  "mean_cos": 0.3438816583944245,
+  "share_downwind": 0.7209944751381215
+ },
+ "detections|next3|tropics|6-10|ring": {
+  "n": 334623,
+  "mean_cos": -0.026696710066761425,
+  "share_downwind": 0.4846947161432418
+ },
+ "detections|next3|tropics|6-10|new fire": {
+  "n": 2461,
+  "mean_cos": 0.13295269564484624,
+  "share_downwind": 0.5770012190166599
+ },
+ "detections|next3|tropics|6-10|SMOLDER class>=3": {
+  "n": 14179,
+  "mean_cos": 0.34602123981654026,
+  "share_downwind": 0.7234642781578391
+ },
+ "detections|next3|all|11-15|ring": {
+  "n": 376851,
+  "mean_cos": -0.03302209153079887,
+  "share_downwind": 0.4791150879259973
+ },
+ "detections|next3|all|11-15|new fire": {
+  "n": 1720,
+  "mean_cos": 0.12271059144875483,
+  "share_downwind": 0.5790697674418605
+ },
+ "detections|next3|all|11-15|SMOLDER class>=3": {
+  "n": 1112,
+  "mean_cos": 0.26557357753394717,
+  "share_downwind": 0.6753597122302158
+ },
+ "detections|next3|tropics|11-15|ring": {
+  "n": 302427,
+  "mean_cos": -0.03682921521373935,
+  "share_downwind": 0.4773813184669358
+ },
+ "detections|next3|tropics|11-15|new fire": {
+  "n": 1458,
+  "mean_cos": 0.13965650150135567,
+  "share_downwind": 0.5871056241426612
+ },
+ "detections|next3|tropics|11-15|SMOLDER class>=3": {
+  "n": 1015,
+  "mean_cos": 0.290300571226641,
+  "share_downwind": 0.6876847290640394
+ },
+ "burn date|dayD|south|1-2|ring": {
+  "n": 14802,
+  "mean_cos": -0.07083260300158357,
+  "share_downwind": 0.45588433995406025
+ },
+ "burn date|dayD|south|1-2|new fire": {
+  "n": 1352,
+  "mean_cos": -0.166757088099035,
+  "share_downwind": 0.40236686390532544
+ },
+ "burn date|dayD|south|1-2|SMOLDER class>=3": {
+  "n": 2695,
+  "mean_cos": -0.11323266570779345,
+  "share_downwind": 0.4300556586270872
+ },
+ "burn date|dayD|south|3-5|ring": {
+  "n": 25858,
+  "mean_cos": -0.034744128800702184,
+  "share_downwind": 0.4751720937427489
+ },
+ "burn date|dayD|south|3-5|new fire": {
+  "n": 582,
+  "mean_cos": -0.1746296438218934,
+  "share_downwind": 0.40034364261168387
+ },
+ "burn date|dayD|south|3-5|SMOLDER class>=3": {
+  "n": 2179,
+  "mean_cos": -0.07312715007850577,
+  "share_downwind": 0.4414869206057825
+ },
+ "burn date|dayD|south|6-10|ring": {
+  "n": 57956,
+  "mean_cos": -0.033673359137935996,
+  "share_downwind": 0.4764821588791497
+ },
+ "burn date|dayD|south|6-10|new fire": {
+  "n": 287,
+  "mean_cos": -0.011609711386411557,
+  "share_downwind": 0.5226480836236934
+ },
+ "burn date|dayD|south|6-10|SMOLDER class>=3": {
+  "n": 1674,
+  "mean_cos": 0.037344710440413036,
+  "share_downwind": 0.5280764635603346
+ },
+ "burn date|dayD|south|11-15|ring": {
+  "n": 64688,
+  "mean_cos": -0.025589728957436678,
+  "share_downwind": 0.48073831313381155
+ },
+ "burn date|dayD|south|11-15|new fire": {
+  "n": 85,
+  "mean_cos": -0.5920585172671649,
+  "share_downwind": 0.1411764705882353
+ },
+ "burn date|dayD|south|11-15|SMOLDER class>=3": {
+  "n": 685,
+  "mean_cos": -0.2949148684494268,
+  "share_downwind": 0.28175182481751826
+ },
+ "burn date|next3|south|1-2|ring": {
+  "n": 14811,
+  "mean_cos": -0.0202900307921491,
+  "share_downwind": 0.48423469043278644
+ },
+ "burn date|next3|south|1-2|new fire": {
+  "n": 1351,
+  "mean_cos": 0.03970983161485141,
+  "share_downwind": 0.5262768319763138
+ },
+ "burn date|next3|south|1-2|SMOLDER class>=3": {
+  "n": 2753,
+  "mean_cos": -0.022782510493517365,
+  "share_downwind": 0.46966945150744643
+ },
+ "burn date|next3|south|3-5|ring": {
+  "n": 25710,
+  "mean_cos": -0.01971510203230584,
+  "share_downwind": 0.48638661999222094
+ },
+ "burn date|next3|south|3-5|new fire": {
+  "n": 575,
+  "mean_cos": 0.05222048215668854,
+  "share_downwind": 0.5408695652173913
+ },
+ "burn date|next3|south|3-5|SMOLDER class>=3": {
+  "n": 2256,
+  "mean_cos": -0.01056631885304827,
+  "share_downwind": 0.48404255319148937
+ },
+ "burn date|next3|south|6-10|ring": {
+  "n": 57359,
+  "mean_cos": -0.02638926620499867,
+  "share_downwind": 0.48208650778430584
+ },
+ "burn date|next3|south|6-10|new fire": {
+  "n": 302,
+  "mean_cos": -0.10088340977624603,
+  "share_downwind": 0.47019867549668876
+ },
+ "burn date|next3|south|6-10|SMOLDER class>=3": {
+  "n": 1800,
+  "mean_cos": 0.05486026683423272,
+  "share_downwind": 0.565
+ },
+ "burn date|next3|south|11-15|ring": {
+  "n": 63978,
+  "mean_cos": -0.0336916462367623,
+  "share_downwind": 0.47952421144768514
+ },
+ "burn date|next3|south|11-15|new fire": {
+  "n": 90,
+  "mean_cos": 0.16089249895501234,
+  "share_downwind": 0.6777777777777778
+ },
+ "burn date|next3|south|11-15|SMOLDER class>=3": {
+  "n": 717,
+  "mean_cos": -0.051425533036649956,
+  "share_downwind": 0.5146443514644351
+ },
+ "detections|dayD|south|1-2|ring": {
+  "n": 13260,
+  "mean_cos": -0.03818730078169586,
+  "share_downwind": 0.4762443438914027
+ },
+ "detections|dayD|south|1-2|new fire": {
+  "n": 620,
+  "mean_cos": -0.19505109601278012,
+  "share_downwind": 0.38387096774193546
+ },
+ "detections|dayD|south|1-2|SMOLDER class>=3": {
+  "n": 5227,
+  "mean_cos": -0.10422518343737357,
+  "share_downwind": 0.432944327530132
+ },
+ "detections|dayD|south|3-5|ring": {
+  "n": 32512,
+  "mean_cos": -0.013549552102387568,
+  "share_downwind": 0.4900036909448819
+ },
+ "detections|dayD|south|3-5|new fire": {
+  "n": 547,
+  "mean_cos": -0.1647383742898889,
+  "share_downwind": 0.37294332723948814
+ },
+ "detections|dayD|south|3-5|SMOLDER class>=3": {
+  "n": 2417,
+  "mean_cos": -0.09737836707034075,
+  "share_downwind": 0.4327678940835747
+ },
+ "detections|dayD|south|6-10|ring": {
+  "n": 74461,
+  "mean_cos": -0.005192442469662062,
+  "share_downwind": 0.4942990290219041
+ },
+ "detections|dayD|south|6-10|new fire": {
+  "n": 512,
+  "mean_cos": -0.22576440936312173,
+  "share_downwind": 0.384765625
+ },
+ "detections|dayD|south|6-10|SMOLDER class>=3": {
+  "n": 674,
+  "mean_cos": 0.06778749719584666,
+  "share_downwind": 0.5385756676557863
+ },
+ "detections|dayD|south|11-15|ring": {
+  "n": 76322,
+  "mean_cos": 0.0027141578817391934,
+  "share_downwind": 0.5024370430544273
+ },
+ "detections|dayD|south|11-15|new fire": {
+  "n": 277,
+  "mean_cos": -0.08851579963098101,
+  "share_downwind": 0.4368231046931408
+ },
+ "detections|dayD|south|11-15|SMOLDER class>=3": {
+  "n": 97,
+  "mean_cos": -0.26027639762452676,
+  "share_downwind": 0.36082474226804123
+ },
+ "detections|next3|south|1-2|ring": {
+  "n": 13299,
+  "mean_cos": 0.0070369483095644655,
+  "share_downwind": 0.5038724716144071
+ },
+ "detections|next3|south|1-2|new fire": {
+  "n": 635,
+  "mean_cos": -0.03822801912984117,
+  "share_downwind": 0.4456692913385827
+ },
+ "detections|next3|south|1-2|SMOLDER class>=3": {
+  "n": 5368,
+  "mean_cos": -0.008199439045874215,
+  "share_downwind": 0.4903129657228018
+ },
+ "detections|next3|south|3-5|ring": {
+  "n": 31714,
+  "mean_cos": -0.0026351881940279145,
+  "share_downwind": 0.4970990729646213
+ },
+ "detections|next3|south|3-5|new fire": {
+  "n": 535,
+  "mean_cos": 0.03908476438885439,
+  "share_downwind": 0.5177570093457944
+ },
+ "detections|next3|south|3-5|SMOLDER class>=3": {
+  "n": 2455,
+  "mean_cos": 0.11503422609498937,
+  "share_downwind": 0.5674134419551935
+ },
+ "detections|next3|south|6-10|ring": {
+  "n": 72252,
+  "mean_cos": -0.011140038177100386,
+  "share_downwind": 0.4912251563970548
+ },
+ "detections|next3|south|6-10|new fire": {
+  "n": 493,
+  "mean_cos": 0.07800507245031713,
+  "share_downwind": 0.5780933062880325
+ },
+ "detections|next3|south|6-10|SMOLDER class>=3": {
+  "n": 663,
+  "mean_cos": 0.2981243054771107,
+  "share_downwind": 0.6681749622926093
+ },
+ "detections|next3|south|11-15|ring": {
+  "n": 74424,
+  "mean_cos": -0.017551584784848008,
+  "share_downwind": 0.486160378372568
+ },
+ "detections|next3|south|11-15|new fire": {
+  "n": 262,
+  "mean_cos": 0.02840854237741118,
+  "share_downwind": 0.5343511450381679
+ },
+ "detections|next3|south|11-15|SMOLDER class>=3": {
+  "n": 97,
+  "mean_cos": 0.006832354873284926,
+  "share_downwind": 0.5463917525773195
+ }
+}

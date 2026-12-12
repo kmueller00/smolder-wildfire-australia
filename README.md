@@ -40,17 +40,26 @@ data, which makes a forecast look better than it can be in practice.
 
 ## The forecast over time
 
-From stored 2020 predictions (`figures/make_timelapse.py`), without re-scoring:
-20 consecutive issue days (`2020-11-12` to `2020-12-01`) over a `224 x 224 km`
-window in northern Queensland centered on Figure 7 event `well 1`. High
-predicted scores (`p >= 0.58`, the 2019 best-F2 alert border in teal) emerge
-and cluster dynamically around active `D-2..D` detections, capturing spreading
-fronts well beyond persistence's 8-neighbour zone (peaking at `92.5 %` caught
-on `2020-11-19` vs `46.4 %` for persistence).
+Four fire situations of 2020, each played day by day from the stored scores (`figures/make_timelapse.py`, no
+re-scoring, `224 x 224 km` windows): south-eastern Australia in January and February, northern Queensland in November,
+the Top End of the Northern Territory in August and September, and south-western Western Australia from late January to
+February. Each frame shows the risk classes of SMOLDER next to those of persistence, with the 10 m wind as arrows
+towards where it blows. Fire of the 3 days before is dark grey, fire of the next 3 days is striped, the ocean is blue and
+the coastline black. The overview adds the daily share of fire caught against persistence (2019 best-F2 threshold)
+and the trends of weather and fuel moisture.
 
-![2020 multi-day wildfire risk timelapse](figures/fig_risk_timelapse_2020.gif)
+![2020 wildfire risk animation, SMOLDER](figures/fig_risk_timelapse_2020.gif)
 
-[Full-resolution MP4 clip (1280 x 720, 988 KB)](figures/fig_risk_timelapse_2020.mp4) | [Static 5-day snapshot strip](figures/fig_risk_timelapse_strip.png)
+[MP4](figures/fig_risk_timelapse_2020.mp4) | [Overview of all four situations](figures/fig_risk_timelapse_strip.png)
+
+The same animation with the tuned XGBoost classes in place of SMOLDER:
+[GIF](figures/fig_risk_timelapse_xgboost_2020.gif) |
+[MP4](figures/fig_risk_timelapse_xgboost_2020.mp4) |
+[Overview](figures/fig_risk_timelapse_xgboost_strip.png)
+
+The slow inputs of the same four situations (fuel age, biomass, leaf area, elevation, slope, land cover) and the 144 day
+lead up of soil moisture, 8 day rain and leaf area that the slow branch reads:
+[figures/fig_risk_timelapse_inputs_context.png](figures/fig_risk_timelapse_inputs_context.png)
 
 ## The story in figures
 
@@ -185,6 +194,11 @@ not been tested. Details: [docs/trees.md](docs/trees.md).
 - **Labels are satellite detections.** VIIRS misses fires under cloud or canopy, small or short-lived fires and fires
   between overpasses.
 - **One validation year, one test year, one training seed.** 2020 includes the end of the 2019/20 Black Summer season.
+- **Direction near fire is blurred.** Within 1 to 2 km of recent fire, new fire in the data lies slightly upwind of the nearest
+  recent fire (2019: mean alignment -0.15, 40 % downwind; with burn dates from a burned area product -0.21), and so do the models'
+  high-risk pixels; beyond 5 km SMOLDER's high-risk pixels lie clearly downwind. A simulation shows that detection sampling
+  could produce such a lean, but the burn-date check says it is not the main cause, and the cause is not known
+  ([docs/limitations.md](docs/limitations.md)).
 - **Scores are rankings, not probabilities.** The loss places the score of land without fire at 0.29, so 97 % of
   pixel-days score between 0.29 and 0.32; read the maps as rank classes.
 

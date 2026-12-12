@@ -1,0 +1,48 @@
+{
+ "year": 2019,
+ "levels_percent": [
+  0.05,
+  0.1,
+  0.3,
+  1.0,
+  3.0
+ ],
+ "classes": "class = number of limits that the score reaches: 5 highest (top 0.05 %), 4 very high, 3 high, 2 raised, 1 slightly raised, 0 low (the other 97 %)",
+ "SMOLDER": {
+  "limits_logit": [
+   1.0052103979311686,
+   0.3994284014361139,
+   -0.314980116426534,
+   -0.654714533397414,
+   -0.7932805919769593
+  ],
+  "limits_probability": [
+   0.7320817708969116,
+   0.5985503196716309,
+   0.4218996167182922,
+   0.34192791581153875,
+   0.31146469712257385
+  ],
+  "score": "logit(p) with p clipped to [1e-7, 1 - 1e-7]; the stored 2020 scores are probabilities"
+ },
+ "persistence": {
+  "limits_score": [
+   -9.305130834897602e-06,
+   -1.00000530369009,
+   -2.2360741873987373,
+   -5.656856113340209,
+   -11.66191107244692
+  ],
+  "score": "- distance in pixels to the fire of days D-2 to D (scipy distance_transform_edt of the not burned pixels); class = number of limits with score >= limit - 1e-4"
+ },
+ "XGBoost": {
+  "limits_margin": [
+   -0.5548497438430786,
+   -1.3201271295547485,
+   -2.621706008911133,
+   -3.7565813064575195,
+   -4.870680809020996
+  ],
+  "score": "raw margin of the tuned model"
+ }
+}
