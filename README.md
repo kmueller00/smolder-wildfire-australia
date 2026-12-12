@@ -26,7 +26,7 @@ On the test year 2020, which played no part in building the models, with thresho
   27.8 % and needs 0.140 %. Precision is 0.1365 against 0.0630.
 - Pooled AUC-PR is **0.1206** against 0.0361 for persistence (a random ranking scores 0.0317 %), and SMOLDER ranks
   better on 348 of 350 days.
-- **Gradient-boosted trees (Optuna-tuned XGBoost) on the same inputs match SMOLDER:** AUC-PR 0.125 against 0.121 in
+- **Gradient-boosted trees (Optuna-tuned XGBoost) on the same inputs match SMOLDER in AUC-PR:** 0.125 against 0.121 in
   2020 and 0.210 against 0.209 in 2019, with confidence intervals that include zero. What the models add to
   persistence can be learned from these inputs by either model type, so better skill is more likely to come from new
   information than from a new architecture.
@@ -160,6 +160,22 @@ Weather, vegetation and terrain add skill beyond fire history (all inputs minus 
 interval +0.0083 to +0.0222), but the trees get there as well as the network. The trees were tuned on 2019 only. Four
 tree settings were scored on 2020 across experiments; the full disclosure, intervals and sources are in
 [docs/trees.md](docs/trees.md).
+
+**Scored as probabilities.** The scores are rankings, so each ranking was first mapped to the observed fire frequency
+(isotonic map, 2019 scored out of fold in blocks of 7 days, 2020 with the map fitted on 2019 and applied once).
+Brier skill is the gain over always forecasting the base rate; R² is the deviance explained (McFadden):
+
+| ranking | Brier skill 2019 | Brier skill 2020 | R² (deviance explained) 2019 | R² (deviance explained) 2020 |
+|---|---|---|---|---|
+| persistence | 0.040 | 0.017 | 0.321 | 0.284 |
+| trees, all inputs | 0.129 | 0.071 | 0.419 | 0.381 |
+| SMOLDER | 0.128 | 0.067 | 0.396 | 0.349 |
+
+Both models have about three to four times the Brier skill of persistence. Trees and SMOLDER tie on Brier skill
+(trees minus SMOLDER +0.002 in 2019 and +0.004 in 2020, intervals include zero), but the trees
+are ahead on R² (+0.023 and +0.032, intervals exclude zero). R² is a log loss, so it weighs the many
+low risk pixels, where SMOLDER's scores are compressed into 0.29 to 0.32; whether that loss flaw explains the gap has
+not been tested. Details: [docs/trees.md](docs/trees.md).
 
 ## What the forecast cannot do
 

@@ -59,3 +59,48 @@ experiments, four tree settings had a 2020 score computed (`all_D`, `fire_F`,
 no blend of SMOLDER and tree scores is used or reported.
 Sources: `results/v26/sources/` (`xgboost_tuned_2019.json`,
 `xgboost_tuned_2020.json`, `fire_tuned_2019.json`, `optuna_all_trials.json`).
+
+## Scored as probabilities: Brier skill and R²
+
+Script: [results/v28/make_probabilistic_skill.py](../results/v28/make_probabilistic_skill.py), numbers:
+[results/v28/probabilistic_skill.json](../results/v28/probabilistic_skill.json).
+
+Plain R² (squared correlation or `1 - SSE/SST` of the score against fire) is not used. The outcome is yes or no and
+occurs in 0.03 to 0.05 % of pixel-days, and the scores are rankings, not probabilities (97 % of the SMOLDER scores lie
+between 0.29 and 0.32), so it would be close to zero for every model and say nothing about the ranking. Instead each
+ranking is turned into a probability by a monotone (isotonic) map from score to the observed fire frequency, weighted
+like the national evaluation sample, and two skill measures are computed:
+
+- **Brier skill** = 1 - BS(model) / BS(reference), the gain over always forecasting the constant base rate of the data
+  the map was fitted on (known in advance).
+- **R², deviance explained** (McFadden) = 1 - log loss(model) / log loss(reference). Probabilities are limited to 1e-5
+  and 1 - 1e-5.
+
+2019 is scored out of fold (blocks of 7 consecutive issue days dealt into 5 folds; each fold is mapped with the other
+four, so adjacent blocks share at most the three day overlap of the targets). For 2020 the map is fitted on the whole
+2019 sample and applied once; 2020 was not used to choose anything. Intervals are 95 % intervals of a moving-block
+bootstrap over 7 consecutive issue days (4,000 resamples, seed 0). Persistence scores were rounded to 3 decimals so that
+the tie breaker of the stored score does not enter the map.
+
+| ranking | Brier skill 2019 | R² 2019 | Brier skill 2020 | R² 2020 |
+|---|---|---|---|---|
+| persistence | 0.040 (0.030 to 0.049) | 0.321 (0.295 to 0.347) | 0.017 (0.010 to 0.025) | 0.284 (0.261 to 0.304) |
+| trees, all inputs | 0.129 (0.108 to 0.150) | 0.419 (0.397 to 0.446) | 0.071 (0.056 to 0.086) | 0.381 (0.361 to 0.399) |
+| SMOLDER | 0.128 (0.107 to 0.147) | 0.396 (0.373 to 0.423) | 0.067 (0.053 to 0.083) | 0.349 (0.328 to 0.368) |
+
+| difference | Brier skill 2019 | R² 2019 | Brier skill 2020 | R² 2020 |
+|---|---|---|---|---|
+| SMOLDER minus persistence | 0.087 (0.075 to 0.099) | 0.076 (0.070 to 0.083) | 0.050 (0.042 to 0.059) | 0.065 (0.058 to 0.072) |
+| trees minus persistence | 0.089 (0.076 to 0.102) | 0.098 (0.094 to 0.106) | 0.054 (0.046 to 0.062) | 0.097 (0.091 to 0.103) |
+| trees minus SMOLDER | 0.002 (-0.003 to 0.007) | 0.023 (0.019 to 0.028) | 0.004 (-0.001 to 0.007) | 0.032 (0.028 to 0.036) |
+
+Base rates: 0.0543 % in 2019 and 0.0316 % in 2020. Measured against the base rate of 2020
+itself (hindsight) the 2020 Brier skills are 0.017 (persistence), 0.071 (trees) and
+0.067 (SMOLDER) and the R² values 0.270, 0.369 and 0.336.
+
+Reading: Brier skill is small for all three because fire is rare and most of the squared error comes from the few
+fire pixels, but both models have three to four times the skill of persistence. Trees and SMOLDER tie on Brier skill;
+the trees are ahead on R², which is a log loss and therefore weighs the many low risk pixels. SMOLDER's scores are
+compressed into 0.29 to 0.32 there (loss floor, see [limitations](limitations.md)); whether the floor explains the gap
+has not been tested. The fire-only trees were not
+scored this way.
