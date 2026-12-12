@@ -1,0 +1,127 @@
+{
+ "year": 2019,
+ "levels_percent": [
+  0.05,
+  0.1,
+  0.3,
+  1.0,
+  3.0
+ ],
+ "average_fire_percent": 0.054255996800336305,
+ "models": {
+  "persistence": [
+   {
+    "cls": 5,
+    "land_percent": 0.05356719379626141,
+    "burned_percent": 13.872034016666925,
+    "share_of_all_fire_percent": 13.695922632362764
+   },
+   {
+    "cls": 4,
+    "land_percent": 0.08550384517418921,
+    "burned_percent": 9.097449478598525,
+    "share_of_all_fire_percent": 14.336975773584443
+   },
+   {
+    "cls": 3,
+    "land_percent": 0.194311776343593,
+    "burned_percent": 4.010120274517152,
+    "share_of_all_fire_percent": 14.361796664807654
+   },
+   {
+    "cls": 2,
+    "land_percent": 0.6921596925739354,
+    "burned_percent": 1.214567508002728,
+    "share_of_all_fire_percent": 15.494594561466945
+   },
+   {
+    "cls": 1,
+    "land_percent": 1.9859075095044216,
+    "burned_percent": 0.32378940427722486,
+    "share_of_all_fire_percent": 11.85151591294915
+   },
+   {
+    "cls": 0,
+    "land_percent": 96.9885499826076,
+    "burned_percent": 0.016927181175678603,
+    "share_of_all_fire_percent": 30.259194454829043
+   }
+  ],
+  "SMOLDER": [
+   {
+    "cls": 5,
+    "land_percent": 0.050015527328834436,
+    "burned_percent": 30.900085595804974,
+    "share_of_all_fire_percent": 28.48503698619223
+   },
+   {
+    "cls": 4,
+    "land_percent": 0.05000160329996857,
+    "burned_percent": 10.889072689412675,
+    "share_of_all_fire_percent": 10.03522421538405
+   },
+   {
+    "cls": 3,
+    "land_percent": 0.19998696112372735,
+    "burned_percent": 3.6893184512477575,
+    "share_of_all_fire_percent": 13.598784082760819
+   },
+   {
+    "cls": 2,
+    "land_percent": 0.7000075246283276,
+    "burned_percent": 0.9801401543834598,
+    "share_of_all_fire_percent": 12.645707824402919
+   },
+   {
+    "cls": 1,
+    "land_percent": 2.0000061498486894,
+    "burned_percent": 0.28347780854332144,
+    "share_of_all_fire_percent": 10.449671812660494
+   },
+   {
+    "cls": 0,
+    "land_percent": 96.99998223377045,
+    "burned_percent": 0.013863570396519208,
+    "share_of_all_fire_percent": 24.78557507859949
+   }
+  ],
+  "XGBoost": [
+   {
+    "cls": 5,
+    "land_percent": 0.050011703416429486,
+    "burned_percent": 31.061020346764316,
+    "share_of_all_fire_percent": 28.631204456728913
+   },
+   {
+    "cls": 4,
+    "land_percent": 0.049992168211752,
+    "burned_percent": 10.581259228712437,
+    "share_of_all_fire_percent": 9.749707358628172
+   },
+   {
+    "cls": 3,
+    "land_percent": 0.20000470906499818,
+    "burned_percent": 3.9160720865331005,
+    "share_of_all_fire_percent": 14.435876300032481
+   },
+   {
+    "cls": 2,
+    "land_percent": 0.7000113069764673,
+    "burned_percent": 1.087552998035467,
+    "share_of_all_fire_percent": 14.031617525387787
+   },
+   {
+    "cls": 1,
+    "land_percent": 1.9999967978890034,
+    "burned_percent": 0.30691102614438037,
+    "share_of_all_fire_percent": 11.31342350569042
+   },
+   {
+    "cls": 0,
+    "land_percent": 96.99998331444135,
+    "burned_percent": 0.012214968368742404,
+    "share_of_all_fire_percent": 21.838170853532226
+   }
+  ]
+ }
+}
