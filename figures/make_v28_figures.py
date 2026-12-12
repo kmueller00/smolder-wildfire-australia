@@ -41,7 +41,9 @@ RUN = os.path.join(RES, "experiments", "smolder", "causal_b_50ep_seed123", "test
 DATA = os.path.join(REPO, "figures", "data")
 OUT = os.environ["FIG_OUT"]
 CM = 1 / 2.54
-FS, FS_T = 7, 8
+WEB = os.environ.get("FIG_WEB") == "1"             # README variant: larger text, PNG only, map style of the web figures
+SC = 1.25 if WEB else 1.0
+FS, FS_T = 7 * SC, 8 * SC
 GREY = "#5F5F64"                                   # persistence
 BLUE_LIGHT, GRID, TRACK = "#9CC3E0", "#DDDDE0", "#E8E8EB"
 plt.rcParams.update({"font.size": FS, "axes.labelsize": FS, "xtick.labelsize": FS, "ytick.labelsize": FS,
@@ -69,8 +71,8 @@ def style(ax, grid=True):
 
 def save(fig, name):
     os.makedirs(OUT, exist_ok=True)
-    for ext in ("pdf", "png"):
-        fig.savefig(os.path.join(OUT, f"{name}.{ext}"), dpi=600, facecolor="white")
+    for ext in (("png",) if WEB else ("pdf", "png")):
+        fig.savefig(os.path.join(OUT, f"{name}.{ext}"), dpi=300 if WEB else 600, facecolor="white")
     w, h = fig.get_size_inches()
     plt.close(fig)
     print(f"wrote {name} ({w / CM:.1f} x {h / CM:.1f} cm)", flush=True)
@@ -84,7 +86,7 @@ def load(*path):
 def area_flagged():
     fb = load(RUN, "fine_bands_area_2020.json")
     fig = plt.figure(figsize=(8.3 * CM, 6.4 * CM), facecolor="white")
-    ax = fig.add_axes([0.115, 0.145, 0.855, 0.825])
+    ax = fig.add_axes([0.135 if WEB else 0.115, 0.145, 0.835 if WEB else 0.855, 0.825])
     point = {}
     for name, col in (("persistence", GREY), ("SMOLDER", ACCENT)):
         c = fb["curves"][name]["one threshold"]
@@ -223,6 +225,99 @@ def events():
     save(fig, "fig_events")
 
 
+# ---------------------------------------------------------------- event figure, README variant
+OCEAN_BLUE, PAST_FIRE, STRIPE = "#CFE0EC", "#4D4D52", "#74747A"
+RAMP_WEB = ["#FFEC8A", "#FFC21F", "#FF7F00", "#EE1B2C", "#A3004F"]        # classes 1 (lowest) to 5 (highest)
+
+
+def _stripes(shape, mask):
+    """Diagonal stripes (2 of 5 pixels) inside a mask: fire of the next three days, the class colour stays visible."""
+    ii, jj = np.indices(shape)
+    return mask & (((ii + jj) % 5) < 2)
+
+
+def _degree_ticks(ax, lon_l, lat_t, lat_labels):
+    """Ticks in degrees for a 192 px window of 0.01 degree pixels; pixel i has its centre at i."""
+    def pick(a, b):
+        lo, hi = min(a, b), max(a, b)
+        for step in (1.0, 0.5, 0.25):
+            v = np.arange(np.ceil(lo / step) * step, hi + 1e-9, step)
+            if len(v) >= 2:
+                return v
+        return v
+    vx = pick(lon_l, lon_l + 192 * PXLON)
+    vy = pick(lat_t, lat_t - 192 * PXLAT)
+    ax.set_xticks((vx - lon_l) / PXLON - 0.5)
+    ax.set_xticklabels([f"{v:g}\u00b0 E" for v in vx])
+    ax.set_yticks((lat_t - vy) / PXLAT - 0.5)
+    ax.set_yticklabels([f"{abs(v):g}\u00b0 S" for v in vy] if lat_labels else [])
+    ax.tick_params(length=2.2, width=0.5, labelsize=FS, pad=1.5, colors=INK)
+
+
+def events_web():
+    """Event figure for the README: ocean blue, black coastline, degree ticks, past fire dark grey, fire of the
+    next three days as a grey shading on top of the risk classes."""
+    z = np.load(os.path.join(RISK, "event_risk_2020.npz"))
+    meta = np.load(os.path.join(DATA, "event_maps_2020_final.npz"))
+    W, gap, lm = 17.7, 0.2, 1.25                                         # cm, gap between panels, left margin
+    pw = (W - lm - 0.1 - 3 * gap) / 4
+    top, heads, tick, foot, leg = 0.2, (1.1, 0.6), 0.5, 1.05, 1.5
+    H = top + sum(heads) + 2 * (pw + tick + foot) + leg
+    fig = plt.figure(figsize=(W * CM, H * CM), facecolor="white")
+    left = lambda j: lm + j * (pw + gap)
+    for i, (key, region) in enumerate(EVENTS):
+        land, recent, y = z[key + "_land"], z[key + "_recent"], z[key + "_y"]
+        _, wy0, wx0, _ = meta[key + "_meta"]
+        lon_l, lat_t = LON0 + wx0 * PXLON, LAT0 - wy0 * PXLAT
+        head = heads[i]
+        y0 = top + (heads[0] + pw + tick + foot if i else 0)
+        d = datetime.date.fromisoformat(str(z[key + "_date"]))
+        fig.text(0.05 / W, 1 - (y0 + 0.02) / H, f"{d.day} {d.strftime('%B')} {d.year}, {region}", fontsize=FS_T,
+                 fontweight="bold", ha="left", va="top")
+        if i == 0:
+            for j, title in enumerate(("What happened", "Persistence", "SMOLDER", "XGBoost")):
+                fig.text((left(j) + pw / 2) / W, 1 - (y0 + 0.62) / H, title, fontsize=FS_T, ha="center", va="top",
+                         fontweight="bold", color=INK)
+        for j, name in enumerate((None, "persistence", "SMOLDER", "XGBoost")):
+            ax = fig.add_axes([left(j) / W, 1 - (y0 + head + pw) / H, pw / W, pw / H])
+            if name is None:
+                img = np.where(land, 1, 0)
+                img = np.where(_stripes(land.shape, y & land), 2, img)
+                img = np.where(recent, 3, img)
+                ax.imshow(img, cmap=ListedColormap([OCEAN_BLUE, LAND, STRIPE, PAST_FIRE]), vmin=-0.5, vmax=3.5,
+                          interpolation="none")
+                note = f"{int(y.sum()):,} fire pixels\nin the next 3 days"
+                ax.plot([10, 60], [182, 182], color="black", lw=1.4, solid_capstyle="butt")
+                ax.text(35, 178, "50 km", ha="center", va="bottom", fontsize=FS)
+            else:
+                k = z[f"{key}_{name}"]
+                ax.imshow(np.where(land, k + 1, 0), cmap=ListedColormap([OCEAN_BLUE, LAND] + RAMP_WEB), vmin=-0.5,
+                          vmax=6.5, interpolation="none")
+                over = np.zeros(land.shape + (4,))
+                over[_stripes(land.shape, y & land)] = (*matplotlib.colors.to_rgb(STRIPE), 1.0)
+                over[recent & land] = (*matplotlib.colors.to_rgb(PAST_FIRE), 1.0)
+                ax.imshow(over, interpolation="none")
+                red, any_ = (100 * float((k[y] >= c).mean()) for c in (4, 1))
+                note = "".join(("%.1f" if v < 10 else "%.0f") % v + tail
+                               for v, tail in ((red, " % of the fire in red\n"), (any_, " % in any colour")))
+            if (~land).any():
+                ax.contour(land.astype(float), levels=[0.5], colors="black", linewidths=0.7)
+            _degree_ticks(ax, lon_l, lat_t, j == 0)
+            ax.text(0.5, -(tick + 0.1) / pw, note, transform=ax.transAxes, fontsize=FS, ha="center", va="top",
+                    linespacing=1.15)
+            for sp in ax.spines.values():
+                sp.set_color("#9A9AA0")
+                sp.set_linewidth(0.5)
+    plt.rcParams["hatch.linewidth"] = 1.1
+    handles = [Patch(facecolor=c, label=l) for c, l in zip(RAMP_WEB[::-1] + [LAND], WORDS)]
+    handles += [Patch(facecolor=PAST_FIRE, label="fire of the 3 days before"),
+                Patch(facecolor=LAND, edgecolor=STRIPE, hatch="////", linewidth=0, label="fire of the next 3 days"),
+                Patch(facecolor=OCEAN_BLUE, label="ocean")]
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=FS, handlelength=1.2,
+               handletextpad=0.5, columnspacing=1.4, labelspacing=0.35, borderaxespad=0.1, bbox_to_anchor=(0.5, 0.0))
+    save(fig, "fig_events")
+
+
 # ---------------------------------------------------------------- Fig. 8
 SHORT = {"NDVI (fast branch)": "NDVI", "leaf area index (500 m)": "leaf area index"}
 FIRE_BARS = ("fire history", "fire radiative power")
@@ -248,7 +343,7 @@ def importance():
     rows = [(SHORT.get(n, n), 1 - G[n]["retention"], sd(E, n), G[n]["ap_drop"],
              ACCENT2 if n in FIRE_BARS else ACCENT) for n in names]
     n = "slow inputs together"
-    rows.append(("three slow inputs together", 1 - S["groups"][n]["retention"], sd(S, n), S["groups"][n]["ap_drop"],
+    rows.append(("three slow inputs\ntogether" if WEB else "three slow inputs together", 1 - S["groups"][n]["retention"], sd(S, n), S["groups"][n]["ap_drop"],
                  BLUE_LIGHT))
     y = np.r_[np.arange(len(names))[::-1] + 1.6, 0.0]                  # gap before the joint bar
     fig = plt.figure(figsize=(8.3 * CM, 6.6 * CM), facecolor="white")
@@ -334,7 +429,7 @@ def persistence_rule():
         fire[r, c] = True
     dist = distance_transform_edt(~fire)
     W, side = 6.0, 5.6                                                  # cm
-    leg, over = 0.55, 0.75
+    leg, over = (1.05 if WEB else 0.55), 0.75
     H = leg + side + over
     fig = plt.figure(figsize=(W * CM, H * CM), facecolor="white")
     ax = fig.add_axes([(W - side) / 2 / W, leg / H, side / W, side / H])
@@ -354,7 +449,7 @@ def persistence_rule():
     ax.text(5.3, -0.45, "ranked by distance", ha="center", va="bottom", fontsize=FS, clip_on=False)
     fig.legend(handles=[Patch(facecolor=RECENT, edgecolor="black", lw=0.5, label="fire on days D−2 to D"),
                         Patch(facecolor=BLUE_LIGHT, edgecolor="black", lw=0.5, label="flagged neighbours")],
-               loc="lower center", ncol=2, frameon=False, fontsize=FS, bbox_to_anchor=(0.5, 0.0), handlelength=1.0,
+               loc="lower center", ncol=1 if WEB else 2, frameon=False, fontsize=FS, bbox_to_anchor=(0.5, 0.0), handlelength=1.0,
                handletextpad=0.4, columnspacing=1.0, borderaxespad=0.1)
     save(fig, "fig_persistence_rule")
 
@@ -542,6 +637,103 @@ def model_overview():
     save(fig, "fig_model_overview")
 
 
+def model_overview_web():
+    """Model overview for the README: the layout of model_overview() with room for the larger text."""
+    BLUE, BLUE_F = "#3B6A9C", "#E1EAF4"
+    ORANGE, ORANGE_F = "#A8662A", "#F7E8D8"
+    RED, RED_F = "#9C2F33", "#F5E1E2"
+    W, H = 17.7, 8.6                                                    # cm
+    fig = plt.figure(figsize=(W * CM, H * CM), facecolor="white")
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, W)
+    ax.set_ylim(0, H)
+    ax.axis("off")
+
+    def box(x, y, w, h, fc, ec, ls="-", lw=0.9):
+        ax.add_patch(Rectangle((x, y), w, h, facecolor=fc, edgecolor=ec, lw=lw, ls=ls))
+
+    def text(x, y, s, size=FS, color=INK, ha="center", va="center", **kw):
+        ax.text(x, y, s, fontsize=size, color=color, ha=ha, va=va, linespacing=1.15, **kw)
+
+    def arrow(x0, y0, x1, y1, color=INK):
+        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>", mutation_scale=7, color=color, lw=0.9,
+                                     shrinkA=0, shrinkB=0))
+
+    text(0.15, 8.33, "(a) What the model reads, and what it forecasts", FS_T, ha="left", fontweight="bold")
+    x144, x14, xD, xD3 = 1.05, 8.7, 13.0, 16.55
+    box(x144, 6.85, xD - x144, 1.05, BLUE_F, BLUE)
+    text((x144 + xD) / 2, 7.56, "Slow branch: 18 steps of 8 days  →  fuel amount and dryness", color=BLUE)
+    text((x144 + xD) / 2, 7.2, "leaf area index and soil moisture (means), rain (sums)", color=BLUE)
+    for i in range(1, 18):
+        x = x144 + i * (xD - x144) / 18
+        ax.plot([x, x], [6.85, 6.95], color=BLUE, lw=0.6)
+    box(x14, 6.0, xD - x14, 0.7, ORANGE_F, ORANGE)
+    text((x14 + xD) / 2, 6.38, "Fast branch: 14 daily maps", color=ORANGE)
+    for i in range(1, 14):
+        x = x14 + i * (xD - x14) / 14
+        ax.plot([x, x], [6.0, 6.1], color=ORANGE, lw=0.6)
+    text(x14 - 0.2, 6.32, "weather, greenness, recent fire  →  current conditions", color=ORANGE, ha="right")
+    box(xD + 0.1, 6.0, xD3 - xD - 0.1, 1.9, RED_F, RED)
+    text((xD + xD3) / 2 + 0.05, 7.52, "Target", FS_T, RED, fontweight="bold")
+    text((xD + xD3) / 2 + 0.05, 6.72, "fire detected on\nday D+1, D+2 or D+3?", color=RED)
+    arrow(0.2, 5.75, 17.5, 5.75)
+    for x, s in ((x144, "D − 144 days"), (x14, "D − 14 days"), (xD, "issue day D"), (xD3, "D + 3")):
+        ax.plot([x, x], [5.66, 5.84], color=INK, lw=0.8)
+        text(x, 5.42, s)
+    text(17.65, 5.42, "time", ha="right")
+
+    text(0.15, 4.4, "(b) How the information is processed", FS_T, ha="left", fontweight="bold")
+    for x0, x1, num, title in ((0.15, 4.15, "1", "Inputs"), (4.4, 9.45, "2", "Encoders (ConvLSTM)"),
+                               (9.7, 17.55, "3", "Fusion and output")):
+        box(x0, 0.1, x1 - x0, 3.9, "none", "#8A8A90", ls=(0, (3, 2)), lw=0.7)
+        text(x0 + 0.18, 3.7, num, FS_T, ha="left", fontweight="bold")
+        text(x0 + 0.55, 3.7, title, ha="left")
+    box(0.3, 2.05, 3.7, 1.35, BLUE_F, BLUE)
+    text(2.15, 3.05, "Fuel and moisture", color=BLUE, fontweight="bold")
+    text(2.15, 2.5, "leaf area index,\nsoil moisture, rain")
+    box(0.3, 0.3, 3.7, 1.55, ORANGE_F, ORANGE)
+    text(2.15, 1.55, "Weather and fire", color=ORANGE, fontweight="bold")
+    text(2.15, 0.84, "heat, dry air (VPD), wind,\nNDVI, recent fire, fire\nintensity, fuel age")
+    xs = (4.7, 5.6, 6.5, 8.3)
+    for y, col, fc, name, steps in ((2.55, BLUE, BLUE_F, "Slow memory", "18 steps"),
+                                    (0.95, ORANGE, ORANGE_F, "Fast memory", "14 steps")):
+        text(4.65, y + 0.68, name, color=col, ha="left", fontweight="bold")
+        text(9.25, y + 0.68, steps, ha="right")
+        arrow(4.0, y, 4.7, y, col)
+        for k, x in enumerate(xs):
+            box(x, y - 0.3, 0.6, 0.6, fc, col)
+            if k < 3:
+                arrow(x + 0.6, y, xs[k + 1] if k < 2 else 7.5, y, col)
+        for dx in (-0.15, 0.0, 0.15):                                   # ellipsis as three dots
+            ax.add_patch(Circle((7.8 + dx, y), 0.035, color=col, lw=0))
+        arrow(8.0, y, 8.3, y, col)
+        arrow(8.9, y, 10.0, y, col)
+    box(10.0, 0.55, 2.45, 2.75, "#EEEEEE", "#55555A")
+    text(11.22, 2.5, "Combine", FS_T, fontweight="bold")
+    text(11.22, 1.45, "slow summary\nadded to each\nfast step")
+    z = np.load(os.path.join(DATA, "architecture_patch_final.npz"), allow_pickle=True)
+    pred = np.asarray(z["pred"], float)[0]
+    land = np.isfinite(pred)
+    ranks = np.full(pred.shape, np.nan)
+    ranks[land] = np.argsort(np.argsort(pred[land])) / max(land.sum() - 1, 1)
+    cmap = plt.get_cmap("YlOrRd").copy()
+    cmap.set_bad("#CFE0EC")
+    x0m, y0m, side = 12.95, 0.85, 2.1
+    ax.imshow(np.ma.masked_invalid(ranks), cmap=cmap, vmin=0, vmax=1, extent=(x0m, x0m + side, y0m, y0m + side),
+              interpolation="none", aspect="auto", zorder=2)
+    box(x0m, y0m, side, side, "none", INK, lw=0.6)
+    ax.set_xlim(0, W)
+    ax.set_ylim(0, H)
+    arrow(12.45, 1.9, x0m, 1.9)
+    text(x0m + side / 2, 3.4, "Risk score\nper 1 km pixel", fontweight="bold")
+    text(x0m + side / 2, 0.45, "darker = higher risk")
+    arrow(x0m + side, 1.9, 15.4, 1.9)
+    box(15.4, 0.85, 2.05, 2.1, RED_F, RED)
+    text(16.42, 2.55, "Flag", FS_T, RED, fontweight="bold")
+    text(16.42, 1.55, "pixels above\none fixed\nthreshold\n(from 2019)")
+    save(fig, "fig_model_overview")
+
+
 # ---------------------------------------------------------------- Fig. 1
 # approximate state borders (longitude, latitude), for orientation only
 BORDERS = [[(129.0, -14.9), (129.0, -31.7)], [(129.0, -26.0), (141.0, -26.0)], [(138.0, -16.6), (138.0, -26.0)],
@@ -617,7 +809,7 @@ def study_area():
     a.text(115.0 + km500 / 2, -37.2, "500 km", fontsize=FS, ha="center", va="bottom")
     handles = [Patch(color=cols[1], label="tropical (A)"), Patch(color=cols[2], label="arid, steppe (BS)"),
                Patch(color=cols[3], label="arid, desert (BW)"), Patch(color=cols[4], label="temperate (C)"),
-               Patch(facecolor="white", edgecolor="black", lw=1.0, label="example events (Fig. 7)")]
+               Patch(facecolor="white", edgecolor="black", lw=1.0, label="example events" if WEB else "example events (Fig. 7)")]
     fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.06, 0.0), ncol=2, frameon=False, fontsize=FS,
                handlelength=1.4, columnspacing=1.6, labelspacing=0.35)
     cax = fig.add_axes([0.60, 0.095, 0.34, 0.028])
@@ -629,10 +821,12 @@ def study_area():
     save(fig, "fig_study_area")
 
 
-ALL = {"fig_study_area": study_area, "fig_area_flagged": area_flagged, "fig_S_area_full": area_full, "fig_events": events,
+ALL = {"fig_study_area": study_area, "fig_area_flagged": area_flagged, "fig_S_area_full": area_full,
+       "fig_events": events_web if WEB else events,
        "fig_importance": importance, "fig_S_importance_full": importance_full,
        "fig_persistence_rule": persistence_rule, "fig_added_over_persistence": added_over_persistence,
-       "fig_input_timescales": input_timescales, "fig_model_overview": model_overview}
+       "fig_input_timescales": input_timescales,
+       "fig_model_overview": model_overview_web if WEB else model_overview}
 
 if __name__ == "__main__":
     # without names: every figure that the files of the repository can draw (the study area map also needs FIRE_DAYS)

@@ -30,11 +30,12 @@ SMOLDER_WORK_DIR=/path/to/work OUT_DIR=results/v26/sources \
 
 # ---- Figures and 2020 risk timelapse (from stored data / caches)
 python figures/make_timelapse.py                       # renders MP4, GIF and snapshot strip
-FIG_OUT=figures/v28 python figures/make_v28_figures.py   # overview figures (risk classes, importance, persistence)
+FIG_OUT=figures/v28 python figures/make_v28_figures.py   # overview figures as in the paper (PDF and 600 dpi PNG)
+FIG_WEB=1 FIG_OUT=figures/readme python figures/make_v28_figures.py   # the same for the README (larger text, 300 dpi PNG)
 ```
 
 The scripts refuse to evaluate a ConvLSTM checkpoint with inputs it was not
-trained with. The overview figures of the README (`figures/v28/`) are drawn from the stored results by
+trained with. The overview figures (`figures/v28/` as in the paper, `figures/readme/` with larger text and the map style of the README) are drawn from the stored results by
 `figures/make_v28_figures.py` (all but the study area map, which needs the data archives; `results/v28/` holds the
 class data of the event figure). Earlier paper figures (`figures/v26/`) and supplementary plots are
 reproducible from `results/` and cached inputs via `figures/make_v26_figures.py`

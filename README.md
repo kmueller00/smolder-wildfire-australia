@@ -5,12 +5,13 @@ dual-branch ConvLSTM (SMOLDER, **S**low-**M**emory **O**perator with **L**inked 
 fire **R**isk) and by gradient-boosted trees that read the same inputs.
 
 <p align="center">
-  <img src="figures/v28/fig_events.png" width="100%" alt="Risk classes of persistence, SMOLDER and XGBoost for two fire events of 2020">
+  <img src="figures/readme/fig_events.png" width="100%" alt="Risk classes of persistence, SMOLDER and XGBoost for two fire events of 2020">
 </p>
 
-*Two events of the test year 2020. Colours say where each pixel ranks among all land and days of 2019; black outlines
-are the fire of the following three days. Where fire spreads (top), SMOLDER and the trees put most of it in the two
-highest classes, persistence 22 %. Where fire starts away from earlier fire (bottom), all three rank it low.*
+*Two events of the test year 2020. Colours say where each pixel ranks among all land and days of 2019. Dark grey is
+fire of the three days before, stripes mark the fire of the following three days, ocean is blue and the coastline
+black. Where fire spreads (top), SMOLDER and the trees put most of it in the two highest classes, persistence 22 %.
+Where fire starts away from earlier fire (bottom), all three rank it low.*
 
 ## The result in one minute
 
@@ -56,7 +57,7 @@ on `2020-11-19` vs `46.4 %` for persistence).
 ### 1. Where fire burns
 
 <p align="center">
-  <img src="figures/v28/fig_study_area.png" width="100%" alt="Climate groups and days with fire in Australia">
+  <img src="figures/readme/fig_study_area.png" width="100%" alt="Climate groups and days with fire in Australia">
 </p>
 
 Climate groups and days with fire in Australia. The two numbered boxes are the example events above. Skill follows the
@@ -66,7 +67,7 @@ predict ([docs/results.md](docs/results.md)).
 ### 2. What the model reads
 
 <p align="center">
-  <img src="figures/v28/fig_model_overview.png" width="100%" alt="SMOLDER model overview">
+  <img src="figures/readme/fig_model_overview.png" width="100%" alt="SMOLDER model overview">
 </p>
 
 Fuel changes over months, fire weather over days, so SMOLDER has two branches: a **slow branch** with 144 days of leaf
@@ -76,7 +77,7 @@ The output is one score per pixel (1.19 M parameters). Inputs and their timing:
 [docs/model-and-training.md](docs/model-and-training.md).
 
 <p align="center">
-  <img src="figures/v28/fig_input_timescales.png" width="100%" alt="How far back each input separates fire from no fire">
+  <img src="figures/readme/fig_input_timescales.png" width="100%" alt="How far back each input separates fire from no fire">
 </p>
 
 The split is not arbitrary. Soil moisture and precipitation separate burning from non-burning pixels better the longer
@@ -86,7 +87,7 @@ most informative at lags of 1 and 10 days.
 ### 3. The bar to beat: persistence
 
 <p align="center">
-  <img src="figures/v28/fig_persistence_rule.png" width="34%" alt="The persistence rule on a 7 by 7 pixel grid">
+  <img src="figures/readme/fig_persistence_rule.png" width="34%" alt="The persistence rule on a 7 by 7 pixel grid">
 </p>
 
 Persistence flags recent fire and its eight neighbours and ranks all other land by distance to the nearest fire of
@@ -96,14 +97,14 @@ up to 1 km from recent fire and nothing beyond 2 km.
 ### 4. What SMOLDER adds
 
 <p align="center">
-  <img src="figures/v28/fig_area_flagged.png" width="48%" alt="Fire caught against the share of land flagged">
+  <img src="figures/readme/fig_area_flagged.png" width="48%" alt="Fire caught against the share of land flagged">
 </p>
 
 SMOLDER catches more fire than persistence at every flagged area up to about a fifth of the land. The dots are the
 thresholds chosen on 2019: 30.5 % of the fire on 0.071 % of the land for SMOLDER, 27.8 % on 0.140 % for persistence.
 
 <p align="center">
-  <img src="figures/v28/fig_added_over_persistence.png" width="100%" alt="Where the fire that SMOLDER catches lies, by distance to recent fire">
+  <img src="figures/readme/fig_added_over_persistence.png" width="100%" alt="Where the fire that SMOLDER catches lies, by distance to recent fire">
 </p>
 
 The gain sits away from the fire front. Within 2 km of recent fire SMOLDER catches slightly less than persistence
@@ -138,7 +139,7 @@ persistence the most).
 ### 6. What the forecast depends on
 
 <p align="center">
-  <img src="figures/v28/fig_importance.png" width="48%" alt="Input importance by permutation">
+  <img src="figures/readme/fig_importance.png" width="48%" alt="Input importance by permutation">
 </p>
 
 The forecast rests on the fire inputs and on NDVI. Shuffling fire history changes 83.1 % of the flagged pixels, fire
@@ -184,7 +185,7 @@ export SMOLDER_DATA=/path/to/extracted/archives          # Zenodo record, see do
 set -a; source configs/smolder.env; source configs/smolder_new_runs.env; source configs/smolder_final.env; set +a
 python -m smolder.evaluation.evaluate_national           # national evaluation of 2020 (~3.5 h on one A100)
 
-FIG_OUT=figures/v28 python figures/make_v28_figures.py   # the figures above, from the stored results
+FIG_WEB=1 FIG_OUT=figures/readme python figures/make_v28_figures.py   # the figures above, from the stored results
 ```
 
 Trees, training, explanations and the repository layout: [docs/usage.md](docs/usage.md).
