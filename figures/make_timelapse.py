@@ -935,81 +935,54 @@ def _draw_scorecard(fig, bbox, n_fire, col_specs, row_specs, weather_str, fs=6.7
     ax.text(0.035, 0.082, weather_str, fontsize=fs - 0.35, color="#2D3748", ha="left", va="center", zorder=3)
 
 
-def _draw_ndvi_australia_inset(fig, card_bbox, ndvi_full, land, bounds, sc, land_overview,
-                               title, map_size, map_bottom=None, fs=6.7, layout="mp4"):
-    """Draw full 224 x 224 km 1 km NDVI input at exact model-field size with Australia locator in corner."""
+def _draw_ndvi_map(ax, ndvi_full, land, bounds, wy0, wx0, title, fs=7.0, cbar_ax=None, show_scale=False):
+    """Draw full 224 x 224 km 1 km NDVI input with exact same frame & degree grid as model maps."""
+    vmin, vmax = float(bounds[0]), float(bounds[1])
+    cm_ndvi = plt.get_cmap("YlGn").copy()
+    cm_ndvi.set_bad(OCEAN_BLUE)
+    im = ax.imshow(np.ma.masked_where(~land, ndvi_full.astype(np.float32)),
+                   cmap=cm_ndvi, vmin=vmin, vmax=vmax, interpolation="none")
+    if (~land).any():
+        ax.contour(land.astype(float), levels=[0.5], colors="black", linewidths=0.7, zorder=6)
+    ax.set_xlim(-0.5, SIZE - 0.5)
+    ax.set_ylim(SIZE - 0.5, -0.5)
+    _degree_ticks(ax, wy0, wx0, lat_labels=False, fs=fs)
+    if title:
+        ax.set_title(title, fontsize=fs + 0.4, fontweight="bold", color=INK, loc="left", pad=3.5)
+    for sp in ax.spines.values():
+        sp.set_color("#9A9AA0")
+        sp.set_linewidth(0.6)
+    if show_scale:
+        _draw_scale_bar(ax, fs=fs)
+    if cbar_ax is not None:
+        cb = plt.colorbar(im, cax=cbar_ax, orientation="vertical")
+        mid_v = 0.5 * (vmin + vmax)
+        cb.set_ticks([vmin, mid_v, vmax])
+        cb.set_ticklabels([f"{vmin:.2f}", f"{mid_v:.2f}", f"{vmax:.2f}"])
+        cb.ax.tick_params(labelsize=max(fs - 0.5, 6.4), length=2.0, width=0.5, pad=1.5, colors=INK)
+        cb.outline.set_linewidth(0.5); cb.outline.set_edgecolor("#9A9AA0")
+
+
+def _draw_australia_card(fig, card_bbox, land_overview, sc, title="Australia (red = 224 km site)", fs=6.7):
+    """Draw a larger framed Australia locator card highlighting the 224 x 224 km site."""
     cx0, cy0, cw, ch = card_bbox
-    mw, mh = map_size
     bg = fig.add_axes(card_bbox, facecolor="white")
     bg.set_xlim(0.0, 1.0); bg.set_ylim(0.0, 1.0)
     bg.set_xticks([]); bg.set_yticks([])
     for sp in bg.spines.values():
         sp.set_color("#9A9AA0"); sp.set_linewidth(0.75)
+    bg.text(0.5, 0.962, title, fontsize=fs, fontweight="bold", color=INK, ha="center", va="top")
 
-    bg.text(0.035, 0.968, title, fontsize=fs + 0.15, fontweight="bold", color=INK, ha="left", va="top")
-
-    vmin, vmax = float(bounds[0]), float(bounds[1])
-    cm_ndvi = plt.get_cmap("YlGn").copy()
-    cm_ndvi.set_bad(OCEAN_BLUE)
-    nd_vals = ndvi_full[land].astype(np.float32)
-    nd_mean = float(np.nanmean(nd_vals)) if nd_vals.size else 0.0
-    nd_p05 = float(np.nanpercentile(nd_vals, 5)) if nd_vals.size else vmin
-    nd_p95 = float(np.nanpercentile(nd_vals, 95)) if nd_vals.size else vmax
-
-    if layout == "mp4":
-        y_z_bot = map_bottom if map_bottom is not None else (cy0 + ch - 0.044 - mh)
-        ax_z = fig.add_axes([cx0 + 0.010, y_z_bot, mw, mh])
-        cax = fig.add_axes([cx0 + 0.010 + mw + 0.008, y_z_bot + 0.004, 0.009, mh - 0.008])
-        ori = "vertical"
-        aw = 0.136
-        ah = min(0.192, max(y_z_bot - cy0 - 0.014, 0.165))
-        ax_aus = fig.add_axes([cx0 + cw - 0.008 - aw, cy0 + 0.006, aw, ah])
-        bg.text(0.035, 0.378, "Red outline:\n224 x 224 km\ncropout site\n"
-                             f"Mean: {nd_mean:.2f}\n5..95%: {nd_p05:.2f}..{nd_p95:.2f}",
-                fontsize=fs - 0.35, color=INK, ha="left", va="top", linespacing=1.22)
-        bg.text(0.035, 0.034, "Australia locator\n(same red outline)", fontsize=fs - 0.55,
-                color=CROP_COL, fontweight="bold", ha="left", va="bottom", linespacing=1.15)
-    elif layout == "gif_xgb":
-        fig_w, fig_h = fig.get_size_inches()
-        y_z_bot = cy0 + ch - 0.048 - mh
-        ax_z = fig.add_axes([cx0 + 0.010, y_z_bot, mw, mh])
-        cax = fig.add_axes([cx0 + 0.010 + mw + 0.008, y_z_bot + 0.006, 0.009, mh - 0.012])
-        ori = "vertical"
-        aw = 0.146
-        ah = aw * (218.0 / 257.0) * (fig_w / fig_h)
-        ax_aus = fig.add_axes([cx0 + cw - 0.008 - aw, cy0 + 0.010, aw, min(ah, ch * 0.60)])
-        bg.text(0.620, 0.855, f"Red outline:\n224 x 224 km site\nMean NDVI: {nd_mean:.2f}\n5..95%: {nd_p05:.2f}..{nd_p95:.2f}",
-                fontsize=fs - 0.45, color=INK, ha="left", va="top", linespacing=1.22)
-        bg.text(0.035, 0.024, "1 km daily NDVI going into model input", fontsize=fs - 0.55, color="#4A5568", ha="left", va="bottom")
-    else:
-        fig_w, fig_h = fig.get_size_inches()
-        y_z_bot = cy0 + ch - 0.046 - mh
-        ax_z = fig.add_axes([cx0 + 0.010, y_z_bot, mw, mh])
-        cax = fig.add_axes([cx0 + 0.010, cy0 + 0.062, mw, 0.018])
-        ori = "horizontal"
-        aw = 0.140
-        ah = aw * (218.0 / 257.0) * (fig_w / fig_h)
-        ax_aus = fig.add_axes([cx0 + cw - 0.008 - aw, cy0 + 0.010, aw, min(ah, ch * 0.58)])
-        bg.text(0.540, 0.855, f"Red outline:\n224 x 224 km site\nMean NDVI: {nd_mean:.2f}\n5..95%: {nd_p05:.2f}..{nd_p95:.2f}",
-                fontsize=fs - 0.45, color=INK, ha="left", va="top", linespacing=1.22)
-        bg.text(0.035, 0.016, "1 km NDVI input", fontsize=fs - 0.65, color="#4A5568", ha="left", va="bottom")
-
-    im = ax_z.imshow(np.ma.masked_where(~land, ndvi_full.astype(np.float32)),
-                     cmap=cm_ndvi, vmin=vmin, vmax=vmax, interpolation="none")
-    if (~land).any():
-        ax_z.contour(land.astype(float), levels=[0.5], colors="black", linewidths=0.65, zorder=6)
-    _draw_scale_bar(ax_z, fs=max(fs - 0.4, 6.4))
-    ax_z.set_xticks([]); ax_z.set_yticks([])
-    for sp in ax_z.spines.values():
-        sp.set_color(CROP_COL); sp.set_linewidth(2.0)
-
-    cb = plt.colorbar(im, cax=cax, orientation=ori)
-    mid_v = 0.5 * (vmin + vmax)
-    cb.set_ticks([vmin, mid_v, vmax])
-    cb.set_ticklabels([f"{vmin:.2f}", f"{mid_v:.2f}", f"{vmax:.2f}"])
-    cb.ax.tick_params(labelsize=max(fs - 0.5, 6.4), length=2.0, width=0.5, pad=1.5, colors=INK)
-    cb.outline.set_linewidth(0.5); cb.outline.set_edgecolor("#9A9AA0")
-
+    fig_w, fig_h = fig.get_size_inches()
+    pad_x = 0.008
+    top_res = 0.23 / fig_h  # fixed ~0.23 in header clearance above Australia box in both MP4 & GIF
+    avail_w = cw - 2.0 * pad_x
+    avail_h = ch - top_res - 0.008
+    # Fit exact Australia aspect (257 x 218) inside card below title
+    aspect_fig = (218.0 / 257.0) * (fig_w / fig_h)
+    ah = min(avail_h, avail_w * aspect_fig)
+    aw = ah / aspect_fig
+    ax_aus = fig.add_axes([cx0 + (cw - aw) * 0.5, cy0 + 0.008 + (avail_h - ah) * 0.4, aw, ah])
     _draw_locator_inset(ax_aus, land_overview, sc)
 
 
@@ -1380,53 +1353,56 @@ def _render_mp4_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=144):
     weather_card_str = f"VPD {vpd_kpa:.1f} kPa  |  Tmax {tmax_c:.0f}\u00b0C  |  SM {sm_val:.2f}"
 
     if m["mode"] == "compare":
-        # 4 maps side by side: (a) Fire (3d) & wind -> (b) Persistence -> (c) SMOLDER -> (d) XGBoost
-        mw, mh = 0.120, 0.120 * 10.0 / 5.625  # ~0.2133 (173 x 173 px)
-        my = 0.614
+        # Row 1: 5 same-size maps strictly in line: Fire & wind, Persistence, SMOLDER, XGBoost, NDVI input
+        mw, mh = 0.134, 0.134 * 10.0 / 5.625  # ~0.2382 (193 x 193 px each!)
+        my = 0.592
         w_arg = (qu, qv, qs)
         _draw_truth_map(
             fig.add_axes([0.036, my, mw, mh]), land, recent, y, sc["wy0"], sc["wx0"],
             "(a) Fire (3d) & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg, wind_scale=44, wind_width=0.0052,
         )
         _draw_class_map(
-            fig.add_axes([0.164, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.178, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
             "(b) Persistence (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=44, wind_width=0.0052,
         )
         _draw_class_map(
-            fig.add_axes([0.292, my, mw, mh]), land, sm_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.320, my, mw, mh]), land, sm_cls, recent, y, sc["wy0"], sc["wx0"],
             "(c) SMOLDER (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=44, wind_width=0.0052,
         )
         _draw_class_map(
-            fig.add_axes([0.420, my, mw, mh]), land, xgb_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.462, my, mw, mh]), land, xgb_cls, recent, y, sc["wy0"], sc["wx0"],
             "(d) XGBoost (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=44, wind_width=0.0052,
         )
-
-        # Horizontal 3-column legend neatly tucked under the 4 map columns
-        fig.legend(
-            handles=_legend_handles(), loc="upper left", bbox_to_anchor=(0.034, 0.562),
-            ncol=3, frameon=False, fontsize=6.7, handlelength=1.05, labelspacing=0.14,
-            handletextpad=0.36, columnspacing=0.90, borderaxespad=0.0,
+        _draw_ndvi_map(
+            fig.add_axes([0.604, my, mw, mh]), ndvi_full, land, ndvi_bounds, sc["wy0"], sc["wx0"],
+            "(e) NDVI input (1 km)", fs=FS,
+            cbar_ax=fig.add_axes([0.744, my + 0.006, 0.009, mh - 0.012]), show_scale=False,
         )
 
-        # 3 cols x 2 rows = 6 spatial inputs (full NDVI model input shown at full map size in (f))
-        drivers = [
-            ("(e1) FRP", np.log1p(frp_thumb), "inferno_r", 0.0, 5.0),
-            ("(e2) VPD (kPa)", vpd_thumb, "YlOrBr", 0.3, 4.5),
-            ("(e3) Tmax (\u00b0C)", tmax_thumb, "OrRd", 16.0, 42.0),
-            ("(e4) Rain (mm)", ppt_thumb, "Blues", 0.0, 45.0),
-            ("(e5) Soil SM", sm_thumb, "PuBu", 0.0, 0.85),
-            ("(e6) Fuel age", fuel_thumb, "YlOrBr_r", 0.0, 3.0),
-        ]
-        sw, sh = 0.053, 0.053 * 10.0 / 5.625  # ~0.0942 (76 x 76 px)
-        d_coords = [
-            (0.556, 0.730), (0.619, 0.730), (0.682, 0.730),
-            (0.556, 0.604), (0.619, 0.604), (0.682, 0.604),
-        ]
-        for (mx, my_i), (mtitle, marr, mcmap, vmin, vmax) in zip(d_coords, drivers):
-            _draw_scalar_field(fig.add_axes([mx, my_i, sw, sh]), marr, land2, mcmap, vmin, vmax, title=mtitle, fs=6.4)
+        # Row 2 Left (tight under (a)-(b) x-ticks): 2-column Legend
+        fig.legend(
+            handles=_legend_handles(), loc="upper left", bbox_to_anchor=(0.034, 0.550),
+            ncol=2, frameon=False, fontsize=6.6, handlelength=1.05, labelspacing=0.18,
+            handletextpad=0.38, columnspacing=0.85, borderaxespad=0.0,
+        )
 
+        # Row 2 Middle (tight under (c)-(e) x-ticks): 6 dynamic/fuel inputs in one crisp row
+        drivers = [
+            ("(f1) FRP", np.log1p(frp_thumb), "inferno_r", 0.0, 5.0),
+            ("(f2) VPD (kPa)", vpd_thumb, "YlOrBr", 0.3, 4.5),
+            ("(f3) Tmax (\u00b0C)", tmax_thumb, "OrRd", 16.0, 42.0),
+            ("(f4) Rain (mm)", ppt_thumb, "Blues", 0.0, 45.0),
+            ("(f5) Soil SM", sm_thumb, "PuBu", 0.0, 0.85),
+            ("(f6) Fuel age", fuel_thumb, "YlOrBr_r", 0.0, 3.0),
+        ]
+        sw, sh = 0.059, 0.059 * 10.0 / 5.625  # ~0.1049 (85 x 85 px each!)
+        d_xs = [0.372, 0.440, 0.508, 0.576, 0.644, 0.712]
+        for mx, (mtitle, marr, mcmap, vmin, vmax) in zip(d_xs, drivers):
+            _draw_scalar_field(fig.add_axes([mx, 0.416, sw, sh]), marr, land2, mcmap, vmin, vmax, title=mtitle, fs=6.5)
+
+        # Far Right Column: Intuitive Scorecard on top + Large Australia Locator Card below
         _draw_scorecard(
-            fig, [0.556, 0.402, 0.184, 0.182], n_fire,
+            fig, [0.794, 0.654, 0.194, 0.206], n_fire,
             col_specs=[("Pers.", PERSIST_COL), ("SMOLDER", ACCENT), ("XGB", TREE_COL)],
             row_specs=[
                 ("Red (top 0.1%)", (p_red, s_red, x_red), True),
@@ -1436,55 +1412,61 @@ def _render_mp4_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=144):
             weather_str=weather_card_str,
             fs=6.5,
         )
-        _draw_ndvi_australia_inset(
-            fig, [0.750, 0.400, 0.238, 0.474],
-            ndvi_full, land, ndvi_bounds, sc, data["land_overview"],
-            title="(f) NDVI input (224 x 224 km)", map_size=(mw, mh), map_bottom=my, fs=6.7, layout="mp4",
+        _draw_australia_card(
+            fig, [0.794, 0.402, 0.194, 0.236], data["land_overview"], sc,
+            title="Australia (red = 224 km site)", fs=6.5,
         )
     else:
-        # Standalone spotlight (e.g. --model xgboost): 3 maps side by side + same-size NDVI input inset
+        # Standalone spotlight (e.g. --model xgboost): 4 same-size maps strictly in line
         m_cls = data[p + m["cls_key"]][ai]
         m_red = float(data[p + m["red_key"]][ti])
         m_any = float(data[p + m["any_key"]][ti])
         m_catch = float(data[p + m["catch_key"]][ti])
-        mw, mh = 0.134, 0.134 * 10.0 / 5.625  # ~0.2382 (193 x 193 px, same size as (e) NDVI input!)
-        my = 0.598
+        mw, mh = 0.160, 0.160 * 10.0 / 5.625  # ~0.2844 (230 x 230 px each!)
+        my = 0.574
         w_arg = (qu, qv, qs)
         _draw_truth_map(
             fig.add_axes([0.036, my, mw, mh]), land, recent, y, sc["wy0"], sc["wx0"],
             "(a) Fire (3d) & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg,
         )
         _draw_class_map(
-            fig.add_axes([0.178, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.205, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
             "(b) Persistence (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg,
         )
         _draw_class_map(
-            fig.add_axes([0.320, my, mw, mh]), land, m_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.374, my, mw, mh]), land, m_cls, recent, y, sc["wy0"], sc["wx0"],
             f"(c) {m['label']} (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg,
         )
-        fig.legend(
-            handles=_legend_handles(), loc="upper left", bbox_to_anchor=(0.034, 0.548),
-            ncol=3, frameon=False, fontsize=6.7, handlelength=1.05, labelspacing=0.14,
-            handletextpad=0.36, columnspacing=0.90, borderaxespad=0.0,
+        _draw_ndvi_map(
+            fig.add_axes([0.543, my, mw, mh]), ndvi_full, land, ndvi_bounds, sc["wy0"], sc["wx0"],
+            "(d) NDVI input (1 km)", fs=FS,
+            cbar_ax=fig.add_axes([0.710, my + 0.008, 0.009, mh - 0.016]), show_scale=False,
         )
-        drivers = [
-            ("(d1) FRP", np.log1p(frp_thumb), "inferno_r", 0.0, 5.0),
-            ("(d2) VPD (kPa)", vpd_thumb, "YlOrBr", 0.3, 4.5),
-            ("(d3) Tmax (\u00b0C)", tmax_thumb, "OrRd", 16.0, 42.0),
-            ("(d4) Rain (mm)", ppt_thumb, "Blues", 0.0, 45.0),
-            ("(d5) Soil moist.", sm_thumb, "PuBu", 0.0, 0.85),
-            ("(d6) Fuel age (yr)", fuel_thumb, "YlOrBr_r", 0.0, 3.0),
-        ]
-        sw, sh = 0.064, 0.064 * 10.0 / 5.625  # ~0.1138 (92 x 92 px)
-        d_coords = [
-            (0.474, 0.722), (0.556, 0.722), (0.638, 0.722),
-            (0.474, 0.582), (0.556, 0.582), (0.638, 0.582),
-        ]
-        for (mx, my_i), (mtitle, marr, mcmap, vmin, vmax) in zip(d_coords, drivers):
-            _draw_scalar_field(fig.add_axes([mx, my_i, sw, sh]), marr, land2, mcmap, vmin, vmax, title=mtitle, fs=6.7)
 
+        # Row 2 Left: Legend
+        fig.legend(
+            handles=_legend_handles(), loc="upper left", bbox_to_anchor=(0.034, 0.534),
+            ncol=2, frameon=False, fontsize=6.6, handlelength=1.05, labelspacing=0.16,
+            handletextpad=0.38, columnspacing=0.85, borderaxespad=0.0,
+        )
+
+        # Row 2 Middle: 6 inputs cleanly in one horizontal row
+        drivers = [
+            ("(e1) FRP", np.log1p(frp_thumb), "inferno_r", 0.0, 5.0),
+            ("(e2) VPD (kPa)", vpd_thumb, "YlOrBr", 0.3, 4.5),
+            ("(e3) Tmax (\u00b0C)", tmax_thumb, "OrRd", 16.0, 42.0),
+            ("(e4) Rain (mm)", ppt_thumb, "Blues", 0.0, 45.0),
+            ("(e5) Soil SM", sm_thumb, "PuBu", 0.0, 0.85),
+            ("(e6) Fuel age", fuel_thumb, "YlOrBr_r", 0.0, 3.0),
+        ]
+        sw, sh = 0.056, 0.056 * 10.0 / 5.625  # ~0.0996 (81 x 81 px)
+        d_xs = [0.372, 0.436, 0.500, 0.564, 0.628, 0.692]
+        for mx, (mtitle, marr, mcmap, vmin, vmax) in zip(d_xs, drivers):
+            _draw_scalar_field(fig.add_axes([mx, 0.412, sw, sh]), marr, land2, mcmap, vmin, vmax, title=mtitle, fs=6.5)
+
+        # Far Right Sidebar
         _draw_scorecard(
-            fig, [0.474, 0.402, 0.246, 0.162], n_fire,
+            fig, [0.768, 0.654, 0.220, 0.208], n_fire,
             col_specs=[("Pers.", PERSIST_COL), (m["short"], m["line_col"]), ("SMOLDER", ACCENT)],
             row_specs=[
                 ("Red (top 0.1%)", (p_red, m_red, s_red), True),
@@ -1494,10 +1476,9 @@ def _render_mp4_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=144):
             weather_str=weather_card_str,
             fs=6.6,
         )
-        _draw_ndvi_australia_inset(
-            fig, [0.736, 0.400, 0.252, 0.474],
-            ndvi_full, land, ndvi_bounds, sc, data["land_overview"],
-            title="(e) NDVI input (224 x 224 km)", map_size=(mw, mh), map_bottom=my, fs=6.7, layout="mp4",
+        _draw_australia_card(
+            fig, [0.768, 0.402, 0.220, 0.236], data["land_overview"], sc,
+            title="Australia (red = 224 km site)", fs=6.6,
         )
 
     # ---- Lower 2 x 2 Synchronized White Trend Dashboard
@@ -1674,28 +1655,41 @@ def _render_gif_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=150):
             bbox=dict(boxstyle="square,pad=0.26", facecolor=day_col, edgecolor="none"),
         )
 
-        mw = 0.150
-        mh = mw * 9.60 / 4.50  # 0.3200 (216 x 216 px)
+        # Row 1: All 5 maps strictly in one horizontal line -> eye scans seamlessly across
+        mw = 0.166
+        mh = mw * 9.60 / 4.50  # 0.3541 (239 x 239 px each!)
         my = 0.448
         _draw_truth_map(
             fig.add_axes([0.036, my, mw, mh]), land, recent, y, sc["wy0"], sc["wx0"],
             "(a) Fire (3d) & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg, wind_scale=42, wind_width=0.0050,
         )
         _draw_class_map(
-            fig.add_axes([0.192, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.210, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
             "(b) Persistence (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=42, wind_width=0.0050,
         )
         _draw_class_map(
-            fig.add_axes([0.348, my, mw, mh]), land, sm_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.384, my, mw, mh]), land, sm_cls, recent, y, sc["wy0"], sc["wx0"],
             "(c) SMOLDER (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=42, wind_width=0.0050,
         )
         _draw_class_map(
-            fig.add_axes([0.504, my, mw, mh]), land, xgb_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.558, my, mw, mh]), land, xgb_cls, recent, y, sc["wy0"], sc["wx0"],
             "(d) XGBoost (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=42, wind_width=0.0050,
         )
+        _draw_ndvi_map(
+            fig.add_axes([0.732, my, mw, mh]), ndvi_full, land, ndvi_bounds, sc["wy0"], sc["wx0"],
+            "(e) NDVI input (1 km)", fs=FS,
+            cbar_ax=fig.add_axes([0.906, my + 0.008, 0.010, mh - 0.016]), show_scale=False,
+        )
 
+        # Compact bottom band tucked directly below degree x-ticks: Legend | Scorecard | Australia Locator
+        fig.legend(
+            handles=_legend_handles(), loc="upper left", bbox_to_anchor=(0.034, 0.376),
+            ncol=2, frameon=False, fontsize=FS - 0.25,
+            handlelength=1.1, handletextpad=0.38, columnspacing=1.00, labelspacing=0.26,
+            borderaxespad=0.0,
+        )
         _draw_scorecard(
-            fig, [0.668, 0.628, 0.320, 0.228], n_fire,
+            fig, [0.472, 0.030, 0.300, 0.340], n_fire,
             col_specs=[("Pers.", PERSIST_COL), ("SMOLDER", ACCENT), ("XGB", TREE_COL)],
             row_specs=[
                 ("Red (top 0.1%)", (p_red, s_red, x_red), True),
@@ -1703,17 +1697,11 @@ def _render_gif_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=150):
                 ("At F2 cutoff", (p_catch, s_catch, x_catch), False),
             ],
             weather_str=weather_card_str,
-            fs=6.8,
+            fs=7.0,
         )
-        _draw_ndvi_australia_inset(
-            fig, [0.668, 0.145, 0.320, 0.466],
-            ndvi_full, land, ndvi_bounds, sc, data["land_overview"],
-            title="(e) NDVI input (224 x 224 km)", map_size=(mw, mh), fs=6.8, layout="gif",
-        )
-        fig.legend(
-            handles=_legend_handles(), loc="lower center", ncol=4, frameon=False, fontsize=FS - 0.3,
-            handlelength=1.1, handletextpad=0.38, columnspacing=1.05, labelspacing=0.22,
-            bbox_to_anchor=(0.345, 0.015),
+        _draw_australia_card(
+            fig, [0.788, 0.030, 0.198, 0.340], data["land_overview"], sc,
+            title="Australia (red = 224 km site)", fs=7.0,
         )
     else:
         fig = plt.figure(figsize=(9.40, 4.50), dpi=dpi, facecolor="white")
@@ -1741,23 +1729,37 @@ def _render_gif_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=150):
             fontsize=8.5, fontweight="bold", color="white", ha="right", va="center",
             bbox=dict(boxstyle="square,pad=0.28", facecolor=day_col, edgecolor="none"),
         )
-        mw = 0.172
-        mh = mw * 9.40 / 4.50  # 0.3593 (243 x 243 px, exact same size as (d) NDVI input!)
-        my = 0.400
+        # Row 1: All 4 maps strictly in line
+        mw = 0.188
+        mh = mw * 9.40 / 4.50  # 0.3927 (265 x 265 px each!)
+        my = 0.432
         _draw_truth_map(
             fig.add_axes([0.036, my, mw, mh]), land, recent, y, sc["wy0"], sc["wx0"],
             "(a) Fire (3d) & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg,
         )
         _draw_class_map(
-            fig.add_axes([0.216, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.236, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
             "(b) Persistence (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg,
         )
         _draw_class_map(
-            fig.add_axes([0.396, my, mw, mh]), land, m_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.436, my, mw, mh]), land, m_cls, recent, y, sc["wy0"], sc["wx0"],
             f"(c) {m['label']} (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg,
         )
+        _draw_ndvi_map(
+            fig.add_axes([0.636, my, mw, mh]), ndvi_full, land, ndvi_bounds, sc["wy0"], sc["wx0"],
+            "(d) NDVI input (1 km)", fs=FS,
+            cbar_ax=fig.add_axes([0.834, my + 0.010, 0.010, mh - 0.020]), show_scale=False,
+        )
+
+        # Compact bottom band tucked directly under maps: Legend | Scorecard | Australia Locator
+        fig.legend(
+            handles=_legend_handles(), loc="upper left", bbox_to_anchor=(0.034, 0.376),
+            ncol=2, frameon=False, fontsize=FS - 0.2,
+            handlelength=1.1, handletextpad=0.38, columnspacing=1.00, labelspacing=0.26,
+            borderaxespad=0.0,
+        )
         _draw_scorecard(
-            fig, [0.584, 0.628, 0.402, 0.228], n_fire,
+            fig, [0.472, 0.030, 0.300, 0.340], n_fire,
             col_specs=[("Pers.", PERSIST_COL), (m["short"], m["line_col"]), ("SMOLDER", ACCENT)],
             row_specs=[
                 ("Red (top 0.1%)", (p_red, m_red, s_red), True),
@@ -1765,17 +1767,11 @@ def _render_gif_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=150):
                 ("At F2 cutoff", (p_catch, m_catch, s_catch), False),
             ],
             weather_str=weather_card_str,
-            fs=6.9,
+            fs=7.0,
         )
-        _draw_ndvi_australia_inset(
-            fig, [0.584, 0.140, 0.402, 0.474],
-            ndvi_full, land, ndvi_bounds, sc, data["land_overview"],
-            title="(d) NDVI input (224 x 224 km)", map_size=(mw, mh), fs=6.9, layout="gif_xgb",
-        )
-        fig.legend(
-            handles=_legend_handles(), loc="lower center", ncol=4, frameon=False, fontsize=FS - 0.3,
-            handlelength=1.1, handletextpad=0.38, columnspacing=1.05, labelspacing=0.22,
-            bbox_to_anchor=(0.302, 0.015),
+        _draw_australia_card(
+            fig, [0.788, 0.030, 0.198, 0.340], data["land_overview"], sc,
+            title="Australia (red = 224 km site)", fs=7.0,
         )
 
     buf = io.BytesIO()
