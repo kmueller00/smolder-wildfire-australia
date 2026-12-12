@@ -9,41 +9,65 @@ Australia.
 
 ## In short
 
-Every day, SMOLDER reads what is known about each 1 km pixel of Australia up
+Every day, the models read what is known about each 1 km pixel of Australia up
 to that day (the weather of the last two weeks, the state of vegetation and
-soil over the last five months, and where fire has burned recently) and gives
-each pixel a score for how likely a satellite will detect fire there in the
-next three days. Pixels whose score is above a fixed threshold are flagged.
+soil over the last five months, and where fire has burned recently) and rank
+every land pixel for how likely a satellite will detect fire there in the
+next three days. Pixels above a fixed threshold chosen on 2019 are flagged.
 
 How good is that? The natural yardstick is **persistence**, the rule a fire
 manager would use without any model: "fire is likely next to fire that is
 already burning". On the test year 2020, which played no part in building the
-model, SMOLDER
+models, **SMOLDER** (a dual-branch ConvLSTM):
 
 - flags about half as much land as persistence (0.071 % against 0.140 % of
   Australia per day on average) and still catches more of the fire that
   follows (30.5 % against 27.8 %), with about twice the precision (0.1365
   against 0.0630);
 - ranks pixels better than persistence on 348 of 350 days (daily AUC-PR);
-- reaches an AUC-PR of 0.1206, 3.3 times that of persistence (0.0361), where
-  a random ranking would score the base rate of 0.0317 %.
+- reaches a pooled AUC-PR of 0.1206, 3.3 times that of persistence (0.0361),
+  where a random ranking would score the base rate of 0.0317 %.
 
-The validation year 2019, on which the model and its threshold were chosen,
-gives the same picture (AUC-PR 0.2091 against 0.0609); fire was more common
-in 2019, and relative to each year's base rate the skill is almost the same
-(381 and 385 times the base rate).
+On the same causal inputs (extracted as 562 pixel, spatial-window, and
+directional features), **gradient-boosted trees (Optuna-tuned XGBoost)** match
+SMOLDER: AUC-PR `0.210` against `0.209` on 2019 (difference `+0.0006`, 95 %
+moving-block CI `-0.0078` to `+0.0097`) and `0.125` against `0.121` on 2020
+(difference `+0.0048`, 95 % CI `-0.0004` to `+0.0094`). What the models gain
+over persistence can therefore be learned from these inputs by either model
+type; further skill gains are more likely to come from new information than from
+model architecture.
 
-What it cannot do: predict a fire that starts far from any fire already
-burning. Of the fire it catches in 2020, 91.1 % lies within 3 km of fire
-detected in the last three days, and of the fire more than 10 km away it
-catches 0.6 %. A lightning strike or a spark leaves no trace in 1 km daily weather
-and vegetation data, and none of the inputs we tested changed that.
+The validation year 2019, on which both models and their thresholds were chosen,
+gives the same picture (SMOLDER AUC-PR `0.2091` against persistence `0.0609`);
+fire was more common in 2019, and relative to each year's base rate SMOLDER's
+skill is almost identical (`381` and `385` times the base rate).
+
+What neither model can do: predict a fire that starts far from any fire already
+burning. Of the fire SMOLDER catches in 2020, 91.1 % lies within 3 km of fire
+detected in the last three days, and beyond 10 km (where 41.7 % of 2020 fire
+lay) hardly any fire was caught (0.4 % at 10 to 25 km and 0.7 % further away,
+persistence none). A lightning strike or a spark leaves no trace in 1 km daily
+weather and vegetation data, and none of the static inputs tested changed that.
 
 Every input contains only information that was available on the day the
 forecast is issued. This was checked input by input (see
 [Keeping later information out of the inputs](#keeping-later-information-out-of-the-inputs)),
 because satellite products are often smoothed or gap-filled with later data,
 which would make a forecast look better than it can be in practice.
+
+## Multi-day wildfire risk timelapse (2020)
+
+From stored 2020 predictions (`figures/make_timelapse.py`), without re-scoring:
+20 consecutive issue days (`2020-11-12` to `2020-12-01`) over a `224 x 224 km`
+window in northern Queensland centered on Figure 7 event `well 1`. High
+predicted scores (`p >= 0.58`, the 2019 best-F2 alert border in teal) emerge
+and cluster dynamically around active `D-2..D` detections, capturing spreading
+fronts well beyond persistence's 8-neighbour zone (peaking at `92.5 %` caught
+on `2020-11-19` vs `46.4 %` for persistence).
+
+![2020 multi-day wildfire risk timelapse](figures/fig_risk_timelapse_2020.gif)
+
+[Full-resolution MP4 clip (1280 x 720, 988 KB)](figures/fig_risk_timelapse_2020.mp4) | [Static 5-day snapshot strip](figures/fig_risk_timelapse_strip.png)
 
 | | test year 2020: SMOLDER | persistence | validation year 2019: SMOLDER | persistence |
 |---|---|---|---|---|
@@ -90,7 +114,9 @@ and `results/experiments/final/persistence_2020/`; 2019 in
   nearest fire detected on days D-2 to D, to separate fire spreading from
   existing fires from new ignitions.
 
-## How SMOLDER works
+## Model Type 1: SMOLDER (Dual-Branch ConvLSTM)
+
+Details and runnable setup: [smolder/models/README.md](smolder/models/README.md).
 
 Fire needs fuel that is dry enough and weather that lets it ignite and
 spread. The two change on different time scales: the fuel over months, the
@@ -98,14 +124,14 @@ fire weather over days. SMOLDER therefore has two branches.
 
 ![model inputs](figures/fig_model_inputs.png)
 
-- **Slow branch:** 18 averages of 8 days (144 days) of leaf area index, soil
-  moisture and precipitation, plus the static layers. Input tensor
-  (18, 384, 384, 11).
+- **Slow branch:** 18 consecutive 8-day steps (144 days): means of leaf area
+  index and soil moisture, and sums of precipitation, plus the static layers.
+  Input tensor `(18, 384, 384, 11)`.
 - **Fast branch:** 14 daily steps of wind (speed and direction), vapour
   pressure deficit, maximum air temperature, NDVI, fire history and distance
   to recent fire, fire radiative power, fuel age (days since the pixel last
   burned) and the alignment of the wind with the direction to the nearest
-  fire, plus the static layers. Input tensor (14, 384, 384, 23).
+  fire, plus the static layers. Input tensor `(14, 384, 384, 23)`.
 - **Both:** biomass, land mask, elevation, slope, aspect, day of year, and
   land cover and climate zone as learned embeddings (10 channels).
 
@@ -154,6 +180,25 @@ Configuration: [configs/smolder.env](configs/smolder.env),
 [configs/smolder_final.env](configs/smolder_final.env); weights:
 `checkpoints/smolder_causal_swa.ckpt`.
 
+## Model Type 2: Gradient-Boosted Trees (XGBoost)
+
+Details and scripts: [smolder/trees/README.md](smolder/trees/README.md). To test
+whether convolutional spatial recurrence adds skill beyond tabular tree
+ensembles on identical inputs, `smolder.trees` builds tabular pixel features
+directly from `DualWindowDataset.sample_at` (`384 x 384 px` causal tiles) so
+the trees read the exact same values and causal delays as SMOLDER.
+
+| setting | value |
+|---|---|
+| feature sets | `all` (`562` features), `pixel` (`274` pixel-only trajectories, no spatial windows), `fire` (`237` fire-record features only) |
+| spatial & directional context | multiscale integral-image window means out to SMOLDER's spatial reach (`r <= 30 px` fast, `r <= 38 px` slow), plus N/S/E/W fire and elevation windows (`4` and `16 px`); `fire_dist = exp(-d / 5 px)` floored at `30 px` |
+| training split (`2015` to `2018`) | every 3rd valid issue day, up to `6,000` fire + `4,000` near (`<= 30 px`) + `4,000` far-land pixels per day (`4,647,835` rows) |
+| validation & Optuna search (`2019`) | strictly every 5th valid issue day of 2019 (`70` days from `2019-01-14` to `2019-12-25`, `1,220,580` pixels, `256,431` fire pixels); `279` held-out 2019 days and all `350` days of `2020` excluded from tuning |
+| Trial 18 (`checkpoints/xgboost_tuned_all.ubj`, best of 30 trials) | `best_iteration = 663` (`664` trees), `weight_power = 0.75`, `max_depth = 9`, `eta = 0.0232`, `min_child_weight = 637.0`, `colsample_bytree = 0.1517`, `reg_alpha = 8.35`, patience `324` |
+| fire-only ablation (`checkpoints/xgboost_tuned_fire.ubj`) | `237` fire-record inputs retrained at Trial 18 settings on `2019` (`best_iteration = 821` / `822` trees) |
+
+Sources: [results/experiments/xgboost_baseline/](results/experiments/xgboost_baseline/) (initial 6-config grid `A` to `F`) and [results/v26/sources/](results/v26/sources/) (Optuna Trial 18, fire-only ablation, and moving-block bootstrap comparisons).
+
 ![training of the final model](figures/supplement/fig_training_v2.png)
 
 The loss (weighted binary cross-entropy of the main output, training and validation) falls in steps over
@@ -165,25 +210,35 @@ Numbers: `results/experiments/final/causal_b_50ep_seed123/training_figure_number
 
 ## How it is evaluated
 
-The model runs over the whole continent for every issue day, in overlapping
+SMOLDER runs over the whole continent for every issue day, in overlapping
 384 px tiles blended towards the tile centres, and every land pixel of the
-year is ranked against every other, as in an operational product. The
+year is ranked against every other, as in an operational product. Because
+wildfire conditions persist from day to day, uncertainty of daily metrics and
+cross-model AUC-PR differences is estimated with a **moving-block bootstrap**
+over blocks of 7 consecutive issue days (`4,000` resamples, `seed = 0`). The
 evaluation reports:
 
 1. AUC-PR and ROC-AUC, pooled and per day, against persistence on the same
-   days, with the share of days on which SMOLDER is better and a day-bootstrap
-   95 % interval of the difference;
-2. fire caught, precision, false alarms per fire pixel caught, F1 and F2 at
-   the two thresholds chosen on 2019 (best F1, best F2), for both rankings;
-3. fire caught by distance to recent fire;
-4. which inputs the flagged pixels depend on (permutation importance), and
-   the conditions of caught, missed and falsely flagged pixels;
-5. maps of single fire events where SMOLDER works well and where it works
-   poorly, chosen automatically.
+   days, with the share of days on which SMOLDER is higher and a 7-day
+   moving-block bootstrap 95 % interval of the difference;
+2. pooled AUC-PR, ROC-AUC, new-fire AUC-PR, and moving-block bootstrap
+   comparisons between SMOLDER, Optuna-tuned XGBoost (`all` and `fire`
+   variants), and persistence scored on the identical weighted national pixel
+   sample (all fire pixels plus `1 in 500` other land pixels, weighted back);
+3. fire caught, precision, false alarms per fire pixel caught, F1 and F2 at
+   the two thresholds chosen on 2019 (best F1, best F2);
+4. fire caught by distance to recent fire;
+5. which inputs the flagged pixels depend on (permutation importance,
+   including joint permutation of all slow inputs), and the conditions of
+   caught, missed and falsely flagged pixels;
+6. maps and a 20-day 2020 timelapse of wildfire risk clustering.
 
-Model, inputs and thresholds were all fixed on 2019. The test year 2020 was
-evaluated twice: once for a provisional version of the model and once for
-the final model.
+Model settings and thresholds were fixed on 2019 (or earlier). For SMOLDER,
+2020 was evaluated once for a provisional model and once for the final model.
+For XGBoost, four tree settings had a 2020 score computed across jobs `4598495`
+(3 baseline grid variants) and `4599458`/`4599800` (Optuna Trial 18); Trial 18
+was chosen strictly on the 70 validation days of 2019 (`days[::5]`), with zero
+2020 input to hyperparameter choice.
 
 ## Results
 
@@ -199,7 +254,8 @@ the final model.
 | new fire caught at 0.5 % of the land | 24.9 % | 8.7 % |
 
 SMOLDER has the higher daily AUC-PR on all 349 days (mean difference +0.1212,
-95 % interval +0.1153 to +0.1273). To catch as much fire as persistence does
+7-day moving-block 95 % interval +0.1069 to +0.1362; SMOLDER mean daily AUC-PR
+0.1808, 95 % interval 0.1584 to 0.2041). To catch as much fire as persistence does
 with 0.5 % of the land, it needs 0.246 % (54 % fewer false alarms).
 Persistence has the slightly higher ROC-AUC. In 2020 the gap (0.0058) comes
 from fire 10 to 25 km from earlier fire: persistence ranks it above all land
@@ -250,7 +306,8 @@ unchanged.
 | new fire caught at 0.5 % of the land | 20.7 % | 8.3 % |
 
 SMOLDER has the higher daily AUC-PR on 348 of 350 days (mean difference
-+0.0750, 95 % interval +0.0693 to +0.0807).
++0.0750, 7-day moving-block 95 % interval +0.0623 to +0.0894; SMOLDER mean
+daily AUC-PR 0.1127, 95 % interval 0.0934 to 0.1348).
 
 ![national skill](figures/fig_national_skill.png)
 
@@ -302,7 +359,8 @@ up to 1 km from recent fire and nothing beyond 2 km; SMOLDER catches somewhat
 less right at the fire (90 % and 79 %) but 45 % at 2 to 3 km and 24 % at 3 to
 5 km. Close to recent fire both rankings catch the same share, but SMOLDER does it
 with half the area; between 3 and 10 km only SMOLDER catches fire; beyond
-10 km, where 41.7 % of the 2020 fire lies, neither does.
+10 km, where 41.7 % of the 2020 fire lay, hardly any fire was caught
+(SMOLDER 0.4 % at 10 to 25 km and 0.7 % further away, persistence none).
 
 **Events.** Fire-active 192 x 192 km windows, chosen automatically, at the
 thresholds of 2019: where SMOLDER improved most on persistence, and where it
@@ -352,6 +410,43 @@ Sources: `results/experiments/smolder/causal_b_50ep_seed123/test_2020/`
 `operating_point_2020.json`, `report_derived_2020.json`, `event_maps_2020.json`),
 persistence in `results/experiments/final/persistence_2020/`.
 
+### SMOLDER vs gradient-boosted trees (XGBoost)
+
+To test whether convolutional recurrence adds skill beyond tabular models on
+the same inputs, XGBoost models (`smolder.trees`) were trained and compared on
+the identical national evaluation sample (`all` fire pixels plus `1 in 500`
+other land pixels, weighted back: `6,114,567` pixels across `349` days in
+`2019`; `5,586,896` pixels across `350` days in `2020`). Note that on this
+shared sample persistence scores `0.060` (`2019`) and `0.035` (`2020`),
+differing by ~`0.001` from Table 3 where persistence uses its own sampled stream.
+
+| ranking | AUC-PR 2019 | ROC-AUC 2019 | AUC-PR new 2019 | AUC-PR 2020 | ROC-AUC 2020 | AUC-PR new 2020 |
+|---|---|---|---|---|---|---|
+| persistence | 0.060 | 0.935 | 0.0036 | 0.035 | 0.936 | 0.0022 |
+| trees, fire inputs tuned (`237` features) | 0.195 | 0.953 | 0.0107 | (not scored) | (not scored) | (not scored) |
+| trees, all inputs tuned (`562` features) | 0.210 | 0.958 | 0.0107 | 0.125 | 0.962 | 0.0065 |
+| SMOLDER (Dual ConvLSTM) | 0.209 | 0.930 | 0.0093 | 0.121 | 0.930 | 0.0058 |
+
+Gradient-boosted trees on the same inputs ranked fire as well as SMOLDER:
+`trees all inputs tuned - SMOLDER` = `+0.0006` on 2019 (`95 %` 7-day moving-block
+CI `-0.0078` to `+0.0097`; SMOLDER higher on `151/349` days, `43.3 %`) and
+`+0.0048` on 2020 (`95 %` CI `-0.0004` to `+0.0094`; SMOLDER higher on `154/350`
+days, `44.0 %`). On 2019 held-out days (`279` days excluding the `70` Optuna
+selection days), all-input trees score `0.2089` against SMOLDER `0.2098`.
+Retraining only the `237` fire-record features at Trial 18 settings reaches
+`0.1954` on 2019 (`all - fire` = `+0.0144`, `95 %` CI `+0.0083` to `+0.0222`),
+confirming that weather, vegetation and topography add skill beyond fire history
+even though the fire record provides most of the gain over persistence.
+
+*2020 scoring disclosure:* Optuna Trial 18 was selected strictly on `70`
+validation days of 2019 (`days[::5]`, `2019-01-14` to `2019-12-25`). Across
+experiments, four tree settings had a 2020 score computed (`all_D`, `fire_F`,
+`pixel_D` in job `4598495`, and Trial 18 `all_OPTUNA` in jobs `4599458` and
+`4599800`). The fire-only tuned model was trained and scored on 2019 only, and
+no blend of SMOLDER and tree scores is used or reported.
+Sources: `results/v26/sources/` (`xgboost_tuned_2019.json`,
+`xgboost_tuned_2020.json`, `fire_tuned_2019.json`, `optuna_all_trials.json`).
+
 ## What the forecast depends on
 
 To see what the flagged pixels depend on, each input was shuffled across the
@@ -381,9 +476,18 @@ relative fall of AUC-PR. The patches were also split into 5 blocks of time and
 
 The fire inputs decide the selection: fire history and fire radiative power
 by far, then fuel age, which is also built from the fire record. Of the
-weather and vegetation inputs, only NDVI moves the ranking noticeably. This is
-the same picture as the distance bands: the model's skill is about where
-existing fire goes next.
+weather and vegetation inputs, only NDVI moves the ranking noticeably.
+When the three slow-branch inputs (`LAI`, `soil moisture` and `precipitation`)
+are permuted together (`results/v26/sources/explain_2020_slowjoint.json`),
+`94.2 %` of flagged pixels remain flagged and pooled sample AUC-PR falls by
+`1.0 %` (`0.0101`), about as little as permuting `LAI` alone (`95.3 %` retained,
+`1.2 %` drop). Note two methodological caveats: first, inputs are permuted among
+pixels of the same `384 x 384` patch, measuring sensitivity to spatial contrast
+within a patch rather than whole-patch levels; second, `elevation` was
+standardised using whole-grid statistics including the sea floor (`mean = -1261 m`,
+`std = 2192 m`), leaving a land standard deviation of `0.087` after scaling
+(`results/v26/sources/audit.json`), so low permutation importance does not show
+that terrain is irrelevant.
 
 ![conditions by forecast outcome](figures/fig_explain_conditions.png)
 
@@ -459,15 +563,18 @@ same 349 days the mean daily AUC-PR is 0.1808 with the final inputs and
 **How far back the inputs carry information**
 (`results/lag_analysis_causal.json`, `results/lag_analysis_causal_long.json`).
 For each input, the value at day t - lag is compared with fire on days t+1 to
-t+3 (ROC-AUC over random pixels and days of 2015 to 2019). Soil moisture and
-precipitation separate burning from non-burning pixels better the longer the
-lag, up to the longest lag tested for them (180 days). LAI and NDVI, tested
-up to three years, peak at 180 days; their skill then falls and recurs,
+t+3 (ROC-AUC over random pixels and days of 2015 to 2019; note the lag test
+uses daily values whereas the slow branch reads 8-day means of LAI and soil
+moisture and 8-day sums of precipitation). Soil moisture and precipitation
+separate burning from non-burning pixels better the longer the lag, up to the
+longest lag tested for them (180 days). LAI and NDVI, tested up to three
+years, peak at 180 days; their skill then falls and recurs,
 weaker, one and two years later, following the seasonal cycle (LAI 0.7901 at
 180 days, 0.7708 at 550 days, 0.6811 at 730 days). Vapour pressure
 deficit and maximum air temperature are most informative at lags of days
-(best 1 and 10 days). This is why the slow branch looks back 144 days and the
-fast branch 14.
+(best 1 and 10 days). While an earlier lag analysis included 2020, this causal
+2015 to 2019 check supports the same split: 144 days in the slow branch and
+14 days in the fast branch (`figures/supplement/fig_input_timescales.png`).
 
 **Would perfect weather forecasts help?** A test run received, in addition,
 the actual weather of the three target days (maximum wind speed, mean wind
@@ -477,25 +584,6 @@ rose only from 0.2062 to 0.2153, and the fire caught at 0.5 % of the land from
 `full_model_perfect_forecast_seed123/`). Both runs used the earlier inputs;
 the size of the gain is the information. Real forecasts would add less than
 this upper bound.
-
-**Gradient-boosted trees on the same inputs**
-(`results/v26/sources/tuned_trees.json`, `results/v26/sources/fire_tuned_2019.json`,
-`scripts/tree/`). XGBoost models trained on 4.6 million pixels of 2015 to 2018
-with spatial windows matching the reach of the network and tuned over 30 trials
-on every fifth issue day of 2019 (`checkpoints/xgboost_tuned_all.ubj`) ranked
-fire as well as SMOLDER: AUC-PR 0.210 against 0.209 in 2019 and 0.125 against
-0.121 in 2020 (difference 0.005 in favour of the trees, 95 % interval 0.000 to
-0.009; ROC-AUC 0.962 against 0.930; new-fire AUC-PR 0.0065 against 0.0058).
-On SMOLDER's flagged area, both caught 30 % of the 2020 fire. The unweighted
-mean of the two scores reached 0.129 in 2020 (0.220 in 2019). Given only the
-fire record at the same setting (`checkpoints/xgboost_tuned_fire.ubj`), trees
-reached 0.195 on 2019 against 0.210 with all inputs.
-
-**Shuffling all three slow inputs together**
-(`results/v26/sources/explain_2020_slowjoint.json`, `smolder/evaluation/explain_topk.py`
-with `JOINT_SLOW=1`). Permuting LAI, soil moisture and precipitation jointly
-across each patch left 94.2 % of the flagged pixels flagged and lowered the
-AUC-PR by 1.0 %, about as little as shuffling LAI alone (95.3 % and 1.2 %).
 
 ## Limitations
 
@@ -574,35 +662,47 @@ data; please cite them (references below).
 ```bash
 git clone https://github.com/kmueller00/smolder-wildfire-australia
 cd smolder-wildfire-australia
-pip install -e .
+pip install -e .                  # core data + ConvLSTM; add .[trees,video] for XGBoost/timelapse
 
 export SMOLDER_DATA=/path/to/extracted/archives
 set -a; source configs/smolder.env; source configs/smolder_new_runs.env; source configs/smolder_final.env; set +a
 
-python -m smolder.evaluation.evaluate_national    # national evaluation of 2020 (one A100, about 3.5 h)
-python -m smolder.evaluation.explain_topk         # input importance and pixel sample
-python tests/test_archive.py                      # the archives reproduce the full-data inputs
+# ---- Model Type 1: SMOLDER (Dual-Branch ConvLSTM)
+python -m smolder.training.train                       # training (needs 2015-2019 inputs)
+python -m smolder.evaluation.evaluate_national         # national evaluation of 2020 (~3.5 h on one A100)
+python -m smolder.evaluation.explain_topk              # input permutation importance
+python tests/test_archive.py                           # verify archives reproduce full-data inputs
 
-# training (needs the 2015-2019 inputs)
-python -m smolder.training.train
+# ---- Model Type 2: Gradient-Boosted Trees (XGBoost)
+COMPACT_STATICS=0 CAUSAL_INPUTS=1 OUT_DIR=/path/to/xgb EVAL_YEAR=2019 \
+  SCORES=/path/to/causal_b_50ep_seed123_2019.npy python -m smolder.trees.features
+DATA_DIR=/path/to/xgb VARIANT=all N_TRIALS=30 python -m smolder.trees.tune_optuna
+SMOLDER_WORK_DIR=/path/to/work python -m smolder.trees.train_fire_only
+SMOLDER_WORK_DIR=/path/to/work OUT_DIR=results/v26/sources \
+  python -m smolder.trees.build_tuned_sources
+
+# ---- Figures and 2020 risk timelapse (from stored data / caches)
+python figures/make_timelapse.py                       # renders MP4, GIF and snapshot strip
 ```
 
-The scripts refuse to evaluate a checkpoint with inputs it was not trained
-with. Figures are redrawn from `results/` without data or GPU:
-`cd figures && python make_<name>.py`.
+The scripts refuse to evaluate a ConvLSTM checkpoint with inputs it was not
+trained with. Main paper figures (`figures/v26/`) and supplementary plots are
+reproducible from `results/` and cached inputs via `figures/make_v26_figures.py`
+and `figures/make_story_figures.py`.
 
 ```
 smolder/
-  data/         data pipeline, store builders, Zenodo packaging
-  models/       ConvLSTM backbone and Lightning modules
-  training/     training entry point
-  evaluation/   national evaluation, persistence, thresholds, importance, lag analysis
-configs/        configuration of the final model
-checkpoints/    trained models: smolder_causal_swa.ckpt, xgboost_tuned_all.ubj, xgboost_tuned_fire.ubj (plus v1 reference)
-scripts/        verification (verify_v26.py) and gradient-boosted tree scripts (scripts/tree/)
-results/        evaluation outputs behind every number and figure (incl. results/v26/)
-figures/        figures and the scripts that draw them (incl. figures/v26/ and supplement/)
-tests/          leak audits, archive test, augmentation test
+  data/         shared causal data pipeline, store builders, Zenodo packaging
+  models/       Model Type 1: SMOLDER dual-branch ConvLSTM backbone & Lightning modules
+  training/     SMOLDER training entry point and SWA checkpointing
+  trees/        Model Type 2: XGBoost feature extraction, Optuna search, fire ablation, evaluation
+  evaluation/   national scoring, persistence, moving-block bootstrap checks, permutation importance
+configs/        configuration of the final SMOLDER ConvLSTM model
+checkpoints/    trained weights: smolder_causal_swa.ckpt (ConvLSTM), xgboost_tuned_all.ubj, xgboost_tuned_fire.ubj (plus v1)
+scripts/        Slurm job wrappers and entry-point shims (scripts/tree/, verify_v26.py)
+results/        evaluation outputs for both SMOLDER (final/, smolder/, v26/) and XGBoost (xgboost_baseline/, v26/sources/)
+figures/        paper figures (v26/), supplement plots (supplement/), and 2020 risk timelapse (fig_risk_timelapse_*)
+tests/          leak audits, archive reproducibility, causal input and wind alignment tests
 ```
 
 ## References
