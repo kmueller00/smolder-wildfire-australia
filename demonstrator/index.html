@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model use case demonstrator</title>
+<style>
+:root {
+  --bg: #ffffff; --panel: #f6f7f9; --ink: #1a202c; --muted: #5b6472; --line: #d7dbe2; --accent: #1a6fab;
+  --ocean: #cfe0ec; --land: #ececee; --grid: #b9c2cf; --btn: #ffffff; --btnh: #eef1f5; --shadow: 0 1px 3px rgba(20,30,50,.18);
+  --font: Arimo, Arial, Helvetica, sans-serif;
+}
+:root[data-theme="dark"] {
+  --bg: #0d1117; --panel: #161b22; --ink: #e6edf3; --muted: #a3a9b1; --line: #30363d; --accent: #4c9be0;
+  --ocean: #1b2f45; --land: #262d37; --grid: #3d4755; --btn: #1d242d; --btnh: #27303b; --shadow: 0 1px 3px rgba(0,0,0,.6);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.4 var(--font); display: flex; flex-direction: column; overflow: hidden; }
+header { display: flex; align-items: center; gap: 14px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel); flex: 0 0 auto; }
+header h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: .1px; }
+header .sub { color: var(--muted); font-size: 13px; flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button, select { font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+button:hover { background: var(--btnh); }
+button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+main { flex: 1 1 auto; display: flex; min-height: 0; }
+#left { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+#views { flex: 1 1 auto; display: flex; gap: 6px; padding: 6px; min-height: 0; }
+.view { position: relative; flex: 1 1 0; min-width: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--ocean); touch-action: none; }
+.view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.chip { position: absolute; left: 8px; top: 8px; padding: 3px 9px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-weight: 700; box-shadow: var(--shadow); pointer-events: none; display: flex; align-items: center; gap: 6px; }
+.chip i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.datebadge { position: absolute; right: 8px; top: 8px; padding: 3px 10px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); font-weight: 700; pointer-events: none; }
+.zoombtns { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 4px; }
+.zoombtns button { width: 30px; height: 30px; padding: 0; font-weight: 700; box-shadow: var(--shadow); }
+.divider { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--ink); cursor: ew-resize; z-index: 3; }
+.divider b { position: absolute; top: 50%; left: -13px; width: 24px; height: 36px; margin-top: -18px; background: var(--panel); border: 2px solid var(--ink); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; font-size: 12px; box-shadow: var(--shadow); display: none; max-width: 260px; }
+#tip b { font-weight: 700; }
+#bottom { flex: 0 0 auto; padding: 4px 8px 8px; border-top: 1px solid var(--line); background: var(--panel); }
+#controls { display: flex; align-items: center; gap: 8px; padding: 2px 0 6px; flex-wrap: wrap; }
+#controls .date { font-weight: 700; min-width: 128px; font-size: 15px; }
+#controls input[type=range] { flex: 1 1 200px; min-width: 120px; accent-color: var(--accent); }
+#timeline { width: 100%; height: 64px; display: block; cursor: pointer; }
+aside { flex: 0 0 340px; max-width: 42vw; overflow-y: auto; border-left: 1px solid var(--line); background: var(--panel); padding: 10px 12px 16px; }
+aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 14px 0 6px; font-weight: 700; }
+aside h2:first-child { margin-top: 2px; }
+.row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.row label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1 1 auto; }
+.row input[type=checkbox], .row input[type=radio] { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+.sw { display: inline-flex; gap: 1px; }
+.sw i { width: 9px; height: 14px; display: inline-block; border-radius: 2px; }
+.dot { width: 14px; height: 14px; border-radius: 3px; display: inline-block; flex: 0 0 auto; }
+.hint { color: var(--muted); font-size: 12px; margin: 2px 0 4px; }
+.seg { display: flex; flex-wrap: wrap; gap: 5px; }
+.seg button { padding: 3px 9px; font-size: 13px; }
+table.score { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.score th { text-align: right; font-weight: 400; color: var(--muted); padding: 2px 3px; font-size: 12px; }
+table.score th:first-child, table.score td:first-child { text-align: left; }
+table.score td:first-child { white-space: nowrap; }
+table.score td { text-align: right; padding: 3px 3px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.bar { height: 6px; border-radius: 3px; background: var(--line); margin-top: 2px; overflow: hidden; }
+.bar i { display: block; height: 100%; }
+.legendbox { font-size: 12px; color: var(--muted); }
+.legendbox .lrow { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+#about { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; padding: 20px; }
+#about .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; max-width: 760px; max-height: 88vh; overflow-y: auto; padding: 18px 22px; box-shadow: var(--shadow); }
+#about h2 { margin: 12px 0 4px; font-size: 15px; }
+#about h2:first-child { margin-top: 0; }
+#about p, #about li { color: var(--ink); }
+#about ul { padding-left: 20px; margin: 4px 0; }
+#loading { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); z-index: 25; font-weight: 700; }
+#msg { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 30px; background: var(--bg); z-index: 40; }
+@media (max-width: 900px) {
+  main { flex-direction: column; overflow-y: auto; }
+  aside { flex: 0 0 auto; max-width: none; border-left: 0; border-top: 1px solid var(--line); }
+  #left { flex: 0 0 auto; height: 78vh; }
+  body { overflow: auto; }
+  header .sub { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Model use case demonstrator</h1>
+  <div class="sub">Next three day wildfire forecasts for Australia, shown day by day for the 2020 test year</div>
+  <button id="btnAbout">About</button>
+  <button id="btnTheme" title="Switch between light and dark">Light / dark</button>
+</header>
+<main>
+  <section id="left">
+    <div id="views"></div>
+    <div id="bottom">
+      <div id="controls">
+        <button id="btnPrev" title="Previous day (left arrow)">&#9664;</button>
+        <button id="btnPlay" title="Play or pause (space)" style="min-width:64px">Play</button>
+        <button id="btnNext" title="Next day (right arrow)">&#9654;</button>
+        <span class="date" id="dateLabel"></span>
+        <input type="range" id="slider" min="0" max="0" value="0" step="1" aria-label="Issue day">
+        <select id="speed" title="Playback speed"><option value="900">Slow</option><option value="450" selected>Normal</option><option value="200">Fast</option><option value="90">Very fast</option></select>
+      </div>
+      <canvas id="timeline"></canvas>
+    </div>
+  </section>
+  <aside id="side"></aside>
+</main>
+<div id="tip"></div>
+<div id="loading">Loading the first day</div>
+<div id="about"><div class="card" id="aboutCard"></div></div>
+<div id="msg"><div><h2>The data could not be loaded</h2><p id="msgText"></p></div></div>
+<!--PAYLOAD-->
+<script>
+(() => {
+'use strict';
+
+/* ------------------------------------------------------------------ constants */
+const ASP = 0.9;                          /* width of a cell relative to its height (cos 26 degrees) */
+const MODELS = [
+  { key: 'convlstm', name: 'ConvLSTM', light: '#1a6fab', dark: '#4c9be0' },
+  { key: 'xgboost', name: 'XGBoost', light: '#e07a1a', dark: '#f08a24' },
+  { key: 'persistence', name: 'Persistence', light: '#5f5f64', dark: '#a3a9b1' },
+];
+const ALPHA = [0, 0.20, 0.36, 0.55, 0.78, 1.0];
+const RANK_WORDS = ['low: the other 97 % of land', 'slightly raised: 1 to 3 % of land', 'raised: 0.3 to 1 %', 'high: 0.1 to 0.3 %', 'very high: 0.05 to 0.1 %', 'highest: top 0.05 % of land'];
+const PERSIST_WORDS = ['no recent fire within 12 km', 'within 12 km of recent fire', 'within 6 km', 'within 2 km', 'within 1 km', 'on a pixel that burned in the last three days'];
+const LC = [
+  ['closed forest', '#1B5E20'], ['open forest', '#66A84F'], ['shrubland', '#C8B560'], ['herbaceous vegetation', '#F2E3A0'],
+  ['cropland', '#E58A3C'], ['wetland', '#5FB3B3'], ['urban', '#C0392B'], ['bare or sparse', '#D9D2C5'], ['water', '#3A7CC2'],
+];
+const CITIES = [
+  ['Perth', 115.86, -31.95], ['Adelaide', 138.60, -34.93], ['Melbourne', 144.96, -37.81], ['Hobart', 147.33, -42.88],
+  ['Sydney', 151.21, -33.87], ['Canberra', 149.13, -35.28], ['Brisbane', 153.03, -27.47], ['Darwin', 130.84, -12.46],
+  ['Cairns', 145.77, -16.92], ['Alice Springs', 133.88, -23.70],
+];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/* ------------------------------------------------------------------ state */
+const S = {
+  theme: (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light',
+  i: 0, playing: false,
+  show: { convlstm: true, xgboost: true, persistence: false },
+  mode: 'overlay',                       /* overlay | side | swipe | agree */
+  display: 'classes',                    /* classes | flagged */
+  minClass: 1,
+  fireOut: true, fireRec: false, check: false,
+  base: 'plain',                         /* plain | landcover | elevation */
+  grat: true,
+  pair: ['convlstm', 'xgboost'],
+  swipe: 0.5,
+  view: { s: 1, tx: 0, ty: 0 },
+};
+let M = null;                            /* manifest */
+const cache = {};                        /* decoded days: key -> Uint8Array */
+const raw = {};                          /* layer file bytes */
+let statics = null;
+let views = [];                          /* {el, canvas, ctx, models, title} */
+let dpr = 1;
+let rafPending = false;
+let timer = null;
+
+const $ = (s, r) => (r || document).querySelector(s);
+const el = (tag, attrs, html) => { const e = document.createElement(tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; return e; };
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const hex2rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const rgba32 = (r, g, b, a) => (((a * 255) | 0) << 24) | (b << 16) | (g << 8) | r;
+const mcol = m => (S.theme === 'dark' ? m.dark : m.light);
+const fmt = n => n.toLocaleString('en-US');
+const pct = (a, b, d) => (b > 0 ? (100 * a / b).toFixed(d == null ? 1 : d) + ' %' : 'n/a');
+
+/* ------------------------------------------------------------------ data */
+async function inflate(bytes) {
+  const ds = new DecompressionStream('deflate-raw');
+  const stream = new Blob([bytes]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function b64bytes(s) {
+  const bin = atob(s); const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function layerBytes(name) {
+  if (raw[name]) return raw[name];
+  const info = M.layers[name];
+  if (window.DEMO_PAYLOAD && window.DEMO_PAYLOAD.files[info.file]) {
+    raw[name] = b64bytes(window.DEMO_PAYLOAD.files[info.file]);
+  } else {
+    const r = await fetch('data/' + info.file);
+    if (!r.ok) throw new Error('Could not load data/' + info.file + ' (' + r.status + ')');
+    raw[name] = new Uint8Array(await r.arrayBuffer());
+  }
+  return raw[name];
+}
+async function getChunk(name, k) {                /* k = day position, or static part number */
+  const key = name + ':' + k;
+  if (cache[key]) return cache[key];
+  const info = M.layers[name];
+  const buf = await layerBytes(name);
+  const a = info.offsets[k], b = info.offsets[k + 1];
+  const arr = await inflate(buf.subarray(a, b));
+  cache[key] = arr;
+  return arr;
+}
+function trimCache() {
+  const keys = Object.keys(cache).filter(k => !k.startsWith('static'));
+  if (keys.length <= 160) return;
+  for (const k of keys) {
+    const d = Number(k.split(':')[1]);
+    if (Math.abs(d - S.i) > 10) { delete cache[k]; delete fireIdx[d]; }
+  }
+  rasterCache.clear();
+}
+async function loadDay(i) {
+  const names = ['fire'];
+  for (const m of MODELS) if (needModel(m.key)) names.push(m.key);
+  await Promise.all(names.map(n => getChunk(n, i)));
+}
+function needModel(k) {
+  if (S.mode === 'agree' || S.mode === 'swipe') return S.pair.includes(k);
+  return S.show[k];
+}
+const day = (name, i) => cache[name + ':' + (i == null ? S.i : i)];
+
+/* ------------------------------------------------------------------ geometry */
+function fitView(box) {
+  const w = box.clientWidth, h = box.clientHeight;
+  S.view.touched = false;
+  const s = Math.min(w / (M.grid.cols * ASP), h / M.grid.rows) * 0.93;
+  S.view.s = s; S.view.fit = s;
+  S.view.tx = (w - M.grid.cols * ASP * s) / 2; S.view.ty = (h - M.grid.rows * s) / 2;
+}
+function lonlat2cell(lon, lat) {
+  const g = M.grid;
+  return [(lon - g.lon0) / g.dlon / g.factor, (g.lat0 - lat) / g.dlat / g.factor];
+}
+function cell2lonlat(cx, cy) {
+  const g = M.grid;
+  return [g.lon0 + cx * g.factor * g.dlon, g.lat0 - cy * g.factor * g.dlat];
+}
+function zoomTo(box, cx0, cy0, cx1, cy1) {                /* cell rectangle */
+  const w = box.clientWidth, h = box.clientHeight;
+  S.view.touched = true;
+  const s = Math.min(w / ((cx1 - cx0) * ASP), h / (cy1 - cy0));
+  S.view.s = s;
+  S.view.tx = w / 2 - ((cx0 + cx1) / 2) * ASP * s;
+  S.view.ty = h / 2 - ((cy0 + cy1) / 2) * s;
+}
+
+/* ------------------------------------------------------------------ colours */
+function palette() {
+  const dark = S.theme === 'dark';
+  return {
+    ocean: hex2rgb(cssVar('--ocean')), land: hex2rgb(cssVar('--land')),
+    fireOut: dark ? '#ff4d6d' : '#d4153f', fireRec: dark ? '#d2d7de' : '#2b2b30',
+    caught: dark ? '#3ddc97' : '#14975a', missed: dark ? '#ff4d6d' : '#d4153f',
+    both: dark ? '#c9a7ff' : '#7b3fb8', halo: dark ? '#0d1117' : '#ffffff',
+    grid: cssVar('--grid'), ink: cssVar('--ink'),
+  };
+}
+function lutFor(m, display) {                              /* key = class | flag << 3 */
+  const [r, g, b] = hex2rgb(mcol(m));
+  const lut = new Uint32Array(16);
+  for (let key = 0; key < 16; key++) {
+    const cls = key & 7, flag = key >> 3;
+    let a = 0;
+    if (display === 'classes') a = (cls >= S.minClass) ? ALPHA[Math.min(cls, 5)] : 0;
+    else a = flag ? 0.95 : 0;
+    lut[key] = a > 0 ? rgba32(r, g, b, a) : 0;
+  }
+  return lut;
+}
+
+/* ------------------------------------------------------------------ layer rasters */
+function newCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const baseCache = {};
+function baseCanvas(pf) {
+  const key = [S.theme, S.base, pf].join('|');
+  if (baseCache[key]) return baseCache[key];
+  const { rows, cols } = M.grid;
+  const ow = Math.ceil(cols / pf), oh = Math.ceil(rows / pf);
+  const cv = newCanvas(ow, oh), ctx = cv.getContext('2d');
+  const img = ctx.createImageData(ow, oh), u = new Uint32Array(img.data.buffer);
+  const P = palette();
+  const oc = rgba32(...P.ocean, 1), lc0 = P.land;
+  const lcCols = LC.map(c => hex2rgb(c[1]));
+  const lut = new Uint32Array(11);
+  lut[0] = oc;
+  for (let k = 1; k <= 10; k++) {
+    let c = k <= 9 ? lcCols[k - 1] : lc0;
+    if (S.base === 'landcover') {
+      const t = S.theme === 'dark' ? 0.30 : 0.38;
+      lut[k] = rgba32(Math.round(lc0[0] * (1 - t) + c[0] * t), Math.round(lc0[1] * (1 - t) + c[1] * t), Math.round(lc0[2] * (1 - t) + c[2] * t), 1);
+    } else lut[k] = rgba32(lc0[0], lc0[1], lc0[2], 1);
+  }
+  const st = statics.land, el_ = statics.elev;
+  const acc = new Uint8Array(ow * oh);
+  const elAcc = new Uint8Array(ow * oh);
+  for (let y = 0; y < rows; y++) {
+    const oy = (y / pf) | 0, rowo = oy * ow, rows_ = y * cols;
+    for (let x = 0; x < cols; x++) {
+      const v = st[rows_ + x];
+      if (v === 0) continue;
+      const o = rowo + ((x / pf) | 0);
+      if (acc[o] === 0 || (v >= 1 && v <= 9 && acc[o] === 10)) acc[o] = v;
+      const e = el_[rows_ + x]; if (e > elAcc[o]) elAcc[o] = e;
+    }
+  }
+  for (let o = 0; o < acc.length; o++) {
+    let c = lut[acc[o]];
+    if (S.base === 'elevation' && acc[o] !== 0) {
+      const t = Math.min(1, elAcc[o] / 140);               /* 0 to 1120 m */
+      const base = lc0, hi = S.theme === 'dark' ? [120, 100, 80] : [176, 150, 118];
+      c = rgba32(Math.round(base[0] * (1 - t) + hi[0] * t), Math.round(base[1] * (1 - t) + hi[1] * t), Math.round(base[2] * (1 - t) + hi[2] * t), 1);
+    }
+    u[o] = c;
+  }
+  ctx.putImageData(img, 0, 0);
+  baseCache[key] = cv;
+  return cv;
+}
+const rasterCache = new Map();
+function cached(key, make) {
+  if (rasterCache.has(key)) { const v = rasterCache.get(key); rasterCache.delete(key); rasterCache.set(key, v); return v; }
+  const v = make(); rasterCache.set(key, v);
+  while (rasterCache.size > 14) rasterCache.delete(rasterCache.keys().next().value);
+  return v;
+}
+function modelCanvas(mkey, arr, pf, display) {
+  const key = ['m', mkey, S.i, pf, display, S.minClass, S.theme].join('|');
+  return cached(key, () => makeModelCanvas(mkey, arr, pf, display));
+}
+function makeModelCanvas(mkey, arr, pf, display) {
+  const m = MODELS.find(x => x.key === mkey);
+  const { rows, cols } = M.grid;
+  const ow = Math.ceil(cols / pf), oh = Math.ceil(rows / pf);
+  const cv = newCanvas(ow, oh), ctx = cv.getContext('2d');
+  const img = ctx.createImageData(ow, oh), u = new Uint32Array(img.data.buffer);
+  const lut = lutFor(m, display);
+  const acc = new Uint8Array(ow * oh);
+  for (let i = 0; i < arr.length; i++) {
+    const v = arr[i];
+    if (v === 0) continue;
+    const y = (i / cols) | 0, x = i - y * cols;
+    const o = ((y / pf) | 0) * ow + ((x / pf) | 0);
+    const cls = v & 7, flag = v >> 7;
+    const cur = acc[o];
+    const nc = Math.max(cur & 7, cls) | ((cur >> 3) | flag) << 3;
+    acc[o] = nc;
+  }
+  for (let o = 0; o < acc.length; o++) { const k = acc[o]; if (k) u[o] = lut[k]; }
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
+function agreeCanvas(a, b, pf) {
+  return cached(['a', S.pair.join(), S.i, pf, S.theme].join('|'), () => makeAgreeCanvas(a, b, pf));
+}
+function makeAgreeCanvas(a, b, pf) {
+  const [ma, mb] = S.pair.map(k => MODELS.find(x => x.key === k));
+  const { rows, cols } = M.grid;
+  const ow = Math.ceil(cols / pf), oh = Math.ceil(rows / pf);
+  const cv = newCanvas(ow, oh), ctx = cv.getContext('2d');
+  const img = ctx.createImageData(ow, oh), u = new Uint32Array(img.data.buffer);
+  const P = palette();
+  const ca = hex2rgb(mcol(ma)), cb = hex2rgb(mcol(mb)), cc = hex2rgb(P.both);
+  const acc = new Uint8Array(ow * oh);
+  for (let i = 0; i < a.length; i++) {
+    const fa = a[i] >> 7, fb = b[i] >> 7;
+    if (!(fa | fb)) continue;
+    const y = (i / cols) | 0, x = i - y * cols;
+    acc[((y / pf) | 0) * ow + ((x / pf) | 0)] |= (fa ? 1 : 0) | (fb ? 2 : 0);
+  }
+  const lut = [0, rgba32(...ca, 0.95), rgba32(...cb, 0.95), rgba32(...cc, 0.95)];
+  for (let o = 0; o < acc.length; o++) if (acc[o]) u[o] = lut[acc[o]];
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
+
+/* ------------------------------------------------------------------ drawing */
+function pooling(scale) { return Math.max(1, Math.ceil(1.6 / Math.max(scale * ASP, 1e-3))); }
+function drawGrid(ctx, w, h, P) {
+  const g = M.grid, v = S.view;
+  const cw = v.s * ASP, ch = v.s;
+  ctx.save();
+  ctx.strokeStyle = P.grid; ctx.fillStyle = P.ink; ctx.lineWidth = 1; ctx.globalAlpha = 0.55;
+  ctx.font = '11px Arimo, Arial, sans-serif';
+  for (let lon = 120; lon <= 150; lon += 10) {
+    const [cx] = lonlat2cell(lon, -20); const x = v.tx + cx * cw;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    ctx.fillText(lon + '°E', x + 3, h - 6);
+  }
+  for (let lat = -10; lat >= -40; lat -= 10) {
+    const [, cy] = lonlat2cell(130, lat); const y = v.ty + cy * ch;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    ctx.fillText(Math.abs(lat) + '°S', 4, y - 3);
+  }
+  ctx.globalAlpha = 1;
+  ctx.font = '12px Arimo, Arial, sans-serif';
+  for (const [name, lon, lat] of CITIES) {
+    const [cx, cy] = lonlat2cell(lon, lat);
+    const x = v.tx + cx * cw, y = v.ty + cy * ch;
+    if (x < 0 || y < 0 || x > w || y > h) continue;
+    ctx.fillStyle = P.halo; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, 6.3); ctx.fill();
+    ctx.fillStyle = P.ink; ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.3); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = P.halo; ctx.strokeText(name, x + 6, y + 4);
+    ctx.fillText(name, x + 6, y + 4);
+  }
+  ctx.restore();
+}
+const fireIdx = {};
+function fireCells(bit) {
+  const key = S.i + ':' + bit;
+  if (fireIdx[key]) return fireIdx[key];
+  const f = day('fire'), mask = 1 << bit, out = [];
+  for (let i = 0; i < f.length; i++) if (f[i] & mask) out.push(i);
+  fireIdx[key] = Int32Array.from(out);
+  return fireIdx[key];
+}
+function drawFire(ctx, bit, color, P, caughtBy) {
+  const f = day('fire');
+  if (!f) return;
+  const cells = fireCells(bit);
+  const { rows, cols } = M.grid, v = S.view;
+  const cw = v.s * ASP, ch = v.s;
+  const wpx = Math.max(cw, 2.6), hpx = Math.max(ch, 2.6);
+  const arrs = caughtBy ? caughtBy.map(k => day(k)) : null;
+  const W = ctx.canvas.clientWidth, H = ctx.canvas.clientHeight;
+  ctx.save();
+  ctx.lineWidth = 1; ctx.strokeStyle = P.halo;
+  for (let n = 0; n < cells.length; n++) {
+    const i = cells[n];
+    const y = (i / cols) | 0, x = i - y * cols;
+    const sx = v.tx + x * cw - (wpx - cw) / 2, sy = v.ty + y * ch - (hpx - ch) / 2;
+    if (sx < -6 || sy < -6 || sx > W || sy > H) continue;
+    if (arrs) {
+      let hit = false;
+      for (const a of arrs) if (a && (a[i] >> 7)) { hit = true; break; }
+      ctx.fillStyle = hit ? P.caught : P.missed;
+    } else ctx.fillStyle = color;
+    ctx.fillRect(sx, sy, wpx, hpx);
+    if (wpx >= 6) ctx.strokeRect(sx + 0.5, sy + 0.5, wpx - 1, hpx - 1);
+  }
+  ctx.restore();
+}
+const flagLists = new Map();
+function flagList(k) {
+  const key = k + ':' + S.i;
+  if (flagLists.has(key)) return flagLists.get(key);
+  const a = day(k), out = [];
+  for (let i = 0; i < a.length; i++) if (a[i] & 128) out.push(i);
+  const arr = Int32Array.from(out);
+  flagLists.set(key, arr);
+  if (flagLists.size > 90) flagLists.delete(flagLists.keys().next().value);
+  return arr;
+}
+function agreeLists() {
+  const key = 'agree:' + S.pair.join() + ':' + S.i;
+  if (flagLists.has(key)) return flagLists.get(key);
+  const fa = flagList(S.pair[0]), fb = flagList(S.pair[1]);
+  const sa = new Set(fa), sb = new Set(fb);
+  const onlyA = [], onlyB = [], both = [];
+  for (const i of fa) (sb.has(i) ? both : onlyA).push(i);
+  for (const i of fb) if (!sa.has(i)) onlyB.push(i);
+  const res = [Int32Array.from(onlyA), Int32Array.from(onlyB), Int32Array.from(both)];
+  flagLists.set(key, res);
+  return res;
+}
+function drawCells(ctx, list, color) {
+  const { cols } = M.grid, v = S.view;
+  const cw = v.s * ASP, ch = v.s;
+  const wpx = Math.max(cw, 3.4), hpx = Math.max(ch, 3.4);
+  const W = ctx.canvas.clientWidth, H = ctx.canvas.clientHeight;
+  ctx.fillStyle = color;
+  for (let n = 0; n < list.length; n++) {
+    const i = list[n], y = (i / cols) | 0, x = i - y * cols;
+    const sx = v.tx + x * cw - (wpx - cw) / 2, sy = v.ty + y * ch - (hpx - ch) / 2;
+    if (sx < -6 || sy < -6 || sx > W || sy > H) continue;
+    ctx.fillRect(sx, sy, wpx, hpx);
+  }
+}
+function rgbaCss(hex, a) { const [r, g, b] = hex2rgb(hex); return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')'; }
+function drawModel(ctx, k, pf, dw, dh) {
+  const arr = day(k);
+  if (!arr) return;
+  const v = S.view;
+  if (S.display === 'flagged') drawCells(ctx, flagList(k), rgbaCss(mcol(MODELS.find(m => m.key === k)), 0.95));
+  else ctx.drawImage(modelCanvas(k, arr, pf, S.display), v.tx, v.ty, dw, dh);
+}
+function drawView(vw, clipX) {
+  const c = vw.canvas, ctx = vw.ctx;
+  const W = c.clientWidth, H = c.clientHeight;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const P = palette();
+  const v = S.view, cw = v.s * ASP, ch = v.s;
+  const pf = pooling(v.s);
+  const dw = Math.ceil(M.grid.cols / pf) * pf * cw, dh = Math.ceil(M.grid.rows / pf) * pf * ch;
+  ctx.fillStyle = cssVar('--ocean'); ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(baseCanvas(pf), v.tx, v.ty, dw, dh);
+  const drawLayer = (cv) => ctx.drawImage(cv, v.tx, v.ty, dw, dh);
+  if (S.mode === 'agree') {
+    const a = day(S.pair[0]), b = day(S.pair[1]);
+    if (a && b) {
+      const [la, lb, lc] = agreeLists();
+      const ma = MODELS.find(m => m.key === S.pair[0]), mb = MODELS.find(m => m.key === S.pair[1]);
+      drawCells(ctx, la, rgbaCss(mcol(ma), 0.95)); drawCells(ctx, lb, rgbaCss(mcol(mb), 0.95)); drawCells(ctx, lc, rgbaCss(P.both, 0.98));
+    }
+  } else if (S.mode === 'swipe' && vw.swipe) {
+    const [A, B] = S.pair;
+    const x = Math.round(W * S.swipe);
+    for (const [k, x0, x1] of [[A, 0, x], [B, x, W]]) {
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, H); ctx.clip();
+      drawModel(ctx, k, pf, dw, dh);
+      ctx.restore();
+    }
+  } else {
+    const order = ['persistence', 'xgboost', 'convlstm'];
+    const active = S.mode === 'overlay' ? activeModels() : vw.models;
+    for (const k of order) {
+      if (!active.includes(k)) continue;
+      drawModel(ctx, k, pf, dw, dh);
+    }
+  }
+  if (S.grat) drawGrid(ctx, W, H, P);
+  if (S.fireRec) drawFire(ctx, 0, P.fireRec, P);
+  if (S.fireOut) {
+    let by = null;
+    if (S.check) by = S.mode === 'swipe' || S.mode === 'agree' ? S.pair : (S.mode === 'overlay' ? activeModels() : vw.models);
+    drawFire(ctx, 1, P.fireOut, P, by && by.length ? by : null);
+  }
+}
+function render() {
+  rafPending = false;
+  if (!M || !statics) return;
+  for (const vw of views) drawView(vw);
+  updateChips();
+}
+function schedule() { if (!rafPending) { rafPending = true; requestAnimationFrame(render); } }
+
+/* ------------------------------------------------------------------ view layout */
+function activeModels() { return MODELS.map(m => m.key).filter(k => S.show[k]); }
+let lastBuild = '';
+function buildViews() {
+  const host = $('#views');
+  const sig = S.mode + (S.mode === 'side' ? activeModels().join() : '');
+  const keep = (sig === lastBuild);
+  lastBuild = sig;
+  host.innerHTML = '';
+  views = [];
+  let specs;
+  if (S.mode === 'side') {
+    const ks = activeModels();
+    specs = (ks.length ? ks : ['convlstm']).map(k => ({ models: [k], title: MODELS.find(m => m.key === k) }));
+  } else if (S.mode === 'swipe') specs = [{ models: S.pair.slice(), swipe: true }];
+  else if (S.mode === 'agree') specs = [{ models: S.pair.slice(), agree: true }];
+  else specs = [{ models: activeModels() }];
+  for (const sp of specs) {
+    const box = el('div', { class: 'view' });
+    const canvas = el('canvas');
+    box.appendChild(canvas);
+    const chip = el('div', { class: 'chip' });
+    box.appendChild(chip);
+    const badge = el('div', { class: 'datebadge' });
+    box.appendChild(badge);
+    const zb = el('div', { class: 'zoombtns' });
+    const bIn = el('button', { title: 'Zoom in' }, '+'), bOut = el('button', { title: 'Zoom out' }, '&minus;'), bFit = el('button', { title: 'Whole of Australia' }, '&#8962;');
+    zb.append(bIn, bOut, bFit); box.appendChild(zb);
+    host.appendChild(box);
+    const vw = Object.assign({ box, canvas, ctx: canvas.getContext('2d'), chip, badge }, sp);
+    if (sp.swipe) {
+      const dv = el('div', { class: 'divider' }, '<b>&#8644;</b>');
+      box.appendChild(dv); vw.divider = dv;
+      let drag = false;
+      dv.addEventListener('pointerdown', e => { drag = true; dv.setPointerCapture(e.pointerId); e.stopPropagation(); });
+      dv.addEventListener('pointermove', e => { if (!drag) return; const r = box.getBoundingClientRect(); S.swipe = Math.min(0.97, Math.max(0.03, (e.clientX - r.left) / r.width)); dv.style.left = (S.swipe * 100) + '%'; schedule(); });
+      dv.addEventListener('pointerup', () => { drag = false; });
+      dv.style.left = (S.swipe * 100) + '%';
+    }
+    bIn.onclick = () => zoomBy(1.5, box.clientWidth / 2, box.clientHeight / 2);
+    bOut.onclick = () => zoomBy(1 / 1.5, box.clientWidth / 2, box.clientHeight / 2);
+    bFit.onclick = () => { fitView(box); schedule(); };
+    attachInteraction(vw);
+    views.push(vw);
+  }
+  if (!keep) S.view.fit = 0;
+  resizeAll();
+}
+function resizeAll() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  for (const vw of views) {
+    const w = vw.box.clientWidth, h = vw.box.clientHeight;
+    vw.canvas.width = Math.max(1, Math.round(w * dpr)); vw.canvas.height = Math.max(1, Math.round(h * dpr));
+  }
+  if (views.length) {
+    const bx = views[0].box, w = bx.clientWidth, h = bx.clientHeight;
+    if (!S.view.fit || !S.view.touched) fitView(bx);
+    else if (S.view.bw) { S.view.tx += (w - S.view.bw) / 2; S.view.ty += (h - S.view.bh) / 2; }   /* keep the centre of a zoomed view */
+    S.view.bw = w; S.view.bh = h;
+  }
+  schedule();
+}
+function zoomBy(f, px, py) {
+  const v = S.view, ns = Math.min(40, Math.max((v.fit || 0.2) * 0.8, v.s * f));
+  const r = ns / v.s;
+  v.touched = true;
+  v.tx = px - (px - v.tx) * r; v.ty = py - (py - v.ty) * r; v.s = ns;
+  schedule();
+}
+function attachInteraction(vw) {
+  const box = vw.box;
+  const pts = new Map(); let last = null, moved = false, lastDist = 0;
+  box.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = box.getBoundingClientRect();
+    zoomBy(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  box.addEventListener('pointerdown', e => {
+    if (e.target.closest('.zoombtns') || e.target.closest('.divider')) return;
+    box.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY]; moved = false;
+    if (pts.size === 2) { const a = [...pts.values()]; lastDist = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); }
+  });
+  box.addEventListener('pointermove', e => {
+    const r = box.getBoundingClientRect();
+    if (pts.has(e.pointerId)) {
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) {
+        const a = [...pts.values()]; const d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
+        if (lastDist > 0) zoomBy(d / lastDist, (a[0][0] + a[1][0]) / 2 - r.left, (a[0][1] + a[1][1]) / 2 - r.top);
+        lastDist = d; moved = true;
+      } else if (last) {
+        const dx = e.clientX - last[0], dy = e.clientY - last[1];
+        if (Math.abs(dx) + Math.abs(dy) > 0) { S.view.touched = true; S.view.tx += dx; S.view.ty += dy; moved = true; schedule(); }
+        last = [e.clientX, e.clientY];
+      }
+      hideTip();
+    } else showTip(vw, e);
+  });
+  const up = e => { pts.delete(e.pointerId); last = pts.size ? [...pts.values()][0] : null; lastDist = 0; };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  box.addEventListener('pointerleave', hideTip);
+  box.addEventListener('dblclick', e => { const r = box.getBoundingClientRect(); zoomBy(2, e.clientX - r.left, e.clientY - r.top); });
+}
+
+/* ------------------------------------------------------------------ tooltip */
+function hideTip() { $('#tip').style.display = 'none'; }
+function showTip(vw, e) {
+  if (!M) return;
+  const r = vw.box.getBoundingClientRect();
+  const v = S.view, px = e.clientX - r.left, py = e.clientY - r.top;
+  const cx = Math.floor((px - v.tx) / (v.s * ASP)), cy = Math.floor((py - v.ty) / v.s);
+  const { rows, cols } = M.grid;
+  const tip = $('#tip');
+  if (cx < 0 || cy < 0 || cx >= cols || cy >= rows) { tip.style.display = 'none'; return; }
+  const i = cy * cols + cx;
+  const [lon, lat] = cell2lonlat(cx + 0.5, cy + 0.5);
+  let h = '<b>' + Math.abs(lat).toFixed(2) + '°S, ' + lon.toFixed(2) + '°E</b>';
+  const lcv = statics.land[i];
+  if (lcv === 0) h += '<br>Ocean';
+  else {
+    h += '<br>' + (lcv >= 1 && lcv <= 9 ? LC[lcv - 1][0] : 'land') + ', ' + (statics.elev[i] * 8) + ' m';
+    for (const m of MODELS) {
+      const a = day(m.key);
+      if (!a || !needModel(m.key)) continue;
+      const v8 = a[i], cls = v8 & 7;
+      h += '<br><span style="color:' + mcol(m) + '">&#9632;</span> ' + m.name + ': ' + (m.key === 'persistence' ? PERSIST_WORDS[cls] : RANK_WORDS[cls]) + ((v8 >> 7) ? ' (flagged)' : '');
+    }
+    const f = day('fire');
+    if (f) {
+      if (f[i] & 2) h += '<br><b>Fire follows in the next three days</b>';
+      if (f[i] & 1) h += '<br>Fire seen in the last three days';
+    }
+  }
+  tip.innerHTML = h; tip.style.display = 'block';
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = Math.min(window.innerWidth - tw - 8, e.clientX + 14) + 'px';
+  tip.style.top = Math.min(window.innerHeight - th - 8, e.clientY + 14) + 'px';
+}
+
+/* ------------------------------------------------------------------ chips, date, scorecard */
+function dateText(i) {
+  const [y, mo, d] = M.dates[i].split('-').map(Number);
+  return d + ' ' + MONTHS[mo - 1] + ' ' + y;
+}
+function updateChips() {
+  const dt = dateText(S.i);
+  for (const vw of views) {
+    vw.badge.textContent = dt;
+    let html = '';
+    if (S.mode === 'side') { const m = vw.title; html = '<i style="background:' + mcol(m) + '"></i>' + m.name; }
+    else if (S.mode === 'swipe' || S.mode === 'agree') {
+      const [a, b] = S.pair.map(k => MODELS.find(m => m.key === k));
+      html = '<i style="background:' + mcol(a) + '"></i>' + a.name + (S.mode === 'swipe' ? ' | ' : ' and ') + '<i style="background:' + mcol(b) + '"></i>' + b.name;
+    } else html = (S.mode === 'overlay' ? activeModels() : vw.models).map(k => { const m = MODELS.find(x => x.key === k); return '<i style="background:' + mcol(m) + '"></i>' + m.name; }).join('&nbsp;&nbsp;') || 'No forecast layer on';
+    if (vw.chip._h !== html) { vw.chip.innerHTML = html; vw.chip._h = html; }
+  }
+}
+function sumTo(arr, i) { let s = 0; for (let k = 0; k <= i; k++) s += arr[k]; return s; }
+function scorecard() {
+  const st = M.stats, i = S.i, n = M.dates.length;
+  const fire = st.fire, land = M.land_pixels;
+  const rows = MODELS.map(m => {
+    const fl = st[m.key].flagged, ca = st[m.key].caught;
+    const ytdC = sumTo(ca, i), ytdF = sumTo(fire, i);
+    const allC = sumTo(ca, n - 1), allF = sumTo(fire, n - 1);
+    return { m, fl: fl[i], ca: ca[i], flShare: 100 * fl[i] / land, ytd: ytdC / Math.max(1, ytdF), all: allC / Math.max(1, allF), allArea: 100 * sumTo(fl, n - 1) / (land * n) };
+  });
+  const f = fire[i];
+  let h = '<div class="hint">Forecast issued on ' + dateText(i) + '. ' + (f > 0 ? fmt(f) + ' fire pixels burn in the next three days.' : 'No fire burns in the next three days.') + '</div>';
+  h += '<table class="score"><tr><th>Model</th><th>Flagged land</th><th>Fire caught</th><th>Year so far</th></tr>';
+  for (const r of rows) {
+    const c = mcol(r.m);
+    h += '<tr><td><span class="dot" style="background:' + c + '"></span> ' + r.m.name + '</td>' +
+      '<td>' + r.flShare.toFixed(3) + ' %</td>' +
+      '<td>' + (f > 0 ? pct(r.ca, f, 0) + '<div class="bar"><i style="width:' + (100 * r.ca / f) + '%;background:' + c + '"></i></div>' : 'n/a') + '</td>' +
+      '<td>' + (100 * r.ytd).toFixed(0) + ' %</td></tr>';
+  }
+  h += '</table>';
+  h += '<div class="hint" style="margin-top:6px">Whole year 2020: ' + rows.map(r => r.m.name + ' ' + (100 * r.all).toFixed(1) + ' % caught on ' + r.allArea.toFixed(3) + ' % of land').join('; ') + '.</div>';
+  return h;
+}
+function updateScore() { $('#score').innerHTML = scorecard(); }
+
+/* ------------------------------------------------------------------ timeline */
+function drawTimeline() {
+  const c = $('#timeline'); if (!M) return;
+  const w = c.clientWidth, h = c.clientHeight, d = Math.min(window.devicePixelRatio || 1, 2);
+  if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+  const ctx = c.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
+  const n = M.dates.length, st = M.stats, P = palette();
+  const L = 4, R = 4, top = 4, bot = 14, hh = h - top - bot;
+  const X = i => L + (i + 0.5) * (w - L - R) / n;
+  ctx.fillStyle = cssVar('--muted'); ctx.font = '10px Arimo, Arial, sans-serif';
+  /* scenario windows */
+  ctx.globalAlpha = 0.16; ctx.fillStyle = cssVar('--accent');
+  for (const sc of M.scenarios) {
+    const a = M.days.indexOf(sc.d_start), b = M.days.indexOf(sc.d_end);
+    if (a >= 0 && b >= 0) ctx.fillRect(X(a) - 1, top, X(b) - X(a) + 2, hh);
+  }
+  ctx.globalAlpha = 1;
+  /* fire amount bars (square root) */
+  const mx = Math.sqrt(Math.max(...st.fire, 1));
+  ctx.fillStyle = P.fireOut; ctx.globalAlpha = 0.85;
+  const bw = Math.max(1, (w - L - R) / n - 0.6);
+  for (let i = 0; i < n; i++) { const v = Math.sqrt(st.fire[i]) / mx * hh; ctx.fillRect(X(i) - bw / 2, top + hh - v, bw, v); }
+  ctx.globalAlpha = 1;
+  /* seven day caught share per model */
+  for (const m of MODELS) {
+    if (!S.show[m.key]) continue;
+    ctx.strokeStyle = mcol(m); ctx.lineWidth = 1.6; ctx.beginPath(); let started = false;
+    for (let i = 0; i < n; i++) {
+      let sc = 0, sf = 0;
+      for (let k = Math.max(0, i - 3); k <= Math.min(n - 1, i + 3); k++) { sc += st[m.key].caught[k]; sf += st.fire[k]; }
+      if (sf <= 0) continue;
+      const y = top + hh - (sc / sf) * hh;
+      if (!started) { ctx.moveTo(X(i), y); started = true; } else ctx.lineTo(X(i), y);
+    }
+    ctx.stroke();
+  }
+  /* month ticks */
+  ctx.fillStyle = cssVar('--muted'); ctx.strokeStyle = cssVar('--line'); ctx.lineWidth = 1;
+  let lastMo = -1;
+  for (let i = 0; i < n; i++) {
+    const mo = Number(M.dates[i].slice(5, 7));
+    if (mo !== lastMo) { lastMo = mo; ctx.beginPath(); ctx.moveTo(X(i), top + hh); ctx.lineTo(X(i), top + hh + 4); ctx.stroke(); ctx.fillText(MONTHS[mo - 1], X(i) + 2, h - 3); }
+  }
+  /* marker */
+  ctx.strokeStyle = cssVar('--ink'); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(S.i), 0); ctx.lineTo(X(S.i), top + hh); ctx.stroke();
+}
+
+/* ------------------------------------------------------------------ side panel */
+function swatch(m) {
+  const [r, g, b] = hex2rgb(mcol(m));
+  return '<span class="sw">' + ALPHA.slice(1).map(a => '<i style="background:rgba(' + r + ',' + g + ',' + b + ',' + a + ')"></i>').join('') + '</span>';
+}
+function buildSide() {
+  const P = palette();
+  const seg = (id, items, cur) => '<div class="seg" id="' + id + '">' + items.map(([k, t]) => '<button data-v="' + k + '" class="' + (cur === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
+  let h = '';
+  h += '<h2>Score card</h2><div id="score"></div>';
+  h += '<h2>Compare</h2>' + seg('modeSeg', [['overlay', 'Overlay'], ['side', 'Side by side'], ['swipe', 'Swipe'], ['agree', 'Agreement']], S.mode);
+  h += '<div class="hint" id="modeHint"></div>';
+  h += '<div class="row" id="pairRow" style="display:none"><select id="pairA">' + MODELS.map(m => '<option value="' + m.key + '">' + m.name + '</option>').join('') + '</select> with <select id="pairB">' + MODELS.map(m => '<option value="' + m.key + '">' + m.name + '</option>').join('') + '</select></div>';
+  h += '<h2>Forecast layers</h2>';
+  for (const m of MODELS) h += '<div class="row"><label><input type="checkbox" data-m="' + m.key + '" ' + (S.show[m.key] ? 'checked' : '') + '> ' + swatch(m) + ' ' + m.name + '</label></div>';
+  h += '<div class="row" style="margin-top:4px">Show ' + seg('dispSeg', [['classes', 'Risk classes'], ['flagged', 'Flagged only']], S.display) + '</div>';
+  h += '<div class="row" id="minRow">Lowest class shown <select id="minClass">' + [1, 2, 3, 4, 5].map(k => '<option value="' + k + '"' + (S.minClass === k ? ' selected' : '') + '>' + k + (k === 1 ? ' (all)' : k === 5 ? ' (highest only)' : '') + '</option>').join('') + '</select></div>';
+  h += '<h2>Observed fire</h2>';
+  h += '<div class="row"><label><input type="checkbox" id="cFireOut" ' + (S.fireOut ? 'checked' : '') + '> <span class="dot" style="background:' + P.fireOut + '"></span> Fire that follows (next three days)</label></div>';
+  h += '<div class="row"><label><input type="checkbox" id="cCheck" ' + (S.check ? 'checked' : '') + '> <span class="dot" style="background:' + P.caught + '"></span><span class="dot" style="background:' + P.missed + '"></span> Colour it caught or missed</label></div>';
+  h += '<div class="row"><label><input type="checkbox" id="cFireRec" ' + (S.fireRec ? 'checked' : '') + '> <span class="dot" style="background:' + P.fireRec + '"></span> Fire seen in the last three days</label></div>';
+  h += '<h2>Places and dates</h2><div class="seg" id="scSeg"></div>';
+  h += '<h2>Map</h2>' + seg('baseSeg', [['plain', 'Plain'], ['landcover', 'Land cover'], ['elevation', 'Elevation']], S.base);
+  h += '<div class="row"><label><input type="checkbox" id="cGrat" ' + (S.grat ? 'checked' : '') + '> Grid lines and cities</label></div>';
+  h += '<div class="legendbox" id="lcLegend"></div>';
+  h += '<h2>Reading the colours</h2><div class="legendbox" id="legend"></div>';
+  $('#side').innerHTML = h;
+  /* events */
+  $('#modeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.mode = b.dataset.v; syncSide(); rebuild(); };
+  document.querySelectorAll('input[data-m]').forEach(inp => inp.onchange = () => { S.show[inp.dataset.m] = inp.checked; if (S.mode === 'side') buildViews(); afterChange(); });
+  $('#dispSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.display = b.dataset.v; syncSide(); schedule(); };
+  $('#minClass').onchange = e => { S.minClass = Number(e.target.value); schedule(); };
+  $('#cFireOut').onchange = e => { S.fireOut = e.target.checked; schedule(); };
+  $('#cFireRec').onchange = e => { S.fireRec = e.target.checked; schedule(); };
+  $('#cCheck').onchange = e => { S.check = e.target.checked; schedule(); };
+  $('#baseSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.base = b.dataset.v; syncSide(); schedule(); };
+  $('#cGrat').onchange = e => { S.grat = e.target.checked; schedule(); };
+  $('#pairA').value = S.pair[0]; $('#pairB').value = S.pair[1];
+  const pairChange = () => { let a = $('#pairA').value, b = $('#pairB').value; if (a === b) { b = MODELS.find(m => m.key !== a).key; $('#pairB').value = b; } S.pair = [a, b]; afterChange(); };
+  $('#pairA').onchange = pairChange; $('#pairB').onchange = pairChange;
+  const sc = $('#scSeg');
+  sc.innerHTML = '<button data-k="all">Whole of Australia</button>' + M.scenarios.map(s => '<button data-k="' + s.key + '" title="' + s.subtitle + '">' + s.title + '</button>').join('');
+  sc.onclick = e => { const b = e.target.closest('button'); if (!b) return; goScenario(b.dataset.k); };
+  syncSide();
+}
+const MODE_HINT = {
+  overlay: 'All switched on layers on one map. Later layers sit on top, so ConvLSTM is drawn last.',
+  side: 'One map per switched on model, all at the same place and day. Pan and zoom move together.',
+  swipe: 'Two models on one map. Drag the bar to uncover the other one.',
+  agree: 'Only the flagged cells of two models: each model alone in its colour, both models in purple.',
+};
+function syncSide() {
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === S.mode));
+  document.querySelectorAll('#dispSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === S.display));
+  document.querySelectorAll('#baseSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === S.base));
+  $('#modeHint').textContent = MODE_HINT[S.mode];
+  $('#pairRow').style.display = (S.mode === 'swipe' || S.mode === 'agree') ? 'flex' : 'none';
+  $('#minRow').style.display = S.display === 'classes' && S.mode !== 'agree' ? 'flex' : 'none';
+  document.querySelectorAll('input[data-m]').forEach(inp => { inp.disabled = (S.mode === 'swipe' || S.mode === 'agree'); inp.parentElement.style.opacity = inp.disabled ? 0.45 : 1; });
+  $('#dispSeg').parentElement.style.display = S.mode === 'agree' ? 'none' : 'flex';
+  const lc = $('#lcLegend');
+  lc.innerHTML = S.base === 'landcover' ? LC.map(c => '<div class="lrow"><span class="dot" style="background:' + c[1] + '"></span>' + c[0] + '</div>').join('') : S.base === 'elevation' ? '<div class="lrow">Brown is higher ground, up to 1100 m and above.</div>' : '';
+  const dark = S.theme === 'dark';
+  const P = palette();
+  let lg = '';
+  lg += '<div class="lrow">' + swatch(MODELS[0]) + swatch(MODELS[1]) + '</div><div class="hint">Model classes, five steps from slightly raised (the top 3 % of land) to highest (the top 0.05 %). The steps were set on the 2019 ranking of land days.</div>';
+  lg += '<div class="lrow">' + swatch(MODELS[2]) + '</div><div class="hint">Persistence classes: distance to the fire of the last three days, from within 12 km to on the burnt pixel.</div>';
+  lg += '<div class="hint">Flagged means a score above the one that gave the best F2 on 2019. Hover the map to read the class of a cell.</div>';
+  $('#legend').innerHTML = lg;
+}
+
+/* ------------------------------------------------------------------ actions */
+function goDay(i, quiet) {
+  i = Math.max(0, Math.min(M.dates.length - 1, i));
+  S.i = i; $('#slider').value = i; $('#dateLabel').textContent = dateText(i);
+  S.busy = true;
+  loadDay(i).then(() => {
+    if (S.i !== i) return;
+    S.busy = false;
+    $('#loading').style.display = 'none';
+    schedule(); updateScore(); drawTimeline(); trimCache();
+    for (let k = 1; k <= 3 && i + k < M.dates.length; k++) loadDay(i + k).catch(() => {});
+  }).catch(err => { S.busy = false; fail(err); });
+}
+function afterChange() { loadDay(S.i).then(() => { schedule(); drawTimeline(); }).catch(fail); }
+function rebuild() { buildViews(); afterChange(); }
+function goScenario(k) {
+  const box = views[0].box;
+  if (k === 'all') { fitView(box); schedule(); return; }
+  const sc = M.scenarios.find(s => s.key === k);
+  const g = M.grid, f = g.factor;
+  zoomTo(box, sc.wx0 / f, sc.wy0 / f, (sc.wx0 + 224) / f, (sc.wy0 + 224) / f);
+  const di = M.days.indexOf(sc.d_start + 4);
+  goDay(di >= 0 ? di : S.i);
+}
+function play() {
+  S.playing = !S.playing; $('#btnPlay').textContent = S.playing ? 'Pause' : 'Play'; $('#btnPlay').classList.toggle('on', S.playing);
+  clearInterval(timer);
+  if (S.playing) {
+    const step = () => {
+      if (S.busy) return;
+      if (S.i >= M.dates.length - 1) { goDay(0); }
+      else goDay(S.i + 1);
+    };
+    timer = setInterval(step, Number($('#speed').value));
+  }
+}
+function fail(err) { console.error(err); $('#loading').style.display = 'none'; $('#msg').style.display = 'flex'; $('#msgText').textContent = String(err && err.message || err); }
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', S.theme);
+  if (M) { buildSide(); updateScore(); schedule(); drawTimeline(); }
+}
+
+/* ------------------------------------------------------------------ about */
+function aboutHtml() {
+  const t = M.thresholds;
+  return '<h2>What this shows</h2>' +
+    '<p>On every day of 2020, three models rank every 1 km land cell of Australia by the chance that fire will burn there in the <b>next three days</b>. This page replays the whole test year, day by day. Switch layers on and off, put the models next to each other, and see which fire each of them caught or missed.</p>' +
+    '<h2>The three models</h2><ul>' +
+    '<li><b>ConvLSTM</b>: a convolutional recurrent network that reads 14 days of weather and fire and 18 steps of slower vegetation and soil inputs, and gives a score for every cell.</li>' +
+    '<li><b>XGBoost</b>: 664 boosted trees on 562 features per cell, built from the same inputs with windows around the cell. Tuned on 2019.</li>' +
+    '<li><b>Persistence</b>: no learning. Cells are ranked by their distance to the fire seen in the last three days.</li></ul>' +
+    '<h2>How to read it</h2><ul>' +
+    '<li>Colours are classes of the score ranking, set once on 2019. The darkest class is the top 0.05 % of land, the faintest the top 3 %.</li>' +
+    '<li><b>Flagged</b> cells have a score at or above the threshold with the best F2 on 2019 (ConvLSTM probability ' + t.convlstm.toFixed(3) + ', XGBoost margin minus ' + Math.abs(t.xgboost).toFixed(2) + ', persistence within 1.4 pixels of recent fire). Nothing on 2020 was used to set a threshold.</li>' +
+    '<li>The score card counts 1 km fire pixels that burn on days D+1 to D+3 after the issue day D. A burning pixel is counted for each issue day that looks at it, so up to three times.</li>' +
+    '<li>Cells shown on the map are 2 km wide (2 by 2 pixels). A cell takes the highest class and any flag or fire in its four pixels. The score card is counted on the 1 km pixels.</li>' +
+    '<li>The map is plain latitude and longitude, drawn with a small width correction.</li>' +
+    '<li>The replay covers the ' + M.dates.length + ' issue days from ' + dateText(0) + ' to ' + dateText(M.dates.length - 1) + ', the days with a full 14 day input window and a full three day outcome.</li></ul>' +
+    '<h2>Limits</h2><ul>' +
+    '<li>Fire here is what satellites detected as burnt area, not every ignition. Small and short fires can be missed.</li>' +
+    '<li>One test year, one split. The year to year spread in this task is larger than the differences between the networks and the trees.</li>' +
+    '<li>The models see weather and vegetation, not suppression, arson or fire breaks.</li></ul>' +
+    '<p style="margin-top:12px"><button id="btnCloseAbout">Close</button></p>';
+}
+
+/* ------------------------------------------------------------------ boot */
+async function boot() {
+  try {
+    if (window.DEMO_PAYLOAD) M = window.DEMO_PAYLOAD.manifest;
+    else {
+      const r = await fetch('data/manifest.json');
+      if (!r.ok) throw new Error('data/manifest.json not found (' + r.status + '). Serve this folder, for example with: python3 -m http.server');
+      M = await r.json();
+    }
+  } catch (e) {
+    $('#msg').style.display = 'flex';
+    $('#msgText').innerHTML = 'This page needs its data folder next to it and has to be opened through a web server, because browsers block file access from a local file.<br>Run <code>python3 -m http.server</code> in this folder and open <code>http://localhost:8000</code>, or use the single file version.<br><small>' + String(e.message || e) + '</small>';
+    return;
+  }
+  document.documentElement.setAttribute('data-theme', S.theme);
+  try {
+    const st = await getChunk('static', 0), el_ = await getChunk('static', 1);
+    statics = { land: st, elev: el_ };
+  } catch (e) { fail(e); return; }
+  $('#slider').max = M.dates.length - 1;
+  buildSide(); buildViews();
+  $('#slider').oninput = e => goDay(Number(e.target.value));
+  $('#btnPrev').onclick = () => goDay(S.i - 1);
+  $('#btnNext').onclick = () => goDay(S.i + 1);
+  $('#btnPlay').onclick = play;
+  $('#speed').onchange = () => { if (S.playing) { play(); play(); } };
+  $('#btnTheme').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); };
+  $('#btnAbout').onclick = () => { $('#aboutCard').innerHTML = aboutHtml(); $('#about').style.display = 'flex'; $('#btnCloseAbout').onclick = () => { $('#about').style.display = 'none'; }; };
+  $('#about').onclick = e => { if (e.target.id === 'about') $('#about').style.display = 'none'; };
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+    if (e.key === 'ArrowLeft') { goDay(S.i - 1); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { goDay(S.i + 1); e.preventDefault(); }
+    else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { play(); e.preventDefault(); }
+  });
+  const tl = $('#timeline');
+  const tlPick = e => { const r = tl.getBoundingClientRect(); goDay(Math.round(((e.clientX - r.left - 4) / (r.width - 8)) * M.dates.length - 0.5)); };
+  let tlDrag = false;
+  tl.addEventListener('pointerdown', e => { tlDrag = true; tl.setPointerCapture(e.pointerId); tlPick(e); });
+  tl.addEventListener('pointermove', e => { if (tlDrag) tlPick(e); });
+  tl.addEventListener('pointerup', () => { tlDrag = false; });
+  window.addEventListener('resize', () => { resizeAll(); drawTimeline(); });
+  /* start: the Black Summer window, or a date given in the address */
+  const hash = new URLSearchParams(location.hash.slice(1));
+  let start = M.days.indexOf(M.scenarios[0].d_start + 4);
+  if (start < 0) start = 0;
+  if (hash.get('date') && M.dates.indexOf(hash.get('date')) >= 0) start = M.dates.indexOf(hash.get('date'));
+  try { await loadDay(start); } catch (e) { fail(e); return; }
+  S.i = start;
+  resizeAll();
+  goDay(start);
+  if (hash.get('place')) setTimeout(() => goScenario(hash.get('place')), 50);
+  window.__demo = { S, goDay, goScenario, render, M: () => M };
+}
+boot();
+})();
+</script>
+</body>
+</html>

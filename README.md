@@ -42,6 +42,28 @@ Every input holds only what was known on the issue day. This was checked input b
 ([docs/leak-audit.md](docs/leak-audit.md)), because satellite products are often smoothed or gap-filled with later
 data, which makes a forecast look better than it can be in practice.
 
+## Model use case demonstrator
+
+The whole test year 2020 as an interactive replay. Pick a day, switch the layers on and off and compare the models on
+the same map: the risk classes of the ConvLSTM (blue), XGBoost (orange) and persistence (grey) for the next three days
+next to the fire that followed, with a score card for the day and for the year so far. The models can be laid over each
+other, side by side, under a swipe bar, or as a map of where two of them agree. The page also shows where fire was
+caught or missed and has land cover and elevation as basemaps.
+
+[Open the demonstrator](https://kmueller00.github.io/smolder-wildfire-australia/demonstrator/), or run it on your own
+computer with `cd demonstrator && python3 -m http.server`. What it shows and how it is built:
+[demonstrator/README.md](demonstrator/README.md).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="figures/readme/fig_demonstrator_dark.png">
+    <img src="figures/readme/fig_demonstrator.png" width="100%" alt="The model use case demonstrator showing persistence, ConvLSTM and XGBoost over south eastern Australia on 23 January 2020">
+  </picture>
+</p>
+
+*The demonstrator on 23 January 2020, in the Black Summer: persistence, ConvLSTM and XGBoost next to each other with the
+fire of the following three days in red.*
+
 ## The forecast over time
 
 Four fire situations of 2020, each played day by day from the stored scores (`figures/make_timelapse.py`, no
@@ -259,6 +281,7 @@ Trees, training, explanations and the repository layout: [docs/usage.md](docs/us
 
 | page | content |
 |---|---|
+| [demonstrator/README.md](demonstrator/README.md) | the model use case demonstrator, an interactive replay of 2020 |
 | [docs/results.md](docs/results.md) | all tables for 2019 and 2020, thresholds, distance bands, events, curves |
 | [docs/model-and-training.md](docs/model-and-training.md) | architecture, every input with source and timing, training settings |
 | [docs/trees.md](docs/trees.md) | XGBoost features, tuning, comparison and the 2020 scoring disclosure |
