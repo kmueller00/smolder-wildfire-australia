@@ -55,10 +55,12 @@ XGB_UBJ = os.path.join(REPO, "checkpoints", "xgboost_tuned_all.ubj")
 XGB_META = os.path.join(REPO, "checkpoints", "xgboost_tuned_all.json")
 
 SIZE = 224
+ZOOM_SIZE = 25
 PRE_DAYS = 8
 PAD_DIST = 15
 LON0, LAT0, PXLON, PXLAT = 112.904998779, -9.005000113999998, 0.009997566018978103, 0.009997121616580312
 CM = 1.0 / 2.54
+ZOOM_COL = "#D62828"
 
 # Fixed 2019 rank-class score limits (weighted land-days of 2019)
 SMOLDER_LIMITS = np.array([1.0052104, 0.3994284, -0.3149801, -0.6547145, -0.7932806], dtype=np.float64)
@@ -315,6 +317,7 @@ def _cache_one_day(job):
     v = xf[..., ctx["iv_v"]] * v_s + v_m
     ndvi_raw = xf[..., ctx["indvi"]] * nd_s + nd_m
     ndvi = np.where(np.abs(ndvi_raw) < 1e-6, np.nan, ndvi_raw)
+    ndvi_input = np.nan_to_num(ctx["ds_sc"]._ndvi_causal(D + 1, wy0, wx0)[-1], nan=0.0).astype(np.float32)
     frp_mw = np.maximum(np.expm1(xf[..., ctx["ifrp"]] * 5.0), 0.0)
     fuel_yr = np.clip((xf[..., ctx["ifa"]] * (1095.0 / 2.0) + (1095.0 / 2.0)) / 365.25, 0.0, 3.0)
     sm = xs[..., ctx["ism"]] * sm_s + sm_m
@@ -426,6 +429,7 @@ def _cache_one_day(job):
             tmax_map=_downsample_block(tmax, wland, 2),
             ppt_map=_downsample_block(ppt, wland, 2),
             ndvi_map=_downsample_block(ndvi, wland, 2),
+            ndvi_full=ndvi_input.astype(np.float16),
             sm_map=_downsample_block(sm, wland, 2),
             wind_quiver_u=u[qy, qx].astype(np.float16),
             wind_quiver_v=v[qy, qx].astype(np.float16),
@@ -482,6 +486,37 @@ def _cache_one_day(job):
     return sc["key"], ti, date_str, scalars, anim_bundle, static_bundle, slow144_bundle, max_dx
 
 
+def _open_causal_dataset():
+    """Open the causal 2020 DualWindowDataset matching the paper inference configuration."""
+    from smolder.data.zarr_dual_datamodule import DualPatchConfig, DualWindowDataset
+
+    return DualWindowDataset(DualPatchConfig(
+        zarr_paths=("cube_daily_smgrid_2020.zarr",),
+        stats_path="channel_stats_2015_2018.json",
+        slow_cube_path="cube_slow_8day.zarr",
+        day_offset=1826,
+        patch_size=SIZE,
+        samples_per_epoch=1,
+        seed=0,
+        deterministic=True,
+        fast_stores=True,
+        causal_inputs=True,
+        fire_history=True,
+        fire_history_lags=(3, 4, 5),
+        fire_history_distance=True,
+        use_elevation=True,
+        use_slope_aspect=True,
+        use_fuel_age=True,
+        fuel_age_lookback=1095,
+        vpd_source="barra",
+        use_frp=True,
+        use_barra_uv=True,
+        slow_veg="lai500",
+        use_fast_ndvi=True,
+        use_wind_align=True,
+    ))
+
+
 def build_cache(scores_path=DEFAULT_SCORES, cache_path=CACHE):
     """Build multi-scenario 2020 cache for SMOLDER, persistence, frozen XGBoost, and all 18 input groups."""
     import numcodecs.blosc
@@ -525,31 +560,7 @@ def build_cache(scores_path=DEFAULT_SCORES, cache_path=CACHE):
         m20_pix = np.asarray(meta20["pixel"], dtype=np.int64)
         st20 = np.asarray(np.load(xgb_sc20_path)["XGBoost_all_inputs"], dtype=np.float64)
 
-    ds_sc = DualWindowDataset(DualPatchConfig(
-        zarr_paths=("cube_daily_smgrid_2020.zarr",),
-        stats_path="channel_stats_2015_2018.json",
-        slow_cube_path="cube_slow_8day.zarr",
-        day_offset=1826,
-        patch_size=SIZE,
-        samples_per_epoch=1,
-        seed=0,
-        deterministic=True,
-        fast_stores=True,
-        causal_inputs=True,
-        fire_history=True,
-        fire_history_lags=(3, 4, 5),
-        fire_history_distance=True,
-        use_elevation=True,
-        use_slope_aspect=True,
-        use_fuel_age=True,
-        fuel_age_lookback=1095,
-        vpd_source="barra",
-        use_frp=True,
-        use_barra_uv=True,
-        slow_veg="lai500",
-        use_fast_ndvi=True,
-        use_wind_align=True,
-    ))
+    ds_sc = _open_causal_dataset()
     ds_tree = make_tree_dataset(2020)
     lay = ds_sc.channel_layout()
     fl, sl_lay = lay["fast"], lay["slow"]
@@ -668,6 +679,7 @@ def build_cache(scores_path=DEFAULT_SCORES, cache_path=CACHE):
         tmax_map = np.full((n_a, SIZE // 2, SIZE // 2), np.nan, dtype=np.float16)
         ppt_map = np.full((n_a, SIZE // 2, SIZE // 2), np.nan, dtype=np.float16)
         ndvi_map = np.full((n_a, SIZE // 2, SIZE // 2), np.nan, dtype=np.float16)
+        ndvi_full = np.zeros((n_a, SIZE, SIZE), dtype=np.float16)
         sm_map = np.full((n_a, SIZE // 2, SIZE // 2), np.nan, dtype=np.float16)
         wind_quiver_u = np.zeros((n_a, 8, 8), dtype=np.float16)
         wind_quiver_v = np.zeros((n_a, 8, 8), dtype=np.float16)
@@ -695,6 +707,7 @@ def build_cache(scores_path=DEFAULT_SCORES, cache_path=CACHE):
                 tmax_map[ai] = anim_b["tmax_map"]
                 ppt_map[ai] = anim_b["ppt_map"]
                 ndvi_map[ai] = anim_b["ndvi_map"]
+                ndvi_full[ai] = anim_b["ndvi_full"]
                 sm_map[ai] = anim_b["sm_map"]
                 wind_quiver_u[ai] = anim_b["wind_quiver_u"]
                 wind_quiver_v[ai] = anim_b["wind_quiver_v"]
@@ -713,6 +726,12 @@ def build_cache(scores_path=DEFAULT_SCORES, cache_path=CACHE):
         out[p + "tmax_map"] = tmax_map
         out[p + "ppt_map"] = ppt_map
         out[p + "ndvi_map"] = ndvi_map
+        zoom_yx = _pick_zoom_25km(wland, target, recent, ndvi_map)
+        zr0, zc0 = int(zoom_yx[0]), int(zoom_yx[1])
+        ndvi_zoom = ndvi_full[:, zr0:zr0 + ZOOM_SIZE, zc0:zc0 + ZOOM_SIZE].astype(np.float16)
+        out[p + "zoom_yx"] = zoom_yx
+        out[p + "ndvi_zoom"] = ndvi_zoom
+        out[p + "ndvi_zoom_bounds"] = _compute_ndvi_zoom_bounds(ndvi_zoom, wland[zr0:zr0 + ZOOM_SIZE, zc0:zc0 + ZOOM_SIZE])
         out[p + "sm_map"] = sm_map
         out[p + "wind_quiver_u"] = wind_quiver_u
         out[p + "wind_quiver_v"] = wind_quiver_v
@@ -739,6 +758,77 @@ def build_cache(scores_path=DEFAULT_SCORES, cache_path=CACHE):
     os.makedirs(os.path.dirname(os.path.abspath(cache_path)), exist_ok=True)
     np.savez_compressed(cache_path, **out)
     print(f"wrote cache {cache_path} ({os.path.getsize(cache_path) / (1024 * 1024):.2f} MB)", flush=True)
+
+
+def _pick_zoom_25km(land, y_all, rec_all, ndvi_2x):
+    """Select an active interior 25 x 25 km sub-window with strong fire spread and NDVI structure."""
+    fire_sum = y_all.sum(axis=0).astype(np.float32) + 0.5 * rec_all.sum(axis=0).astype(np.float32)
+    best_score, best_yx = -1.0, (96, 96)
+    for r0 in range(30, SIZE - ZOOM_SIZE - 30, 2):
+        for c0 in range(30, SIZE - ZOOM_SIZE - 30, 2):
+            if land[r0:r0 + ZOOM_SIZE, c0:c0 + ZOOM_SIZE].mean() < 0.90:
+                continue
+            fs = float(fire_sum[r0:r0 + ZOOM_SIZE, c0:c0 + ZOOM_SIZE].sum())
+            nd_p = ndvi_2x[:, r0 // 2:(r0 + ZOOM_SIZE) // 2, c0 // 2:(c0 + ZOOM_SIZE) // 2]
+            fin = np.isfinite(nd_p)
+            nd_std = float(np.nanstd(nd_p)) if fin.any() else 0.0
+            score = fs * (1.0 + nd_std)
+            if score > best_score:
+                best_score = score
+                best_yx = (r0, c0)
+    return np.array(best_yx, dtype=np.int32)
+
+
+def _compute_ndvi_zoom_bounds(ndvi_zoom, zoom_land, min_span=0.20):
+    """Fixed per-scenario NDVI color limits so day-to-day vegetation changes stay comparable."""
+    vals = ndvi_zoom[:, zoom_land].astype(np.float32)
+    vals = vals[np.isfinite(vals)]
+    if vals.size == 0:
+        return np.array([0.1, 0.85], dtype=np.float32)
+    lo = float(np.percentile(vals, 2))
+    hi = float(np.percentile(vals, 98))
+    if hi - lo < min_span:
+        mid = 0.5 * (lo + hi)
+        lo = max(0.0, mid - 0.5 * min_span)
+        hi = min(0.92, lo + min_span)
+    lo = max(0.0, round(lo - 0.02, 2))
+    hi = min(0.95, round(hi + 0.02, 2))
+    if hi - lo < min_span:
+        hi = min(0.95, lo + min_span)
+    return np.array([lo, hi], dtype=np.float32)
+
+
+def add_ndvi_zoom_to_cache(cache_path=CACHE):
+    """Add native 1 km (25 x 25 px) causal NDVI model-input cubes and zoom boxes into existing cache."""
+    _configure_causal_env()
+
+    data = dict(np.load(cache_path, allow_pickle=False))
+    sc_list = json.loads(str(data["scenarios_meta"]))
+    ds_sc = _open_causal_dataset()
+    for sc in sc_list:
+        key = sc["key"]
+        p = f"{key}_"
+        land = data[p + "land"]
+        y_all = data[p + "y"]
+        rec_all = data[p + "recent"]
+        ndvi_2x = data[p + "ndvi_map"]
+        zoom_yx = _pick_zoom_25km(land, y_all, rec_all, ndvi_2x)
+        zr0, zc0 = int(zoom_yx[0]), int(zoom_yx[1])
+        offset = int(data[p + "anim_offset"])
+        n_a = int(data[p + "n_anim"])
+        t_days = data[p + "trend_days"]
+        ndvi_zoom = np.zeros((n_a, ZOOM_SIZE, ZOOM_SIZE), dtype=np.float16)
+        for ai in range(n_a):
+            D = int(t_days[offset + ai])
+            nd_raw = np.nan_to_num(ds_sc._ndvi_causal(D + 1, sc["wy0"], sc["wx0"])[-1], nan=0.0).astype(np.float32)
+            ndvi_zoom[ai] = nd_raw[zr0:zr0 + ZOOM_SIZE, zc0:zc0 + ZOOM_SIZE].astype(np.float16)
+        bounds = _compute_ndvi_zoom_bounds(ndvi_zoom, land[zr0:zr0 + ZOOM_SIZE, zc0:zc0 + ZOOM_SIZE])
+        data[p + "zoom_yx"] = zoom_yx
+        data[p + "ndvi_zoom"] = ndvi_zoom
+        data[p + "ndvi_zoom_bounds"] = bounds
+        print(f"added 1 km NDVI zoom for {key}: yx=({zr0}, {zc0}), bounds={bounds.tolist()}", flush=True)
+    np.savez_compressed(cache_path, **data)
+    print(f"updated {cache_path} ({os.path.getsize(cache_path) / (1024 * 1024):.2f} MB)", flush=True)
 
 
 def _stripes(shape, mask):
@@ -817,25 +907,168 @@ def _draw_class_map(ax, land, cls_grid, recent, y, wy0, wx0, title, lat_labels=T
     _finish_geo_map(ax, land, recent, y, wy0, wx0, title, lat_labels, fs, show_scale, wind, wind_scale, wind_width)
 
 
-def _draw_locator_inset(ax, land_overview, sc):
-    ov_rgb = np.where(land_overview[:, :, None], np.array([[[0.88, 0.88, 0.90]]]), np.array([[[0.93, 0.96, 0.98]]]))
+def _draw_zoom_box(ax, r0, c0, box_sz=ZOOM_SIZE, factor=1.0, lw=1.5):
+    """Draw a red square outlining the 25 x 25 km NDVI zoom sub-window."""
+    ax.add_patch(
+        Rectangle(
+            (c0 / factor - 0.5, r0 / factor - 0.5),
+            box_sz / factor,
+            box_sz / factor,
+            edgecolor=ZOOM_COL,
+            facecolor="none",
+            lw=lw,
+            zorder=10,
+        )
+    )
+
+
+def _draw_locator_inset(ax, land_overview, sc, zoom_yx=None):
+    """Draw Australia locator map with 224 x 224 km scenario window and red 25 x 25 km outline."""
+    ov_rgb = np.where(land_overview[:, :, None], np.array([[[0.92, 0.92, 0.93]]]), np.array([[[0.81, 0.88, 0.93]]]))
     ax.imshow(ov_rgb, interpolation="nearest")
-    ax.contour(land_overview.astype(float), levels=[0.5], colors="#505055", linewidths=0.45)
-    ax.add_patch(
-        Rectangle(
-            (sc["wx0"] / 16.0, sc["wy0"] / 16.0), SIZE / 16.0, SIZE / 16.0,
-            edgecolor=sc["badge_col"], facecolor=sc["badge_col"], alpha=0.35, lw=1.2,
+    ax.contour(land_overview.astype(float), levels=[0.5], colors="#40454E", linewidths=0.55)
+    win_x, win_y, win_s = sc["wx0"] / 16.0, sc["wy0"] / 16.0, SIZE / 16.0
+    if zoom_yx is None:
+        ax.add_patch(Rectangle((win_x, win_y), win_s, win_s, edgecolor=ZOOM_COL, facecolor=ZOOM_COL, alpha=0.25, lw=1.4))
+        ax.add_patch(Rectangle((win_x, win_y), win_s, win_s, edgecolor=ZOOM_COL, facecolor="none", lw=1.4))
+    else:
+        ax.add_patch(Rectangle((win_x, win_y), win_s, win_s, edgecolor="#4A5568", facecolor="#4A5568", alpha=0.16, lw=0.9))
+        ax.add_patch(Rectangle((win_x, win_y), win_s, win_s, edgecolor="#4A5568", facecolor="none", lw=0.9))
+        zr0, zc0 = int(zoom_yx[0]), int(zoom_yx[1])
+        zx_c = (sc["wx0"] + zc0 + ZOOM_SIZE * 0.5) / 16.0
+        zy_c = (sc["wy0"] + zr0 + ZOOM_SIZE * 0.5) / 16.0
+        box_ov = max(ZOOM_SIZE / 16.0, 7.5)
+        ax.add_patch(
+            Rectangle(
+                (zx_c - box_ov * 0.5, zy_c - box_ov * 0.5),
+                box_ov,
+                box_ov,
+                edgecolor=ZOOM_COL,
+                facecolor="none",
+                lw=1.8,
+                zorder=8,
+            )
         )
-    )
-    ax.add_patch(
-        Rectangle(
-            (sc["wx0"] / 16.0, sc["wy0"] / 16.0), SIZE / 16.0, SIZE / 16.0,
-            edgecolor=sc["badge_col"], facecolor="none", lw=1.2,
-        )
-    )
     ax.set_xticks([]); ax.set_yticks([])
     for sp in ax.spines.values():
-        sp.set_color("#9A9AA0"); sp.set_linewidth(0.5)
+        sp.set_color("#8D939E"); sp.set_linewidth(0.65)
+
+
+def _draw_scorecard(fig, bbox, n_fire, col_specs, row_specs, weather_str, fs=6.7):
+    """Draw a clean, aligned comparison scorecard for daily fire capture and weather."""
+    ax = fig.add_axes(bbox, facecolor="white")
+    ax.set_xlim(0.0, 1.0)
+    ax.set_ylim(0.0, 1.0)
+    ax.set_xticks([]); ax.set_yticks([])
+    for sp in ax.spines.values():
+        sp.set_color("#9A9AA0"); sp.set_linewidth(0.75)
+
+    # Shaded top header band
+    ax.add_patch(Rectangle((0.0, 0.80), 1.0, 0.20, facecolor="#F3F5F8", edgecolor="none", zorder=1))
+    ax.plot([0.0, 1.0], [0.80, 0.80], color="#CFD5DE", lw=0.7, zorder=2)
+    ax.text(0.035, 0.90, f"Next 3 days: {n_fire:,} fire px".replace(",", " "), fontsize=fs + 0.15, fontweight="bold",
+            color=INK, ha="left", va="center", zorder=3)
+
+    # Column header band with model colors matching maps & line plots
+    col_xs = [0.515, 0.705, 0.895]
+    ax.text(0.035, 0.695, "Fire caught (%)", fontsize=fs - 0.3, fontweight="bold", color="#4A5568", ha="left", va="center", zorder=3)
+    for cx, (cname, ccol) in zip(col_xs, col_specs):
+        ax.text(cx, 0.705, cname, fontsize=fs - 0.2, fontweight="bold", color=ccol, ha="center", va="center", zorder=3)
+        ax.plot([cx - 0.072, cx + 0.072], [0.625, 0.625], color=ccol, lw=1.7, solid_capstyle="butt", zorder=3)
+
+    # 3 aligned metric rows with soft highlight on best model score when n_fire > 0
+    row_ys = [0.515, 0.380, 0.245]
+    tints = {"#5F5F64": "#EFEFF2", "#1A6FAA": "#E8F3FB", "#2E7D4F": "#E8F5ED"}
+    for ry, (rlabel, rvals, is_pct_small) in zip(row_ys, row_specs):
+        ax.text(0.035, ry, rlabel, fontsize=fs - 0.2, color=INK, ha="left", va="center", zorder=3)
+        vmax = max(rvals) if n_fire > 0 else -1.0
+        for cx, val, (_, ccol) in zip(col_xs, rvals, col_specs):
+            is_best = (n_fire > 0) and (vmax > 0.0) and (abs(val - vmax) < 1e-6)
+            if is_best:
+                ax.add_patch(Rectangle((cx - 0.082, ry - 0.056), 0.164, 0.112,
+                                       facecolor=tints.get(ccol, "#F1F3F6"), edgecolor="none", zorder=1))
+            vtxt = f"{_fmt_pct(val)}%" if is_pct_small else f"{val:.0f}%"
+            ax.text(cx, ry, vtxt, fontsize=fs - 0.1, fontweight="bold" if is_best else "normal",
+                    color=INK, ha="center", va="center", zorder=3)
+
+    # Clean bottom weather & fuel strip
+    ax.add_patch(Rectangle((0.0, 0.0), 1.0, 0.165, facecolor="#FAFBFD", edgecolor="none", zorder=1))
+    ax.plot([0.0, 1.0], [0.165, 0.165], color="#CFD5DE", lw=0.65, zorder=2)
+    ax.text(0.035, 0.082, weather_str, fontsize=fs - 0.35, color="#2D3748", ha="left", va="center", zorder=3)
+
+
+def _draw_ndvi_australia_inset(fig, card_bbox, ndvi_zoom, zoom_land, bounds, sc, zoom_yx,
+                               land_overview, title, fs=6.8, layout="mp4"):
+    """Draw framed 25 x 25 km native 1 km NDVI zoom with Australia locator in its corner."""
+    cx0, cy0, cw, ch = card_bbox
+    bg = fig.add_axes(card_bbox, facecolor="white")
+    bg.set_xlim(0.0, 1.0); bg.set_ylim(0.0, 1.0)
+    bg.set_xticks([]); bg.set_yticks([])
+    for sp in bg.spines.values():
+        sp.set_color("#9A9AA0"); sp.set_linewidth(0.75)
+
+    bg.text(0.035, 0.968, title, fontsize=fs + 0.15, fontweight="bold", color=INK, ha="left", va="top")
+
+    vmin, vmax = float(bounds[0]), float(bounds[1])
+    cm_ndvi = plt.get_cmap("YlGn").copy()
+    cm_ndvi.set_bad(OCEAN_BLUE)
+    nd_vals = ndvi_zoom[zoom_land].astype(np.float32)
+    nd_mean = float(np.nanmean(nd_vals)) if nd_vals.size else 0.0
+    nd_lo = float(np.nanmin(nd_vals)) if nd_vals.size else vmin
+    nd_hi = float(np.nanmax(nd_vals)) if nd_vals.size else vmax
+
+    if layout == "mp4":
+        zw = 0.124
+        zh = zw * 10.0 / 5.625  # 179 x 179 px exact square
+        y_z_bot = cy0 + ch - 0.044 - zh
+        ax_z = fig.add_axes([cx0 + 0.010, y_z_bot, zw, zh])
+        cax = fig.add_axes([cx0 + 0.010 + zw + 0.008, y_z_bot + 0.005, 0.009, zh - 0.010])
+        ori = "vertical"
+        # Bigger Australia locator docked cleanly in bottom-right corner of the inset card
+        aw = 0.134
+        ah = 0.184
+        ax_aus = fig.add_axes([cx0 + cw - 0.008 - aw, cy0 + 0.006, aw, ah])
+        bg.text(0.035, 0.378, "Red frame:\n25 x 25 km zoom\n1 px = 1 x 1 km\n"
+                             f"Mean: {nd_mean:.2f}\nRange: {nd_lo:.2f}..{nd_hi:.2f}",
+                fontsize=fs - 0.35, color=INK, ha="left", va="top", linespacing=1.24)
+        bg.text(0.035, 0.036, "Australia locator\n(same red outline)", fontsize=fs - 0.55,
+                color=ZOOM_COL, fontweight="bold", ha="left", va="bottom", linespacing=1.15)
+    else:
+        # GIF inset card: 25x25 km NDVI on top-left + horizontal colorbar; bigger Australia in bottom-right corner
+        fig_w, fig_h = fig.get_size_inches()
+        zw = 0.136
+        zh = zw * fig_w / fig_h
+        ax_z = fig.add_axes([cx0 + 0.010, cy0 + ch - 0.042 - zh, zw, zh])
+        cax = fig.add_axes([cx0 + 0.010, cy0 + 0.072, zw, 0.018])
+        ori = "horizontal"
+        aw = 0.134
+        ah = aw * (218.0 / 257.0) * (fig_w / fig_h)
+        ax_aus = fig.add_axes([cx0 + cw - 0.008 - aw, cy0 + 0.010, aw, min(ah, ch * 0.58)])
+        bg.text(0.545, 0.855, f"Red frame: 25 x 25 km\nMean NDVI: {nd_mean:.2f}\nRange: {nd_lo:.2f}..{nd_hi:.2f}\n1 px = 1 x 1 km",
+                fontsize=fs - 0.45, color=INK, ha="left", va="top", linespacing=1.24)
+        bg.text(0.035, 0.018, "NDVI input", fontsize=fs - 0.65, color="#4A5568", ha="left", va="bottom")
+
+    im = ax_z.imshow(np.ma.masked_where(~zoom_land, ndvi_zoom.astype(np.float32)),
+                     cmap=cm_ndvi, vmin=vmin, vmax=vmax, interpolation="none")
+    if (~zoom_land).any():
+        ax_z.contour(zoom_land.astype(float), levels=[0.5], colors="black", linewidths=0.5)
+    # 5 km scalebar (5 pixels at 1 km resolution)
+    ax_z.plot([1.5, 6.5], [ZOOM_SIZE - 2.2, ZOOM_SIZE - 2.2], color="black", lw=1.6, solid_capstyle="butt", zorder=9)
+    ax_z.text(4.0, ZOOM_SIZE - 3.1, "5 km", color=INK, fontsize=max(fs - 0.5, 6.4), fontweight="bold",
+              ha="center", va="bottom", zorder=9,
+              bbox=dict(boxstyle="square,pad=0.12", facecolor="white", edgecolor="none", alpha=0.88))
+    ax_z.set_xticks([]); ax_z.set_yticks([])
+    for sp in ax_z.spines.values():
+        sp.set_color(ZOOM_COL); sp.set_linewidth(2.0)
+
+    cb = plt.colorbar(im, cax=cax, orientation=ori)
+    mid_v = 0.5 * (vmin + vmax)
+    cb.set_ticks([vmin, mid_v, vmax])
+    cb.set_ticklabels([f"{vmin:.2f}", f"{mid_v:.2f}", f"{vmax:.2f}"])
+    cb.ax.tick_params(labelsize=max(fs - 0.5, 6.4), length=2.0, width=0.5, pad=1.5, colors=INK)
+    cb.outline.set_linewidth(0.5); cb.outline.set_edgecolor("#9A9AA0")
+
+    _draw_locator_inset(ax_aus, land_overview, sc, zoom_yx=zoom_yx)
 
 
 def _draw_scalar_field(ax, arr, land2, cmap_name, vmin, vmax, title="", fs=7.0, cbar_ax=None, cbar_ticks=None):
@@ -947,7 +1180,7 @@ def _draw_slow144_panel(ax, data, sc_key, play_day=None, day_col="#A60E00", fs=7
         ax.set_title(title, fontsize=fs + 0.5, fontweight="bold", color=INK, loc="left", pad=3)
 
 
-def _legend_handles():
+def _legend_handles(include_zoom=True):
     handles = [Patch(facecolor=c, edgecolor="#9A9AA0", lw=0.3, label=w) for c, w in zip(RAMP_WEB[::-1] + [LAND], RISK_WORDS)]
     handles += [
         Patch(facecolor=PAST_FIRE, label="fire of the 3 days before"),
@@ -955,6 +1188,8 @@ def _legend_handles():
         Patch(facecolor=OCEAN_BLUE, edgecolor="#9A9AA0", lw=0.3, label="ocean"),
         wind_legend_handle("10 m wind"),
     ]
+    if include_zoom:
+        handles.append(Patch(facecolor="none", edgecolor=ZOOM_COL, lw=1.6, label="25 x 25 km NDVI zoom"))
     return handles
 
 
@@ -1076,9 +1311,15 @@ def _render_context_intro_frame(data, sc, sc_idx, n_sc, dpi=144):
         ax = fig.add_axes([col_x[ci], row_y[ri], sub_w, sub_h])
         cax = fig.add_axes([col_x[ci] + sub_w + 0.006, row_y[ri], 0.009, sub_h])
         _draw_scalar_field(ax, arr, land2, cm, vlo, vhi, title=ttl, fs=FS, cbar_ax=cax, cbar_ticks=tks)
+        if ci == 2 and ri == 0 and (p + "zoom_yx") in data:
+            zr0, zc0 = data[p + "zoom_yx"]
+            _draw_zoom_box(ax, int(zr0), int(zc0), factor=2.0, lw=1.3)
 
     ax_lc = fig.add_axes([col_x[2], row_y[1], sub_w, sub_h])
     _draw_lc_map(ax_lc, lc_g, title="(f) Land cover (LC100)", fs=FS)
+    if (p + "zoom_yx") in data:
+        zr0, zc0 = data[p + "zoom_yx"]
+        _draw_zoom_box(ax_lc, int(zr0), int(zc0), factor=2.0, lw=1.3)
 
     # ---- Right column: Land cover legend + scenario summary + Australia locator
     lc_handles = [Patch(facecolor=c, edgecolor="#9A9AA0", lw=0.3, label=lbl) for lbl, _, c in LC_GROUPS]
@@ -1107,8 +1348,9 @@ def _render_context_intro_frame(data, sc, sc_idx, n_sc, dpi=144):
         bbox=dict(boxstyle="square,pad=0.30", facecolor="white", edgecolor="black", lw=0.65),
     )
 
-    ax_loc = fig.add_axes([0.815, 0.435, 0.140, 0.195])
-    _draw_locator_inset(ax_loc, data["land_overview"], sc)
+    ax_loc = fig.add_axes([0.790, 0.395, 0.175, 0.245])
+    zoom_yx = data[p + "zoom_yx"] if (p + "zoom_yx") in data else None
+    _draw_locator_inset(ax_loc, data["land_overview"], sc, zoom_yx=zoom_yx)
 
     # ---- Bottom full-width 144-day slow-branch pre-fire drying curve
     ax_h = fig.add_axes([0.056, 0.068, 0.875, 0.255])
@@ -1195,37 +1437,51 @@ def _render_mp4_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=144):
     )
 
     land2 = land.reshape(SIZE // 2, 2, SIZE // 2, 2).any(axis=(1, 3))
+    if (p + "zoom_yx") in data:
+        zoom_yx = data[p + "zoom_yx"]
+        zr0, zc0 = int(zoom_yx[0]), int(zoom_yx[1])
+        ndvi_zoom = data[p + "ndvi_zoom"][ai].astype(np.float32)
+        ndvi_z_bounds = data[p + "ndvi_zoom_bounds"]
+    else:
+        zoom_yx = np.array([96, 96], dtype=np.int32)
+        zr0, zc0 = 96, 96
+        ndvi_zoom = np.repeat(np.repeat(ndvi_thumb, 2, axis=0), 2, axis=1)[zr0:zr0 + ZOOM_SIZE, zc0:zc0 + ZOOM_SIZE]
+        ndvi_z_bounds = np.array([0.1, 0.85], dtype=np.float32)
+    land_zoom = land[zr0:zr0 + ZOOM_SIZE, zc0:zc0 + ZOOM_SIZE]
+    weather_card_str = f"VPD {vpd_kpa:.1f} kPa  |  Tmax {tmax_c:.0f}\u00b0C  |  SM {sm_val:.2f}"
 
     if m["mode"] == "compare":
-        # 4 maps side by side: (a) Fire & wind -> (b) Persistence -> (c) SMOLDER -> (d) XGBoost (ALL with wind arrows)
-        mw, mh = 0.138, 0.138 * 10.0 / 5.625  # ~0.2453 (199 x 199 px)
-        my = 0.584
+        # 4 maps side by side: (a) Fire (3d) & wind -> (b) Persistence -> (c) SMOLDER -> (d) XGBoost
+        mw, mh = 0.120, 0.120 * 10.0 / 5.625  # ~0.2133 (173 x 173 px)
+        my = 0.614
         w_arg = (qu, qv, qs)
+        ax_a = fig.add_axes([0.036, my, mw, mh])
         _draw_truth_map(
-            fig.add_axes([0.042, my, mw, mh]), land, recent, y, sc["wy0"], sc["wx0"],
-            "(a) Fire & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg, wind_scale=44, wind_width=0.0052,
+            ax_a, land, recent, y, sc["wy0"], sc["wx0"],
+            "(a) Fire (3d) & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg, wind_scale=44, wind_width=0.0052,
         )
+        _draw_zoom_box(ax_a, zr0, zc0, factor=1.0, lw=1.4)
         _draw_class_map(
-            fig.add_axes([0.189, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.164, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
             "(b) Persistence (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=44, wind_width=0.0052,
         )
         _draw_class_map(
-            fig.add_axes([0.336, my, mw, mh]), land, sm_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.292, my, mw, mh]), land, sm_cls, recent, y, sc["wy0"], sc["wx0"],
             "(c) SMOLDER (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=44, wind_width=0.0052,
         )
         _draw_class_map(
-            fig.add_axes([0.483, my, mw, mh]), land, xgb_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.420, my, mw, mh]), land, xgb_cls, recent, y, sc["wy0"], sc["wx0"],
             "(d) XGBoost (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=44, wind_width=0.0052,
         )
 
         # Horizontal 3-column legend neatly tucked under the 4 map columns
         fig.legend(
-            handles=_legend_handles(), loc="upper left", bbox_to_anchor=(0.042, 0.538),
-            ncol=3, frameon=False, fontsize=6.9, handlelength=1.05, labelspacing=0.14,
-            handletextpad=0.38, columnspacing=1.05, borderaxespad=0.0,
+            handles=_legend_handles(include_zoom=True), loc="upper left", bbox_to_anchor=(0.034, 0.562),
+            ncol=3, frameon=False, fontsize=6.7, handlelength=1.05, labelspacing=0.14,
+            handletextpad=0.36, columnspacing=0.90, borderaxespad=0.0,
         )
 
-        # 3 cols x 2 rows = 6 dynamic spatial inputs
+        # 3 cols x 2 rows = 6 dynamic spatial inputs (224 km window, with red 25 km zoom frame on NDVI)
         drivers = [
             ("(e1) FRP", np.log1p(frp_thumb), "inferno_r", 0.0, 5.0),
             ("(e2) VPD (kPa)", vpd_thumb, "YlOrBr", 0.3, 4.5),
@@ -1234,48 +1490,60 @@ def _render_mp4_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=144):
             ("(e5) NDVI", ndvi_thumb, "YlGn", 0.1, 0.85),
             ("(e6) Soil moist.", sm_thumb, "PuBu", 0.0, 0.85),
         ]
-        sw, sh = 0.068, 0.068 * 10.0 / 5.625  # ~0.121 (98 x 98 px)
+        sw, sh = 0.055, 0.055 * 10.0 / 5.625  # ~0.0978 (79 x 79 px)
         d_coords = [
-            (0.640, 0.708), (0.716, 0.708), (0.792, 0.708),
-            (0.640, 0.538), (0.716, 0.538), (0.792, 0.538),
+            (0.556, 0.730), (0.618, 0.730), (0.680, 0.730),
+            (0.556, 0.604), (0.618, 0.604), (0.680, 0.604),
         ]
-        for (mx, my_i), (mtitle, marr, mcmap, vmin, vmax) in zip(d_coords, drivers):
-            _draw_scalar_field(fig.add_axes([mx, my_i, sw, sh]), marr, land2, mcmap, vmin, vmax, title=mtitle, fs=FS)
+        for idx_i, ((mx, my_i), (mtitle, marr, mcmap, vmin, vmax)) in enumerate(zip(d_coords, drivers)):
+            ax_in = fig.add_axes([mx, my_i, sw, sh])
+            _draw_scalar_field(ax_in, marr, land2, mcmap, vmin, vmax, title=mtitle, fs=6.6)
+            if idx_i == 4:
+                _draw_zoom_box(ax_in, zr0, zc0, factor=2.0, lw=1.25)
 
-        score_lines = (
-            f"Next 3d: {n_fire} px\n"
-            f"Pers / SM / XGB\n"
-            f"Red: {_fmt_pct(p_red)}/{_fmt_pct(s_red)}/{_fmt_pct(x_red)}%\n"
-            f"Any: {p_any:.0f}/{s_any:.0f}/{x_any:.0f}%\n"
-            f"F2: {p_catch:.0f}/{s_catch:.0f}/{x_catch:.0f}%\n"
-            f"VPD {vpd_kpa:.1f} | {tmax_c:.0f}\u00b0C"
+        _draw_scorecard(
+            fig, [0.556, 0.404, 0.184, 0.180], n_fire,
+            col_specs=[("Pers.", PERSIST_COL), ("SMOLDER", ACCENT), ("XGB", TREE_COL)],
+            row_specs=[
+                ("Red (top 0.1%)", (p_red, s_red, x_red), True),
+                ("Any risk colour", (p_any, s_any, x_any), False),
+                ("At F2 cutoff", (p_catch, s_catch, x_catch), False),
+            ],
+            weather_str=weather_card_str,
+            fs=6.5,
         )
-        fig.text(
-            0.870, 0.828, score_lines, fontsize=6.9, color=INK, va="top", linespacing=1.24,
-            bbox=dict(boxstyle="square,pad=0.22", facecolor="white", edgecolor="black", lw=0.65),
+        _draw_ndvi_australia_inset(
+            fig, [0.750, 0.400, 0.238, 0.464],
+            ndvi_zoom, land_zoom, ndvi_z_bounds, sc, zoom_yx, data["land_overview"],
+            title="(f) 25 x 25 km NDVI input (1 km px)", fs=6.7, layout="mp4",
         )
-        ax_map = fig.add_axes([0.882, 0.485, 0.088, 0.128])
-        _draw_locator_inset(ax_map, data["land_overview"], sc)
     else:
         # Standalone spotlight (e.g. --model xgboost): 3 maps side by side (Fire & wind, Persistence, XGBoost), all with wind arrows
         m_cls = data[p + m["cls_key"]][ai]
         m_red = float(data[p + m["red_key"]][ti])
         m_any = float(data[p + m["any_key"]][ti])
         m_catch = float(data[p + m["catch_key"]][ti])
-        mw, mh = 0.166, 0.166 * 10.0 / 5.625
-        my = 0.520
+        mw, mh = 0.144, 0.144 * 10.0 / 5.625  # ~0.2560 (207 x 207 px)
+        my = 0.580
         w_arg = (qu, qv, qs)
+        ax_a = fig.add_axes([0.036, my, mw, mh])
         _draw_truth_map(
-            fig.add_axes([0.042, my, mw, mh]), land, recent, y, sc["wy0"], sc["wx0"],
-            "(a) Fire & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg,
+            ax_a, land, recent, y, sc["wy0"], sc["wx0"],
+            "(a) Fire (3d) & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg,
         )
+        _draw_zoom_box(ax_a, zr0, zc0, factor=1.0, lw=1.45)
         _draw_class_map(
-            fig.add_axes([0.218, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.188, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
             "(b) Persistence (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg,
         )
         _draw_class_map(
-            fig.add_axes([0.394, my, mw, mh]), land, m_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.340, my, mw, mh]), land, m_cls, recent, y, sc["wy0"], sc["wx0"],
             f"(c) {m['label']} (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg,
+        )
+        fig.legend(
+            handles=_legend_handles(include_zoom=True), loc="upper left", bbox_to_anchor=(0.034, 0.532),
+            ncol=3, frameon=False, fontsize=6.7, handlelength=1.05, labelspacing=0.14,
+            handletextpad=0.36, columnspacing=0.90, borderaxespad=0.0,
         )
         drivers = [
             ("(d1) FRP", np.log1p(frp_thumb), "inferno_r", 0.0, 5.0),
@@ -1285,31 +1553,33 @@ def _render_mp4_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=144):
             ("(d5) NDVI", ndvi_thumb, "YlGn", 0.1, 0.85),
             ("(d6) Soil moist.", sm_thumb, "PuBu", 0.0, 0.85),
         ]
-        sw, sh = 0.068, 0.068 * 10.0 / 5.625
+        sw, sh = 0.064, 0.064 * 10.0 / 5.625  # ~0.1138 (92 x 92 px)
         d_coords = [
-            (0.578, 0.694), (0.654, 0.694), (0.730, 0.694),
-            (0.578, 0.520), (0.654, 0.520), (0.730, 0.520),
+            (0.506, 0.720), (0.582, 0.720), (0.658, 0.720),
+            (0.506, 0.580), (0.582, 0.580), (0.658, 0.580),
         ]
-        for (mx, my_i), (mtitle, marr, mcmap, vmin, vmax) in zip(d_coords, drivers):
-            _draw_scalar_field(fig.add_axes([mx, my_i, sw, sh]), marr, land2, mcmap, vmin, vmax, title=mtitle, fs=FS)
-        fig.legend(
-            handles=_legend_handles(), loc="upper left", bbox_to_anchor=(0.808, 0.865),
-            frameon=False, fontsize=6.9, handlelength=1.05, labelspacing=0.17, handletextpad=0.40,
-            borderaxespad=0.0,
+        for idx_i, ((mx, my_i), (mtitle, marr, mcmap, vmin, vmax)) in enumerate(zip(d_coords, drivers)):
+            ax_in = fig.add_axes([mx, my_i, sw, sh])
+            _draw_scalar_field(ax_in, marr, land2, mcmap, vmin, vmax, title=mtitle, fs=FS)
+            if idx_i == 4:
+                _draw_zoom_box(ax_in, zr0, zc0, factor=2.0, lw=1.3)
+
+        _draw_scorecard(
+            fig, [0.506, 0.404, 0.228, 0.160], n_fire,
+            col_specs=[("Pers.", PERSIST_COL), (m["short"], m["line_col"]), ("SMOLDER", ACCENT)],
+            row_specs=[
+                ("Red (top 0.1%)", (p_red, m_red, s_red), True),
+                ("Any risk colour", (p_any, m_any, s_any), False),
+                ("At F2 cutoff", (p_catch, m_catch, s_catch), False),
+            ],
+            weather_str=weather_card_str,
+            fs=6.6,
         )
-        score_lines = (
-            f"Next 3d: {n_fire} px\n"
-            f"Pers / {m['short']} / SM\n"
-            f"Red: {_fmt_pct(p_red)}/{_fmt_pct(m_red)}/{_fmt_pct(s_red)}%\n"
-            f"Any: {p_any:.0f}/{m_any:.0f}/{s_any:.0f}%\n"
-            f"F2: {p_catch:.0f}/{m_catch:.0f}/{s_catch:.0f}%\n"
-            f"VPD {vpd_kpa:.1f} | {tmax_c:.0f}\u00b0C | {ppt_mm:.0f}mm"
+        _draw_ndvi_australia_inset(
+            fig, [0.750, 0.400, 0.238, 0.464],
+            ndvi_zoom, land_zoom, ndvi_z_bounds, sc, zoom_yx, data["land_overview"],
+            title="(e) 25 x 25 km NDVI input (1 km px)", fs=6.7, layout="mp4",
         )
-        fig.text(
-            0.808, 0.628, score_lines, fontsize=6.9, color=INK, va="top", linespacing=1.22,
-            bbox=dict(boxstyle="square,pad=0.22", facecolor="white", edgecolor="black", lw=0.65),
-        )
-        _draw_locator_inset(fig.add_axes([0.922, 0.415, 0.064, 0.092]), data["land_overview"], sc)
 
     # ---- Lower 2 x 2 Synchronized White Trend Dashboard
     xs = np.arange(len(dates))
@@ -1342,7 +1612,7 @@ def _render_mp4_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=144):
     ax_d.set_ylabel("Caught (%)", fontsize=FS, color=INK)
     _clean_trend_axis(ax_d, dates, show_xticklabels=False, fs=FS)
     _add_playhead(ax_d)
-    ch_tags = ("f", "g", "h", "i") if m["mode"] == "compare" else ("e", "f", "g", "h")
+    ch_tags = ("g", "h", "i", "j") if m["mode"] == "compare" else ("f", "g", "h", "i")
     ax_d.legend(loc="upper left", ncol=3, frameon=False, fontsize=FS, handlelength=1.2, columnspacing=0.9, borderaxespad=0.2)
     ax_d.set_title(f"({ch_tags[0]}) Daily share of fire caught (2019 F2) & burned area", fontsize=7.6, fontweight="bold", color=INK, loc="left", pad=3)
 
@@ -1452,10 +1722,24 @@ def _render_gif_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=150):
 
     FS = 7.4
     w_arg = (qu, qv, qs)
+    if (p + "zoom_yx") in data:
+        zoom_yx = data[p + "zoom_yx"]
+        zr0, zc0 = int(zoom_yx[0]), int(zoom_yx[1])
+        ndvi_zoom = data[p + "ndvi_zoom"][ai].astype(np.float32)
+        ndvi_z_bounds = data[p + "ndvi_zoom_bounds"]
+    else:
+        zoom_yx = np.array([96, 96], dtype=np.int32)
+        zr0, zc0 = 96, 96
+        ndvi_thumb = data[p + "ndvi_map"][ai].astype(np.float32)
+        ndvi_zoom = np.repeat(np.repeat(ndvi_thumb, 2, axis=0), 2, axis=1)[zr0:zr0 + ZOOM_SIZE, zc0:zc0 + ZOOM_SIZE]
+        ndvi_z_bounds = np.array([0.1, 0.85], dtype=np.float32)
+    land_zoom = land[zr0:zr0 + ZOOM_SIZE, zc0:zc0 + ZOOM_SIZE]
+    weather_card_str = f"VPD {vpd_kpa:.1f} kPa  |  Tmax {tmax_c:.0f}\u00b0C  |  SM {sm_val:.2f}"
+
     if m["mode"] == "compare":
         # 9.60 x 4.50 in @ 150 dpi = exact 1440 x 675 px (>= 1200 px wide)
         fig = plt.figure(figsize=(9.60, 4.50), dpi=dpi, facecolor="white")
-        fig.text(0.040, 0.946, m["gif_title"], fontsize=10.2, fontweight="bold", color=INK, va="center")
+        fig.text(0.036, 0.946, m["gif_title"], fontsize=10.2, fontweight="bold", color=INK, va="center")
         fig.text(
             0.470, 0.946, f"{sc_idx + 1}/{n_sc}: {sc['title']}",
             fontsize=7.6, fontweight="bold", color="white", va="center",
@@ -1464,59 +1748,68 @@ def _render_gif_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=150):
         lat_c = LAT0 - (sc["wy0"] + SIZE / 2) * PXLAT
         lon_c = LON0 + (sc["wx0"] + SIZE / 2) * PXLON
         fig.text(
-            0.040, 0.892,
+            0.036, 0.892,
             f"{sc['subtitle']} ({abs(lat_c):.1f}\u00b0 S, {lon_c:.1f}\u00b0 E; 224 x 224 km)  |  {kg_label}  |  "
             f"Wind {wind_ms:.1f} m/s toward {wind_to}",
             fontsize=7.5, color=INK, va="center",
         )
         day_col = "#A60E00" if n_fire >= 200 else ACCENT
         fig.text(
-            0.982, 0.922, f"{date_str} ({ai + 1}/{n_anim})",
+            0.986, 0.922, f"{date_str} ({ai + 1}/{n_anim})",
             fontsize=8.3, fontweight="bold", color="white", ha="right", va="center",
             bbox=dict(boxstyle="square,pad=0.26", facecolor=day_col, edgecolor="none"),
         )
 
-        mw = 0.182
-        mh = mw * 9.60 / 4.50  # 0.3883 (262 x 262 px)
-        my = 0.398
+        mw = 0.155
+        mh = mw * 9.60 / 4.50  # 0.3307 (223 x 223 px)
+        my = 0.440
+        ax_a = fig.add_axes([0.036, my, mw, mh])
         _draw_truth_map(
-            fig.add_axes([0.040, my, mw, mh]), land, recent, y, sc["wy0"], sc["wx0"],
-            "(a) Fire & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg, wind_scale=42, wind_width=0.0050,
+            ax_a, land, recent, y, sc["wy0"], sc["wx0"],
+            "(a) Fire (3d) & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg, wind_scale=42, wind_width=0.0050,
         )
+        _draw_zoom_box(ax_a, zr0, zc0, factor=1.0, lw=1.45)
         _draw_class_map(
-            fig.add_axes([0.233, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.198, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
             "(b) Persistence (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=42, wind_width=0.0050,
         )
         _draw_class_map(
-            fig.add_axes([0.426, my, mw, mh]), land, sm_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.360, my, mw, mh]), land, sm_cls, recent, y, sc["wy0"], sc["wx0"],
             "(c) SMOLDER (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=42, wind_width=0.0050,
         )
         _draw_class_map(
-            fig.add_axes([0.619, my, mw, mh]), land, xgb_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.522, my, mw, mh]), land, xgb_cls, recent, y, sc["wy0"], sc["wx0"],
             "(d) XGBoost (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg, wind_scale=42, wind_width=0.0050,
         )
 
-        score_lines = (
-            f"Next 3d fire: {n_fire} px\n"
-            f"Pers / SM / XGB:\n"
-            f"  Red: {_fmt_pct(p_red)}/{_fmt_pct(s_red)}/{_fmt_pct(x_red)}%\n"
-            f"  Any: {p_any:.0f}/{s_any:.0f}/{x_any:.0f}%\n"
-            f"  F2: {p_catch:.0f}/{s_catch:.0f}/{x_catch:.0f}%\n"
-            f"VPD {vpd_kpa:.1f} | {tmax_c:.0f}\u00b0C\n"
-            f"FRP {frp_gw:.0f} GW | SM {sm_val:.2f}"
+        _draw_scorecard(
+            fig, [0.692, 0.624, 0.296, 0.228], n_fire,
+            col_specs=[("Pers.", PERSIST_COL), ("SMOLDER", ACCENT), ("XGB", TREE_COL)],
+            row_specs=[
+                ("Red (top 0.1%)", (p_red, s_red, x_red), True),
+                ("Any risk colour", (p_any, s_any, x_any), False),
+                ("At F2 cutoff", (p_catch, s_catch, x_catch), False),
+            ],
+            weather_str=weather_card_str,
+            fs=6.8,
         )
-        fig.text(
-            0.816, 0.788, score_lines, fontsize=7.0, color=INK, va="top", linespacing=1.24,
-            bbox=dict(boxstyle="square,pad=0.24", facecolor="white", edgecolor="black", lw=0.65),
+        _draw_ndvi_australia_inset(
+            fig, [0.692, 0.150, 0.296, 0.456],
+            ndvi_zoom, land_zoom, ndvi_z_bounds, sc, zoom_yx, data["land_overview"],
+            title="(e) 25 x 25 km NDVI input (1 km px)", fs=6.8, layout="gif",
         )
-        _draw_locator_inset(fig.add_axes([0.835, 0.345, 0.130, 0.195]), data["land_overview"], sc)
+        fig.legend(
+            handles=_legend_handles(include_zoom=True), loc="lower center", ncol=3, frameon=False, fontsize=FS - 0.35,
+            handlelength=1.1, handletextpad=0.38, columnspacing=1.05, labelspacing=0.22,
+            bbox_to_anchor=(0.355, 0.015),
+        )
     else:
-        fig = plt.figure(figsize=(9.20, 4.50), dpi=dpi, facecolor="white")
+        fig = plt.figure(figsize=(9.40, 4.50), dpi=dpi, facecolor="white")
         m_cls = data[p + m["cls_key"]][ai]
         m_red = float(data[p + m["red_key"]][ti])
         m_any = float(data[p + m["any_key"]][ti])
         m_catch = float(data[p + m["catch_key"]][ti])
-        fig.text(0.042, 0.946, m["gif_title"], fontsize=10.5, fontweight="bold", color=INK, va="center")
+        fig.text(0.038, 0.946, m["gif_title"], fontsize=10.5, fontweight="bold", color=INK, va="center")
         fig.text(
             0.440, 0.946, f"{sc_idx + 1}/{n_sc}: {sc['title']}",
             fontsize=7.8, fontweight="bold", color="white", va="center",
@@ -1525,52 +1818,55 @@ def _render_gif_frame(data, sc, sc_idx, n_sc, ai, model_name, dpi=150):
         lat_c = LAT0 - (sc["wy0"] + SIZE / 2) * PXLAT
         lon_c = LON0 + (sc["wx0"] + SIZE / 2) * PXLON
         fig.text(
-            0.042, 0.892,
+            0.038, 0.892,
             f"{sc['subtitle']} ({abs(lat_c):.1f}\u00b0 S, {lon_c:.1f}\u00b0 E; 224 x 224 km)  |  {kg_label}  |  "
             f"Wind {wind_ms:.1f} m/s toward {wind_to}",
             fontsize=7.6, color=INK, va="center",
         )
         day_col = "#A60E00" if n_fire >= 200 else ACCENT
         fig.text(
-            0.980, 0.922, f"{date_str} ({ai + 1}/{n_anim})",
+            0.986, 0.922, f"{date_str} ({ai + 1}/{n_anim})",
             fontsize=8.5, fontweight="bold", color="white", ha="right", va="center",
             bbox=dict(boxstyle="square,pad=0.28", facecolor=day_col, edgecolor="none"),
         )
-        mw = 0.224
-        mh = mw * 9.20 / 4.50
-        my = 0.345
+        mw = 0.194
+        mh = mw * 9.40 / 4.50  # 0.4052 (274 x 274 px)
+        my = 0.376
+        ax_a = fig.add_axes([0.038, my, mw, mh])
         _draw_truth_map(
-            fig.add_axes([0.042, my, mw, mh]), land, recent, y, sc["wy0"], sc["wx0"],
-            "(a) Fire & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg,
+            ax_a, land, recent, y, sc["wy0"], sc["wx0"],
+            "(a) Fire (3d) & 10 m wind", lat_labels=True, fs=FS, show_scale=True, wind=w_arg,
         )
+        _draw_zoom_box(ax_a, zr0, zc0, factor=1.0, lw=1.5)
         _draw_class_map(
-            fig.add_axes([0.282, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.242, my, mw, mh]), land, p_cls, recent, y, sc["wy0"], sc["wx0"],
             "(b) Persistence (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg,
         )
         _draw_class_map(
-            fig.add_axes([0.522, my, mw, mh]), land, m_cls, recent, y, sc["wy0"], sc["wx0"],
+            fig.add_axes([0.446, my, mw, mh]), land, m_cls, recent, y, sc["wy0"], sc["wx0"],
             f"(c) {m['label']} (2019)", lat_labels=False, fs=FS, show_scale=False, wind=w_arg,
         )
-        score_lines = (
-            f"Next 3d fire: {n_fire} px\n"
-            f"Pers / {m['short']} / SM:\n"
-            f"  Red: {_fmt_pct(p_red)}/{_fmt_pct(m_red)}/{_fmt_pct(s_red)}%\n"
-            f"  Any: {p_any:.0f}/{m_any:.0f}/{s_any:.0f}%\n"
-            f"  F2: {p_catch:.0f}/{m_catch:.0f}/{s_catch:.0f}%\n"
-            f"VPD {vpd_kpa:.1f} | Tmax {tmax_c:.0f}\u00b0C\n"
-            f"FRP {frp_gw:.0f} GW | SM {sm_val:.2f}"
+        _draw_scorecard(
+            fig, [0.660, 0.624, 0.326, 0.228], n_fire,
+            col_specs=[("Pers.", PERSIST_COL), (m["short"], m["line_col"]), ("SMOLDER", ACCENT)],
+            row_specs=[
+                ("Red (top 0.1%)", (p_red, m_red, s_red), True),
+                ("Any risk colour", (p_any, m_any, s_any), False),
+                ("At F2 cutoff", (p_catch, m_catch, s_catch), False),
+            ],
+            weather_str=weather_card_str,
+            fs=6.9,
         )
-        fig.text(
-            0.768, 0.790, score_lines, fontsize=7.0, color=INK, va="top", linespacing=1.24,
-            bbox=dict(boxstyle="square,pad=0.26", facecolor="white", edgecolor="black", lw=0.65),
+        _draw_ndvi_australia_inset(
+            fig, [0.660, 0.150, 0.326, 0.456],
+            ndvi_zoom, land_zoom, ndvi_z_bounds, sc, zoom_yx, data["land_overview"],
+            title="(d) 25 x 25 km NDVI input (1 km px)", fs=6.9, layout="gif",
         )
-        _draw_locator_inset(fig.add_axes([0.805, 0.255, 0.135, 0.205]), data["land_overview"], sc)
-
-    fig.legend(
-        handles=_legend_handles(), loc="lower center", ncol=4, frameon=False, fontsize=FS - 0.2,
-        handlelength=1.1, handletextpad=0.40, columnspacing=1.15, labelspacing=0.22,
-        bbox_to_anchor=(0.50, 0.010),
-    )
+        fig.legend(
+            handles=_legend_handles(include_zoom=True), loc="lower center", ncol=3, frameon=False, fontsize=FS - 0.3,
+            handlelength=1.1, handletextpad=0.38, columnspacing=1.05, labelspacing=0.22,
+            bbox_to_anchor=(0.340, 0.014),
+        )
 
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=dpi, facecolor="white")
@@ -1818,7 +2114,7 @@ def _render_scenario_strip(data, sc_list, out_path, model_name):
                 ax3.legend(h1 + h2, l1 + l2, loc="upper left", ncol=2, frameon=False, fontsize=6.5, columnspacing=0.7, borderaxespad=0.2)
 
     fig.legend(
-        handles=_legend_handles(), loc="lower center", ncol=3, frameon=False, fontsize=FS,
+        handles=_legend_handles(include_zoom=False), loc="lower center", ncol=3, frameon=False, fontsize=FS,
         handlelength=1.2, handletextpad=0.45, columnspacing=1.35, labelspacing=0.28,
         bbox_to_anchor=(0.50, 0.004),
     )
@@ -2043,6 +2339,7 @@ def render(cache_path=CACHE, out_dir=HERE, scenario_filter=None, model_name="com
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", action="store_true", help="Build multi-scenario cache from stored SMOLDER, persistence, frozen XGBoost, and all model inputs")
+    parser.add_argument("--add-ndvi-zoom", action="store_true", help="Patch native 1 km (25 x 25 px) causal NDVI zoom arrays into existing cache")
     parser.add_argument("--model", choices=("compare", "xgboost", "smolder", "all"), default="compare", help="Model view to render (compare = 3-way SMOLDER vs XGBoost vs Persistence; all = compare + xgboost)")
     parser.add_argument("--scenario", type=str, default=None, help="Optional single scenario key to render")
     parser.add_argument("--preview", action="store_true", help="Render representative frames per scenario into --out-dir")
@@ -2050,6 +2347,8 @@ def main():
     args = parser.parse_args()
     if args.cache:
         build_cache()
+    elif args.add_ndvi_zoom:
+        add_ndvi_zoom_to_cache()
     else:
         models = ("compare", "xgboost") if args.model == "all" else (args.model,)
         for m in models:
