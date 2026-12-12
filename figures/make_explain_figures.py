@@ -25,7 +25,7 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
-from style_smolder import ACCENT, ACCENT2, INK, MUTED, PANEL_BG, new_figure, style_axes
+from style_smolder import ACCENT, ACCENT2, FIG_BG, INK, MODEL_NAME, MUTED, PANEL_BG, new_figure, style_axes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.environ.get("EXPLAIN_DIR", os.path.join(HERE, "..", "results"))       # a run's explain_2020*
@@ -118,7 +118,7 @@ def importance():
             s.set_visible(False)
         ax.tick_params(length=0)
     fig.suptitle("What decides the top-1 % risk area", fontsize=14, fontweight="bold", color=INK, y=1.02)
-    fig.savefig(os.path.join(FIG_OUT, "fig_explain_importance.png"), dpi=250, bbox_inches="tight", facecolor="white")
+    fig.savefig(os.path.join(FIG_OUT, "fig_explain_importance.png"), dpi=250, bbox_inches="tight", facecolor=FIG_BG)
     print("wrote fig_explain_importance.png")
 
 
@@ -190,10 +190,10 @@ def conditions(pixels):
                     q = _wquantile(p[var].values[m], p.w.values[m], [0.25, 0.5, 0.75])
                     quartiles.setdefault(var, {}).setdefault(clim, {})[cls] = [float(v) for v in q] + [int(m.sum())]
 
-    rows = [("hit", "Fire that SMOLDER caught"), ("miss", "Fire that SMOLDER missed"),
+    rows = [("hit", f"Fire that {MODEL_NAME} caught"), ("miss", f"Fire that {MODEL_NAME} missed"),
             ("false_alarm", "False alarms"), ("background", "All other land")]
-    bands = [("under 3 km", 0, 3, "#A5482F", "white"), ("3 to 10 km", 3, 10, "#D9976A", INK),
-             ("over 10 km", 10, np.inf, "#EEE4D8", INK)]
+    bands = [("under 3 km", 0, 3, "#A5482F", "white"), ("3 to 10 km", 3, 10, "#D9976A", "#1A202C"),
+             ("over 10 km", 10, np.inf, "#EEE4D8", "#1A202C")]
     fig = plt.figure(figsize=(PW, 1.9))
     a = fig.add_axes([0.2, 0.2, 0.77, 0.58])
     yy = np.arange(len(rows))[::-1]
@@ -205,7 +205,7 @@ def conditions(pixels):
         for _, lo, hi, col, tc in bands:
             sh = 100 * w[(d[m] >= lo) & ((d[m] < hi) | np.isinf(hi))].sum() / w.sum()
             shares[cls].append(sh)
-            a.barh(y, sh, left=left, height=0.68, color=col, edgecolor="white", lw=0.6, zorder=3)
+            a.barh(y, sh, left=left, height=0.68, color=col, edgecolor=FIG_BG, lw=0.6, zorder=3)
             if sh >= 6:
                 a.text(left + sh / 2, y, f"{sh:.0f} %", ha="center", va="center", fontsize=6.5, color=tc, zorder=4)
             left += sh
@@ -220,7 +220,7 @@ def conditions(pixels):
                frameon=False, handlelength=1.2, columnspacing=1.6,
                title="Distance to the nearest fire detected on the issue day or the two days before",
                title_fontsize=6.5, alignment="left")
-    fig.savefig(os.path.join(FIG_OUT, "fig_explain_conditions.png"), dpi=PDPI, facecolor="white")
+    fig.savefig(os.path.join(FIG_OUT, "fig_explain_conditions.png"), dpi=PDPI, facecolor=FIG_BG)
     plt.close(fig)
     print("wrote fig_explain_conditions.png; distance shares (%):",
           {c: [round(v, 1) for v in s_] for c, s_ in shares.items()})
@@ -289,7 +289,7 @@ def prefire(pixels, n_boot=1000, draw=False):
         out[prefix] = dict(x=x.tolist(), mean=mean.tolist(), ci95_lo=lo.tolist(), ci95_hi=hi.tolist(),
                            n_patches=int(len(D)))
     if draw:
-        fig.savefig(os.path.join(FIG_OUT, "fig_explain_prefire_allfire.png"), dpi=PDPI, facecolor="white")
+        fig.savefig(os.path.join(FIG_OUT, "fig_explain_prefire_allfire.png"), dpi=PDPI, facecolor=FIG_BG)
         print("wrote fig_explain_prefire_allfire.png")
     plt.close(fig)
     return out
@@ -317,10 +317,10 @@ def _prefire_figure(S, title, out, bins_end_on_issue_day=False):
                 ax.set_xlabel("Days before the issue day", fontsize=9.5, color=INK)
             style_axes(ax)
             if r == 0 and c == 0:
-                ax.legend(fontsize=8.8, loc="upper left", frameon=True, facecolor="white", edgecolor=MUTED)
+                ax.legend(fontsize=8.8, loc="upper left", frameon=True, facecolor=FIG_BG, edgecolor=MUTED)
     fig.suptitle(title, fontsize=14, fontweight="bold", color=INK, y=1.0)
     fig.tight_layout(rect=(0, 0.01, 1, 0.99))
-    fig.savefig(os.path.join(FIG_OUT, out), dpi=220, bbox_inches="tight", facecolor="white")
+    fig.savefig(os.path.join(FIG_OUT, out), dpi=220, bbox_inches="tight", facecolor=FIG_BG)
     print("wrote", out)
 
 
@@ -335,7 +335,8 @@ def prefire_by_outcome(pixels, n_boot=500):
     p = pd.read_csv(pixels)
     p["w"] = _weights(p)
     rng = np.random.default_rng(0)
-    lines = [("hit", "fire SMOLDER caught", "#0E8C6E", "-"), ("miss", "fire SMOLDER missed", "#C2185B", "-"),
+    lines = [("hit", f"fire {MODEL_NAME} caught" if MODEL_NAME == "SMOLDER" else f"fire caught by {MODEL_NAME}", "#0E8C6E", "-"),
+             ("miss", f"fire {MODEL_NAME} missed" if MODEL_NAME == "SMOLDER" else f"fire missed by {MODEL_NAME}", "#C2185B", "-"),
              ("false_alarm", "false alarms", "#DB8A0A", (0, (4, 2)))]
     six = "ndvi_d00" in p.columns and "tmax_d00" in p.columns
     traj = TRAJ_SIX if six else TRAJ_PAPER
@@ -391,7 +392,7 @@ def prefire_by_outcome(pixels, n_boot=500):
     fig.legend(h, l, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.0), handlelength=2.2)
     if six:
         print("drew six panels (NDVI and maximum air temperature included)")
-    fig.savefig(os.path.join(FIG_OUT, "fig_explain_prefire.png"), dpi=PDPI, facecolor="white")
+    fig.savefig(os.path.join(FIG_OUT, "fig_explain_prefire.png"), dpi=PDPI, facecolor=FIG_BG)
     plt.close(fig)
     print("wrote fig_explain_prefire.png (by outcome)")
     return out

@@ -26,7 +26,7 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from style_smolder import ACCENT, ACCENT2, INK, MUTED, new_figure, style_axes
+from style_smolder import ACCENT, ACCENT2, FIG_BG, INK, MUTED, new_figure, style_axes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RUNS = os.path.join(HERE, "..", "results", "experiments", "final")
@@ -91,7 +91,7 @@ handles = [Line2D([], [], color=ACCENT, lw=1.5, label="training loss"),
            Line2D([], [], color=INK, lw=1.3, ls="--", label="validation loss"),
            Line2D([], [], color=WEIGHT, lw=1.2, label="fire weight (right axis)"),
            Patch(facecolor="#D9D9DE", label="Dice loss also on")]
-axA.legend(handles=handles, loc="upper right", fontsize=FS, frameon=True, facecolor="white", edgecolor=MUTED,
+axA.legend(handles=handles, loc="upper right", fontsize=FS, frameon=True, facecolor=FIG_BG, edgecolor=MUTED,
            framealpha=0.95, borderpad=0.4, handlelength=1.6, labelspacing=0.3)
 axL.plot(F.index, F.lr * 1e4, "-", color=GREY, lw=1.2)
 axL.set_ylim(-0.4, 3.6); axL.set_yticks([0, 3])
@@ -102,16 +102,16 @@ axA.tick_params(labelbottom=False)
 # ---- (b) validation AP
 axB.plot(A.index, A.val_ap, "--", color=GREY, lw=1.3, zorder=3)
 axB.plot(F.index, F.val_ap, "-", color=ACCENT, lw=1.5, zorder=4)
-axB.scatter(SWA, F.val_ap.loc[SWA], s=26, facecolor=ACCENT2, edgecolor="white", linewidth=0.7, zorder=6)
+axB.scatter(SWA, F.val_ap.loc[SWA], s=26, facecolor=ACCENT2, edgecolor=FIG_BG, linewidth=0.7, zorder=6)
 axB.axhline(BASE, color=INK, ls=":", lw=1.1, zorder=5)
 axB.text(49.5, BASE + 0.012, f"base rate {100 * BASE:.3f} %", ha="right", va="bottom", fontsize=FS, color=INK)
 axB.set_ylim(0, 0.4); axB.set_yticks(np.arange(0, 0.41, 0.1))
 axB.set_ylabel("Average precision", fontsize=FS_LAB, color=INK)
 axB.legend(handles=[Line2D([], [], color=ACCENT, lw=1.5, label="final model"),
                     Line2D([], [], color=GREY, lw=1.3, ls="--", label="with flips, rotations"),
-                    Line2D([], [], color=ACCENT2, marker="o", ls="", ms=4.5, mec="white", mew=0.6,
+                    Line2D([], [], color=ACCENT2, marker="o", ls="", ms=4.5, mec=FIG_BG, mew=0.6,
                            label="averaged: " + ", ".join(map(str, SWA)))],
-           loc="lower right", bbox_to_anchor=(1.0, 0.1), fontsize=FS, frameon=True, facecolor="white",
+           loc="lower right", bbox_to_anchor=(1.0, 0.1), fontsize=FS, frameon=True, facecolor=FIG_BG,
            edgecolor=MUTED, framealpha=0.95, borderpad=0.4, handlelength=1.6, labelspacing=0.3)
 
 # ---- (c) validation AP for new fire
@@ -138,7 +138,7 @@ axA.spines["bottom"].set_visible(True)
 
 os.makedirs(OUT, exist_ok=True)
 for ext in ("png", "pdf"):
-    fig.savefig(os.path.join(OUT, f"fig_training_v2.{ext}"), dpi=300, facecolor="white")
+    fig.savefig(os.path.join(OUT, f"fig_training_v2.{ext}"), dpi=300, facecolor=FIG_BG)
 
 # plotted values
 tab = F.add_prefix("final_").join(A[["val_ap", "val_ap_newfire", "train_loss_bce", "val_loss_bce"]].add_prefix("flips_"))

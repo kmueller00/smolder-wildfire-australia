@@ -24,6 +24,12 @@ INK = "#1A202C"
 ACCENT = "#1A6FAA"      # primary series (the incumbent model)
 ACCENT2 = "#E07A1A"     # secondary series / highlight
 MUTED = "#8C8C90"       # de-emphasised reference lines
+MODEL_NAME = os.environ.get("FIG_MODEL_NAME", "SMOLDER")   # the documentation pages call the network ConvLSTM
+if os.environ.get("FIG_DARK") == "1":                      # twin figures for dark pages (same meaning, other colours)
+    PANEL_BG, FIG_BG, GRID_COLOR, SPINE_COLOR = "#161B22", "#0D1117", "#30363D", "#8B949E"
+    INK, ACCENT, ACCENT2, MUTED = "#E6EDF3", "#4C9BE0", "#F08A24", "#A3A9B1"
+    plt.rcParams.update({"text.color": INK, "axes.labelcolor": INK, "xtick.color": INK, "ytick.color": INK,
+                         "axes.edgecolor": SPINE_COLOR, "figure.facecolor": FIG_BG, "savefig.facecolor": FIG_BG})
 
 FONT = "DejaVu Sans"
 

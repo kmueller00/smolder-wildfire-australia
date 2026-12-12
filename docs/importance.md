@@ -14,7 +14,12 @@ relative fall of AUC-PR. The patches were also split into 5 blocks of time and
 5 regions to check that the result holds across season and space
 (`explain_2020_adaptive_f2.json`).
 
-![input importance](../figures/fig_explain_importance.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../figures/readme/fig_importance_dark.png">
+    <img src="../figures/readme/fig_importance.png" width="100%" alt="Permutation importance of the ConvLSTM and of XGBoost">
+  </picture>
+</p>
 
 | input | flagged pixels no longer flagged | fall of AUC-PR |
 |---|---|---|
@@ -46,7 +51,54 @@ standardised using whole-grid statistics including the sea floor (`mean = -1261 
 (`results/v26/sources/audit.json`), so low permutation importance does not show
 that terrain is irrelevant.
 
-![conditions by forecast outcome](../figures/fig_explain_conditions.png)
+### The same test for XGBoost
+
+The tuned XGBoost model was tested in the same way on the weighted evaluation sample of 2020
+(`results/v28/make_xgboost_importance.py`, results in `results/v28/xgboost_importance_2020.json`). A group of inputs is all
+features of one input: the value of the pixel, the window means around it and the direction windows. Every sampled
+pixel takes the group of another pixel of the same day and the same 384 x 384 tile, drawn with the weights of the
+sample so that the partner comes from all land of the tile, not only from the fire pixels. Retention is measured at the
+best-F2 threshold of 2019, and the folds (5 blocks of days, 5 west-east bands) give the whiskers of the figure. The
+sample AUC-PR of the unshuffled model is 0.1254. The day of year is an input only the trees have; it is constant within a
+day and was therefore shuffled across days.
+
+| input | ConvLSTM: flagged pixels no longer flagged | ConvLSTM: fall of AUC-PR | XGBoost: flagged pixels no longer flagged | XGBoost: fall of AUC-PR |
+|---|---|---|---|---|
+| fire radiative power | 52.0 % | 28.9 % | 94.0 % | 74.1 % |
+| fire history | 83.1 % | 52.4 % | 84.5 % | 58.0 % |
+| fuel age | 13.3 % | 7.0 % | 17.3 % | 11.0 % |
+| NDVI (fast branch) | 15.8 % | 7.0 % | 14.2 % | 5.1 % |
+| leaf area index (500 m) | 4.7 % | 1.2 % | 13.0 % | 2.7 % |
+| aspect | 7.8 % | 0.9 % | 0.2 % | 0.1 % |
+| slope | 7.4 % | 1.3 % | 3.8 % | 0.7 % |
+| vapour pressure deficit | 7.0 % | 0.3 % | 3.6 % | 0.8 % |
+| day of year | no such input |  | 6.8 % | 0.6 % |
+| downwind alignment | 5.6 % | 1.2 % | 5.5 % | 1.4 % |
+| biomass | 5.0 % | 1.0 % | 4.1 % | 1.1 % |
+| wind direction (u, v) | 3.6 % | 0.5 % | 2.8 % | 0.2 % |
+| land cover | 2.9 % | 0.2 % | 3.6 % | 0.9 % |
+| elevation | 1.0 % | 0.1 % | 3.4 % | 0.5 % |
+| soil moisture | 2.7 % | -0.0 % | 3.3 % | 0.5 % |
+| precipitation | 0.9 % | -0.1 % | 2.9 % | 0.1 % |
+| maximum air temperature | 2.8 % | 0.8 % | 2.2 % | -0.2 % |
+| climate zone | 2.2 % | -0.2 % | 1.2 % | 0.1 % |
+| wind speed | 1.6 % | 0.1 % | 2.1 % | 0.0 % |
+| three slow inputs together (leaf area index, soil moisture, rain) | 5.8 % | 1.0 % | 15.1 % | 3.4 % |
+
+Both models rest on the fire inputs, but not in the same way. XGBoost depends more on fire radiative power (94 % of its
+flagged pixels change, AUC-PR falls by 74 %) than on fire history (85 % and 58 %); the ConvLSTM is the other way round
+(52 % and 29 % for radiative power, 83 % and 52 % for fire history). XGBoost also uses fuel age (AUC-PR falls by 11 %
+against 7 %) and the three slow inputs (3.4 % against 1.0 %) more, while NDVI matters about equally (14 % and 16 % of the
+flagged pixels change). The day of year changes 6.8 % of the flagged pixels and the AUC-PR by 0.6 %, so the trees do not
+lean on the calendar here. The two tests differ in what is shuffled (all land pixels of a 384 x 384 patch on 1500 fire-active patches against
+the weighted sample), so the numbers of the two columns are comparable in order, not exactly in size.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../figures/docs/fig_explain_conditions_dark.png">
+    <img src="../figures/docs/fig_explain_conditions.png" width="100%" alt="Distance to recent fire by forecast outcome of the ConvLSTM">
+  </picture>
+</p>
 
 *Where the outcomes lie: 87.0 % of the caught fire pixels and 78.2 % of the
 false alarms are within 3 km of recent fire, while 59.6 % of the missed fire
@@ -55,13 +107,18 @@ than other land: in the temperate zone soil moisture
 0.337 against 0.549 and vapour pressure deficit 2.31 against 1.42 kPa
 (`explain_figures_numbers.json`).
 
-![what precedes fire](../figures/fig_explain_prefire.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../figures/docs/fig_explain_prefire_dark.png">
+    <img src="../figures/docs/fig_explain_prefire.png" width="100%" alt="What precedes fire that the ConvLSTM caught, missed and its false alarms">
+  </picture>
+</p>
 
-*Fire SMOLDER caught, fire it missed and its false alarms, each minus other
+*Fire that the ConvLSTM caught, fire it missed and its false alarms, each minus other
 land of the same patch and day, over the model's look-back window (1500
 fire-active patches, outcomes from the stored national scores at the 2019
 threshold; 95 % interval over patches; `prefire_inputs_2020_numbers.json`).*
-The fire SMOLDER caught burned where the vegetation was greenest and densest
+The fire that the ConvLSTM caught burned where the vegetation was greenest and densest
 relative to its surroundings (NDVI +0.068, leaf area index +0.24) and the
 soil had dried out (soil moisture -0.015 in the last 8-day average). The fire
 it missed burned on soil that was moister than the surroundings (+0.006) with

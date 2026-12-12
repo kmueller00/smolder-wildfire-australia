@@ -1,18 +1,23 @@
-# The SMOLDER model: inputs and training
+# The ConvLSTM model: inputs and training
 
 Architecture, input timing and training settings of the dual-branch ConvLSTM.
 
 [Back to the overview](../README.md)
 
-## Model Type 1: SMOLDER (Dual-Branch ConvLSTM)
+## Model Type 1: ConvLSTM (dual-branch)
 
 Details and runnable setup: [smolder/models/README.md](../smolder/models/README.md).
 
 Fire needs fuel that is dry enough and weather that lets it ignite and
 spread. The two change on different time scales: the fuel over months, the
-fire weather over days. SMOLDER therefore has two branches.
+fire weather over days. ConvLSTM therefore has two branches.
 
-![model inputs](../figures/fig_model_inputs.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../figures/docs/fig_model_inputs_dark.png">
+    <img src="../figures/docs/fig_model_inputs.png" width="100%" alt="Inputs of the ConvLSTM per sample">
+  </picture>
+</p>
 
 - **Slow branch:** 18 consecutive 8-day steps (144 days): means of leaf area
   index and soil moisture, and sums of precipitation, plus the static layers.
@@ -70,7 +75,12 @@ Configuration: [configs/smolder.env](../configs/smolder.env),
 [configs/smolder_final.env](../configs/smolder_final.env); weights:
 `checkpoints/smolder_causal_swa.ckpt`.
 
-![training of the final model](../figures/supplement/fig_training_v2.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../figures/docs/fig_training_v2_dark.png">
+    <img src="../figures/docs/fig_training_v2.png" width="100%" alt="Training of the final ConvLSTM">
+  </picture>
+</p>
 
 The loss (weighted binary cross-entropy of the main output, training and validation) falls in steps over
 the first 8 epochs while the positive weight is annealed from 100 to 20, and stays level afterwards, so the

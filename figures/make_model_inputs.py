@@ -24,7 +24,7 @@ import numpy as np
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 from PIL import Image
 
-from style_smolder import ACCENT, ACCENT2, INK, MUTED
+from style_smolder import ACCENT, ACCENT2, FIG_BG, INK, MUTED
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CARD_DIR = os.environ.get("CARD_DIR", os.path.join(HERE, "data", "cards"))
@@ -53,7 +53,7 @@ COL_W = LABEL_W + GAP + CARD_W + (SLOTS - 1) * DX
 Y_TOP = 3.12
 FS_LABEL, FS_SUB, FS_HEAD, FS_DESC, FS_SHAPE = 6.9, 6.0, 9.2, 6.2, 7.0          # nothing below 6 pt
 
-fig = plt.figure(figsize=(W, H), facecolor="white")
+fig = plt.figure(figsize=(W, H), facecolor=FIG_BG)
 ax = fig.add_axes([0, 0, 1, 1]); ax.axis("off")
 
 
@@ -74,7 +74,7 @@ def stack(col_left, cards, slots=SLOTS):
         top = Y_TOP - i * DY
         z = 10 + (n - i) * 3
         ax.add_patch(Rectangle((x - 0.012, top - CARD_H - 0.012), CARD_W + 0.024, CARD_H + 0.024,
-                               fc="white", ec="#3A3A3E", lw=0.45, zorder=z))
+                               fc=FIG_BG, ec="#3A3A3E", lw=0.45, zorder=z))
         ax.imshow(cards[i][2], extent=[x, x + CARD_W, top - CARD_H, top], zorder=z + 1, interpolation="lanczos")
     for i, (name, sub, _) in enumerate(cards):
         x_card = x_stack + (n - 1 - i) * DX
@@ -143,7 +143,7 @@ BOX_W, BOX_H, BOX_Y = 2.75, 0.62, 0.10
 
 
 def box(xc, color, title, shape, parts):
-    ax.add_patch(Rectangle((xc - BOX_W / 2, BOX_Y), BOX_W, BOX_H, fc="white", ec=color, lw=1.2, zorder=6))
+    ax.add_patch(Rectangle((xc - BOX_W / 2, BOX_Y), BOX_W, BOX_H, fc=FIG_BG, ec=color, lw=1.2, zorder=6))
     ax.text(xc, BOX_Y + 0.47, title, fontsize=7.4, color=color, fontweight="bold", ha="center", va="center", zorder=7)
     ax.text(xc, BOX_Y + 0.295, shape, fontsize=9.4, color=INK, fontweight="bold", ha="center", va="center", zorder=7)
     ax.text(xc, BOX_Y + 0.115, parts, fontsize=6, color=MUTED, ha="center", va="center", zorder=7)
@@ -172,5 +172,5 @@ arrow((x_m, 1.0), (x_m + 0.55, TOP), STATIC)
 
 
 ax.set_xlim(0, W); ax.set_ylim(0, H); ax.set_aspect("equal")
-fig.savefig(OUT, dpi=450, facecolor="white")
+fig.savefig(OUT, dpi=450, facecolor=FIG_BG)
 print("wrote", OUT, "column width", round(COL_W, 2), "sep", round(SEP, 2))

@@ -1,16 +1,19 @@
 # SMOLDER
 
 **Where will fire be detected in the next three days?** A daily forecast for every 1 km pixel of Australia, made by a
-dual-branch ConvLSTM (SMOLDER, **S**low-**M**emory **O**perator with **L**inked **D**ual branches for **E**stimating
-fire **R**isk) and by gradient-boosted trees that read the same inputs.
+dual-branch ConvLSTM and by gradient-boosted trees (XGBoost) that read the same inputs. The project is called SMOLDER
+(**S**low-**M**emory **O**perator with **L**inked **D**ual branches for **E**stimating fire **R**isk).
 
 <p align="center">
-  <img src="figures/readme/fig_events.png" width="100%" alt="Risk classes of persistence, SMOLDER and XGBoost for two fire events of 2020">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="figures/readme/fig_events_dark.png">
+    <img src="figures/readme/fig_events.png" width="100%" alt="Risk classes of persistence, ConvLSTM and XGBoost for two fire events of 2020">
+  </picture>
 </p>
 
 *Two events of the test year 2020. Colours say where each pixel ranks among all land and days of 2019. Dark grey is
 fire of the three days before, stripes mark the fire of the following three days, ocean is blue and the coastline
-black. Where fire spreads (top), SMOLDER and the trees put most of it in the two highest classes, persistence 22 %.
+black. Where fire spreads (top), the ConvLSTM and XGBoost put most of it in the two highest classes, persistence 22 %.
 Where fire starts away from earlier fire (bottom), all three rank it low.*
 
 ## The result in one minute
@@ -22,16 +25,17 @@ is already burning.
 
 On the test year 2020, which played no part in building the models, with thresholds fixed on 2019:
 
-- SMOLDER catches **30.5 %** of the fire that follows and flags **0.071 %** of the land a day. Persistence catches
-  27.8 % and needs 0.140 %. Precision is 0.1365 against 0.0630.
-- Pooled AUC-PR is **0.1206** against 0.0361 for persistence (a random ranking scores 0.0317 %), and SMOLDER ranks
-  better on 348 of 350 days.
-- **Gradient-boosted trees (Optuna-tuned XGBoost) on the same inputs match SMOLDER in AUC-PR:** 0.125 against 0.121 in
-  2020 and 0.210 against 0.209 in 2019, with confidence intervals that include zero. What the models add to
+- The ConvLSTM catches **30.5 %** of the fire that follows and flags **0.071 %** of the land a day. XGBoost catches
+  29.8 % on 0.067 %. Persistence catches 27.8 % and needs 0.140 %. Precision is 0.1365 (ConvLSTM), 0.140 (XGBoost)
+  and 0.0630 (persistence).
+- Pooled AUC-PR is **0.1206** for the ConvLSTM and **0.125** for XGBoost against 0.0361 for persistence (a random
+  ranking scores 0.0317 %). The ConvLSTM ranks better than persistence on 348 of 350 days.
+- **Gradient-boosted trees (Optuna-tuned XGBoost) on the same inputs match the ConvLSTM in AUC-PR:** 0.125 against
+  0.121 in 2020 and 0.210 against 0.209 in 2019, with confidence intervals that include zero. What the models add to
   persistence can be learned from these inputs by either model type, so better skill is more likely to come from new
   information than from a new architecture.
-- **Neither can predict a fire that starts far from earlier fire.** Of the fire SMOLDER catches, 91.1 % lies within
-  3 km of fire detected in the previous three days. Beyond 10 km, where 41.7 % of the 2020 fire lay, hardly any fire
+- **Neither can predict a fire that starts far from earlier fire.** Of the fire the ConvLSTM catches, 91.1 % lies within
+  3 km of fire detected in the previous three days (XGBoost: 92.8 %). Beyond 10 km, where 41.7 % of the 2020 fire lay, hardly any fire
   is caught.
 
 Every input holds only what was known on the issue day. This was checked input by input
@@ -43,16 +47,16 @@ data, which makes a forecast look better than it can be in practice.
 Four fire situations of 2020, each played day by day from the stored scores (`figures/make_timelapse.py`, no
 re-scoring, `224 x 224 km` windows): south-eastern Australia in January and February, northern Queensland in November,
 the Top End of the Northern Territory in August and September, and south-western Western Australia from late January to
-February. Each frame shows the risk classes of SMOLDER next to those of persistence, with the 10 m wind as arrows
+February. Each frame shows the risk classes of the ConvLSTM next to those of persistence, with the 10 m wind as arrows
 towards where it blows. Fire of the 3 days before is dark grey, fire of the next 3 days is striped, the ocean is blue and
 the coastline black. The overview adds the daily share of fire caught against persistence (2019 best-F2 threshold)
 and the trends of weather and fuel moisture.
 
-![2020 wildfire risk animation, SMOLDER](figures/fig_risk_timelapse_2020.gif)
+![2020 wildfire risk animation, ConvLSTM](figures/fig_risk_timelapse_2020.gif)
 
 [MP4](figures/fig_risk_timelapse_2020.mp4) | [Overview of all four situations](figures/fig_risk_timelapse_strip.png)
 
-The same animation with the tuned XGBoost classes in place of SMOLDER:
+The same animation with the tuned XGBoost classes in place of the ConvLSTM:
 [GIF](figures/fig_risk_timelapse_xgboost_2020.gif) |
 [MP4](figures/fig_risk_timelapse_xgboost_2020.mp4) |
 [Overview](figures/fig_risk_timelapse_xgboost_strip.png)
@@ -66,7 +70,10 @@ lead up of soil moisture, 8 day rain and leaf area that the slow branch reads:
 ### 1. Where fire burns
 
 <p align="center">
-  <img src="figures/readme/fig_study_area.png" width="100%" alt="Climate groups and days with fire in Australia">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="figures/readme/fig_study_area_dark.png">
+    <img src="figures/readme/fig_study_area.png" width="100%" alt="Climate groups and days with fire in Australia">
+  </picture>
 </p>
 
 Climate groups and days with fire in Australia. The two numbered boxes are the example events above. Skill follows the
@@ -76,17 +83,24 @@ predict ([docs/results.md](docs/results.md)).
 ### 2. What the model reads
 
 <p align="center">
-  <img src="figures/readme/fig_model_overview.png" width="100%" alt="SMOLDER model overview">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="figures/readme/fig_model_overview_dark.png">
+    <img src="figures/readme/fig_model_overview.png" width="100%" alt="The ConvLSTM, its inputs and target, and the XGBoost comparison model">
+  </picture>
 </p>
 
-Fuel changes over months, fire weather over days, so SMOLDER has two branches: a **slow branch** with 144 days of leaf
+Fuel changes over months, fire weather over days, so the ConvLSTM has two branches: a **slow branch** with 144 days of leaf
 area index, soil moisture and rain in 18 steps of 8 days, and a **fast branch** with 14 daily maps of wind, vapour
 pressure deficit, maximum temperature, NDVI and fire. Each is a ConvLSTM; the slow state is added to every fast step.
-The output is one score per pixel (1.19 M parameters). Inputs and their timing:
+The output is one score per pixel (1.19 M parameters). Panel (c) shows the comparison model: XGBoost reads the same
+inputs as 562 features per pixel (664 trees) and is flagged with the same kind of fixed threshold. Inputs and their timing:
 [docs/model-and-training.md](docs/model-and-training.md).
 
 <p align="center">
-  <img src="figures/readme/fig_input_timescales.png" width="100%" alt="How far back each input separates fire from no fire">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="figures/readme/fig_input_timescales_dark.png">
+    <img src="figures/readme/fig_input_timescales.png" width="100%" alt="How far back each input separates fire from no fire">
+  </picture>
 </p>
 
 The split is not arbitrary. Soil moisture and precipitation separate burning from non-burning pixels better the longer
@@ -96,29 +110,39 @@ most informative at lags of 1 and 10 days.
 ### 3. The bar to beat: persistence
 
 <p align="center">
-  <img src="figures/readme/fig_persistence_rule.png" width="34%" alt="The persistence rule on a 7 by 7 pixel grid">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="figures/readme/fig_persistence_rule_dark.png">
+    <img src="figures/readme/fig_persistence_rule.png" width="34%" alt="The persistence rule on a 7 by 7 pixel grid">
+  </picture>
 </p>
 
 Persistence flags recent fire and its eight neighbours and ranks all other land by distance to the nearest fire of
 days D-2 to D. It is hard to beat because fire spreads and is re-detected: at its best threshold it catches all fire
 up to 1 km from recent fire and nothing beyond 2 km.
 
-### 4. What SMOLDER adds
+### 4. What the models add
 
 <p align="center">
-  <img src="figures/readme/fig_area_flagged.png" width="48%" alt="Fire caught against the share of land flagged">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="figures/readme/fig_area_flagged_dark.png">
+    <img src="figures/readme/fig_area_flagged.png" width="48%" alt="Fire caught against the share of land flagged">
+  </picture>
 </p>
 
-SMOLDER catches more fire than persistence at every flagged area up to about a fifth of the land. The dots are the
-thresholds chosen on 2019: 30.5 % of the fire on 0.071 % of the land for SMOLDER, 27.8 % on 0.140 % for persistence.
+The ConvLSTM and XGBoost both catch more fire than persistence at every flagged area up to about a fifth of the land,
+and below 0.3 % of the land their curves lie on top of each other. The dots are the thresholds chosen on 2019: 30.5 % of
+the fire on 0.071 % of the land for the ConvLSTM, 29.8 % on 0.067 % for XGBoost, 27.8 % on 0.140 % for persistence.
 
 <p align="center">
-  <img src="figures/readme/fig_added_over_persistence.png" width="100%" alt="Where the fire that SMOLDER catches lies, by distance to recent fire">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="figures/readme/fig_added_over_persistence_dark.png">
+    <img src="figures/readme/fig_added_over_persistence.png" width="100%" alt="Where the fire that persistence, the ConvLSTM and XGBoost catch lies, by distance to recent fire">
+  </picture>
 </p>
 
-The gain sits away from the fire front. Within 2 km of recent fire SMOLDER catches slightly less than persistence
-(24.7 % against 27.8 % of all fire); beyond 2 km it catches 5.8 % that persistence cannot (5.05 % at 2 to 5 km, 0.74 %
-further), while flagging half as much land overall. Of all fire of 2020, 53.2 % lay more than 5 km from recent fire.
+The gain sits away from the fire front. Within 2 km of recent fire the ConvLSTM catches slightly less than persistence
+(24.7 % against 27.8 % of all fire, XGBoost 24.8 %); beyond 2 km the ConvLSTM catches 5.8 % that persistence cannot
+(5.05 % at 2 to 5 km, 0.74 % further) and XGBoost 5.0 % (4.5 % and 0.5 %), while both flag half as much land overall. Of all fire of 2020, 53.2 % lay more than 5 km from recent fire.
 
 ### 5. Reading the risk classes
 
@@ -126,7 +150,7 @@ The maps use **risk classes**, which are ranks, not probabilities. Each model ra
 class limits are fixed there and applied unchanged to 2020. The table says how often a pixel of that class burned
 within three days in 2019 (the average pixel and day: 1 in 1,800).
 
-| class | share of land and days | SMOLDER | XGBoost | persistence |
+| class | share of land and days | ConvLSTM | XGBoost | persistence |
 |---|---|---|---|---|
 | highest | top 0.05 % | 1 in 3.2 | 1 in 3.2 | 1 in 7.2 |
 | very high | 0.05 to 0.1 % | 1 in 9.2 | 1 in 9.5 | 1 in 11 |
@@ -135,11 +159,12 @@ within three days in 2019 (the average pixel and day: 1 in 1,800).
 | slightly raised | 1 to 3 % | 1 in 350 | 1 in 330 | 1 in 310 |
 | low | the other 97 % | 1 in 7,200 | 1 in 8,200 | 1 in 5,900 |
 
-In 2019 the highest class of SMOLDER held 28.5 % of all fire on 0.05 % of land and days, that of persistence 13.7 %.
+In 2019 the highest class of the ConvLSTM held 28.5 % of all fire on 0.05 % of land and days, that of persistence 13.7 %
+(XGBoost: the same hit rate, 1 in 3.2).
 Persistence fills whole distance rings, so its classes are slightly larger than the shares given.
 Values: [results/v28/risk_classes_2019.json](results/v28/risk_classes_2019.json).
 
-The event figure at the top reads accordingly. On 21 November 2020 (northern Queensland, 479 fire pixels) SMOLDER and
+The event figure at the top reads accordingly. On 21 November 2020 (northern Queensland, 479 fire pixels) the ConvLSTM and
 XGBoost have 74 % and 71 % of the fire in the two highest classes, persistence 22 %, but persistence has 99 % in some
 colour: the gain is in the ranking at the top. On 6 February 2020 (south-western Western Australia, 1,065 fire pixels)
 the fire was not preceded by detections nearby and all three rank it low (0.6 % to 2.3 % in the two highest classes,
@@ -148,13 +173,20 @@ persistence the most).
 ### 6. What the forecast depends on
 
 <p align="center">
-  <img src="figures/readme/fig_importance.png" width="48%" alt="Input importance by permutation">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="figures/readme/fig_importance_dark.png">
+    <img src="figures/readme/fig_importance.png" width="80%" alt="Permutation importance of the ConvLSTM and XGBoost">
+  </picture>
 </p>
 
-The forecast rests on the fire inputs and on NDVI. Shuffling fire history changes 83.1 % of the flagged pixels, fire
-radiative power 52.0 %, NDVI 15.8 % and fuel age 13.3 %. The three slow inputs permuted together change 5.8 %
-(AUC-PR falls by 1.0 %). Whiskers are the standard deviation over five folds in time and space. More in
-[docs/importance.md](docs/importance.md).
+Both models rest on the fire inputs. For the ConvLSTM, shuffling fire history changes 83.1 % of the flagged pixels, fire
+radiative power 52.0 %, NDVI 15.8 % and fuel age 13.3 %; the three slow inputs permuted together change 5.8 % (AUC-PR
+falls by 1.0 %). For XGBoost, fire radiative power changes 94.0 % (AUC-PR falls by 74 %), fire history 84.5 % (58 %), fuel
+age 17.3 % (11 %), NDVI 14.2 %, the leaf area index 13.0 % and the three slow inputs together 15.1 % (3.4 %), so the trees use
+fuel age and the slow inputs more than the network does. The day of year, an input only the trees have, changes 6.8 % of
+the flagged pixels and AUC-PR by 0.6 %. Whiskers are the standard deviation over five folds in time and space. The two tests
+shuffle slightly differently (all land pixels of a patch for the ConvLSTM, a weighted draw from the evaluation sample for
+XGBoost), so compare the order of the bars rather than their exact size. More in [docs/importance.md](docs/importance.md).
 
 ### 7. Gradient-boosted trees on the same inputs
 
@@ -163,7 +195,7 @@ radiative power 52.0 %, NDVI 15.8 % and fuel age 13.3 %. The three slow inputs p
 | persistence | 0.060 | 0.035 |
 | trees, fire inputs only | 0.195 | not scored |
 | trees, all inputs (562 features) | 0.210 | 0.125 |
-| SMOLDER | 0.209 | 0.121 |
+| ConvLSTM | 0.209 | 0.121 |
 
 Weather, vegetation and terrain add skill beyond fire history (all inputs minus fire inputs: +0.0144 in 2019, 95 %
 interval +0.0083 to +0.0222), but the trees get there as well as the network. The trees were tuned on 2019 only. Four
@@ -178,12 +210,12 @@ Brier skill is the gain over always forecasting the base rate; R² is the devian
 |---|---|---|---|---|
 | persistence | 0.040 | 0.017 | 0.321 | 0.284 |
 | trees, all inputs | 0.129 | 0.071 | 0.419 | 0.381 |
-| SMOLDER | 0.128 | 0.067 | 0.396 | 0.349 |
+| ConvLSTM | 0.128 | 0.067 | 0.396 | 0.349 |
 
-Both models have about three to four times the Brier skill of persistence. Trees and SMOLDER tie on Brier skill
-(trees minus SMOLDER +0.002 in 2019 and +0.004 in 2020, intervals include zero), but the trees
+Both models have about three to four times the Brier skill of persistence. Trees and the ConvLSTM tie on Brier skill
+(trees minus ConvLSTM +0.002 in 2019 and +0.004 in 2020, intervals include zero), but the trees
 are ahead on R² (+0.023 and +0.032, intervals exclude zero). R² is a log loss, so it weighs the many
-low risk pixels, where SMOLDER's scores are compressed into 0.29 to 0.32; whether that loss flaw explains the gap has
+low risk pixels, where the ConvLSTM's scores are compressed into 0.29 to 0.32; whether that loss flaw explains the gap has
 not been tested. Details: [docs/trees.md](docs/trees.md).
 
 ## What the forecast cannot do
@@ -196,7 +228,7 @@ not been tested. Details: [docs/trees.md](docs/trees.md).
 - **One validation year, one test year, one training seed.** 2020 includes the end of the 2019/20 Black Summer season.
 - **Direction near fire is blurred.** Within 1 to 2 km of recent fire, new fire in the data lies slightly upwind of the nearest
   recent fire (2019: mean alignment -0.15, 40 % downwind; with burn dates from a burned area product -0.21), and so do the models'
-  high-risk pixels; beyond 5 km SMOLDER's high-risk pixels lie clearly downwind. A simulation shows that detection sampling
+  high-risk pixels; beyond 5 km the ConvLSTM's high-risk pixels lie clearly downwind. A simulation shows that detection sampling
   could produce such a lean, but the burn-date check says it is not the main cause, and the cause is not known
   ([docs/limitations.md](docs/limitations.md)).
 - **Scores are rankings, not probabilities.** The loss places the score of land without fire at 0.29, so 97 % of
@@ -216,6 +248,9 @@ set -a; source configs/smolder.env; source configs/smolder_new_runs.env; source 
 python -m smolder.evaluation.evaluate_national           # national evaluation of 2020 (~3.5 h on one A100)
 
 FIG_WEB=1 FIG_OUT=figures/readme python figures/make_v28_figures.py   # the figures above, from the stored results
+FIG_WEB=1 FIG_DARK=1 FIG_OUT=figures/readme python figures/make_v28_figures.py   # the same for dark pages (*_dark.png)
+python results/v28/make_model_curves.py && python results/v28/make_xgboost_importance.py   # XGBoost curves and importance for these figures (need the evaluation samples)
+FIG_WEB=1 FIG_OUT=figures/docs python figures/make_v28_figures.py fig_budget_curves fig_national_skill fig_distance_bands fig_pr_curves fig_score_reliability   # figures of docs/
 ```
 
 Trees, training, explanations and the repository layout: [docs/usage.md](docs/usage.md).

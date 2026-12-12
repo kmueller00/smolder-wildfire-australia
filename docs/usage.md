@@ -14,7 +14,7 @@ pip install -e .                  # core data + ConvLSTM; add .[trees,video] for
 export SMOLDER_DATA=/path/to/extracted/archives
 set -a; source configs/smolder.env; source configs/smolder_new_runs.env; source configs/smolder_final.env; set +a
 
-# ---- Model Type 1: SMOLDER (Dual-Branch ConvLSTM)
+# ---- Model Type 1: ConvLSTM (dual-branch)
 python -m smolder.training.train                       # training (needs 2015-2019 inputs)
 python -m smolder.evaluation.evaluate_national         # national evaluation of 2020 (~3.5 h on one A100)
 python -m smolder.evaluation.explain_topk              # input permutation importance
@@ -44,14 +44,14 @@ and `figures/make_story_figures.py`.
 ```
 smolder/
   data/         shared causal data pipeline, store builders, Zenodo packaging
-  models/       Model Type 1: SMOLDER dual-branch ConvLSTM backbone & Lightning modules
-  training/     SMOLDER training entry point and SWA checkpointing
+  models/       Model Type 1: dual-branch ConvLSTM backbone & Lightning modules
+  training/     ConvLSTM training entry point and SWA checkpointing
   trees/        Model Type 2: XGBoost feature extraction, Optuna search, fire ablation, evaluation
   evaluation/   national scoring, persistence, moving-block bootstrap checks, permutation importance
-configs/        configuration of the final SMOLDER ConvLSTM model
+configs/        configuration of the final ConvLSTM model
 checkpoints/    trained weights: smolder_causal_swa.ckpt (ConvLSTM), xgboost_tuned_all.ubj, xgboost_tuned_fire.ubj (plus v1)
 scripts/        Slurm job wrappers and entry-point shims (scripts/tree/, verify_v26.py)
-results/        evaluation outputs for both SMOLDER (final/, smolder/, v26/) and XGBoost (xgboost_baseline/, v26/sources/)
+results/        evaluation outputs for both ConvLSTM (final/, smolder/, v26/) and XGBoost (xgboost_baseline/, v26/sources/)
 figures/        paper figures (v26/), supplement plots (supplement/), and 2020 risk timelapse (fig_risk_timelapse_*)
 tests/          leak audits, archive reproducibility, causal input and wind alignment tests
 ```

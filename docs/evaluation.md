@@ -33,7 +33,7 @@ Terms, test design and the moving-block bootstrap.
 
 ## How it is evaluated
 
-SMOLDER runs over the whole continent for every issue day, in overlapping
+ConvLSTM runs over the whole continent for every issue day, in overlapping
 384 px tiles blended towards the tile centres, and every land pixel of the
 year is ranked against every other, as in an operational product. Because
 wildfire conditions persist from day to day, uncertainty of daily metrics and
@@ -42,10 +42,10 @@ over blocks of 7 consecutive issue days (`4,000` resamples, `seed = 0`). The
 evaluation reports:
 
 1. AUC-PR and ROC-AUC, pooled and per day, against persistence on the same
-   days, with the share of days on which SMOLDER is higher and a 7-day
+   days, with the share of days on which ConvLSTM is higher and a 7-day
    moving-block bootstrap 95 % interval of the difference;
 2. pooled AUC-PR, ROC-AUC, new-fire AUC-PR, and moving-block bootstrap
-   comparisons between SMOLDER, Optuna-tuned XGBoost (`all` and `fire`
+   comparisons between ConvLSTM, Optuna-tuned XGBoost (`all` and `fire`
    variants), and persistence scored on the identical weighted national pixel
    sample (all fire pixels plus `1 in 500` other land pixels, weighted back);
 3. fire caught, precision, false alarms per fire pixel caught, F1 and F2 at
@@ -56,7 +56,7 @@ evaluation reports:
    caught, missed and falsely flagged pixels;
 6. maps and a 20-day 2020 timelapse of wildfire risk clustering.
 
-Model settings and thresholds were fixed on 2019 (or earlier). For SMOLDER,
+Model settings and thresholds were fixed on 2019 (or earlier). For ConvLSTM,
 2020 was evaluated once for a provisional model and once for the final model.
 For XGBoost, four tree settings had a 2020 score computed across jobs `4598495`
 (3 baseline grid variants) and `4599458`/`4599800` (Optuna Trial 18); Trial 18

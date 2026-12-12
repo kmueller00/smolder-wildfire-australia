@@ -44,7 +44,7 @@ this upper bound.
 - **One validation year, one test year, one training seed.** 2020 includes
   the end of the 2019/20 Black Summer season.
 - **The scale may be the wrong one for the predictable part.** In 2020, 58.3 %
-  of the fire lay within 10 km of fire of the three days before; SMOLDER
+  of the fire lay within 10 km of fire of the three days before; ConvLSTM
   caught 51.8 % of it (persistence 47.6 %) and almost nothing of the rest
   (`report_derived_2020.json`: within_10km). Fire spread near active fires
   happens at hundreds of metres and hours, below the 1 km daily resolution.
@@ -73,7 +73,7 @@ direction from that nearest fire pixel to the pixel: +1 downwind, -1 upwind, 0 a
 model's own downwind alignment input (correlation 1.000), so the sign convention is the same. Mean alignment, with
 the share of pixels on the downwind side in brackets (`results/wind/wind_check_2019.json`):
 
-| distance from recent fire | all ring pixels | observed new fire, wind of day D | observed new fire, mean wind of D+1 to D+3 | SMOLDER high risk (class 3 and up), wind of day D |
+| distance from recent fire | all ring pixels | observed new fire, wind of day D | observed new fire, mean wind of D+1 to D+3 | ConvLSTM high risk (class 3 and up), wind of day D |
 |---|---|---|---|---|
 | 1 to 2 km | -0.05 (47 %) | -0.15 (40 %) | -0.12 (42 %) | -0.10 (43 %) |
 | 3 to 5 km | -0.02 (49 %) | -0.02 (49 %) | +0.05 (53 %) | +0.06 (54 %) |
@@ -83,7 +83,7 @@ the share of pixels on the downwind side in brackets (`results/wind/wind_check_2
 Right next to recent fire, new fire lies on average slightly upwind of it (-0.15 (40 %); in the tropics
 -0.22 (36 %)), and the models' high-risk pixels do the same. The pixels in this ring have a small bias of their own at 1 to 2 km
 (-0.05 (47 %)), which does not explain the gap. Further out the picture changes: with the mean wind of the
-following three days, new fire at 3 to 15 km is mildly downwind, and SMOLDER's high-risk pixels lie clearly downwind
+following three days, new fire at 3 to 15 km is mildly downwind, and ConvLSTM's high-risk pixels lie clearly downwind
 beyond 5 km. Because most pixels lie in the first band, any mean pooled over all distances is dominated by it and is
 close to zero or negative.
 
