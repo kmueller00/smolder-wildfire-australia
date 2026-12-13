@@ -45,10 +45,10 @@ data, which makes a forecast look better than it can be in practice.
 ## Model use case demonstrator
 
 The whole test year 2020 as an interactive replay. Pick a day, switch the layers on and off and compare the models on
-the same map: the risk classes of the ConvLSTM (blue), XGBoost (orange) and persistence (grey) for the next three days
-next to the fire that followed, with a score card for the day and for the year so far. The models can be laid over each
-other, side by side, under a swipe bar, or as a map of where two of them agree. The page also shows where fire was
-caught or missed and has land cover and elevation as basemaps.
+the same map: the risk classes of the ConvLSTM, XGBoost and persistence for the next three days, in the colours of the
+figures above, next to the fire that followed, with a score card for the day and for the year so far. The page shows one
+model at a time, the models side by side, under a swipe bar, or as a map of where two of them agree, and has land cover
+as an optional basemap.
 
 [Open the demonstrator](https://kmueller00.github.io/smolder-wildfire-australia/demonstrator/), or run it on your own
 computer with `cd demonstrator && python3 -m http.server`. What it shows and how it is built:

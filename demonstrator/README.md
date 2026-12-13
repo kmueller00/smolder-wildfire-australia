@@ -7,7 +7,7 @@ layer on and off, and compare the models on the same day and place.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../figures/readme/fig_demonstrator_dark.png">
-    <img src="../figures/readme/fig_demonstrator.png" width="100%" alt="The model use case demonstrator: ConvLSTM and XGBoost risk classes over south eastern Australia on one day of the Black Summer, with the fire that followed">
+    <img src="../figures/readme/fig_demonstrator.png" width="100%" alt="The model use case demonstrator: ConvLSTM, XGBoost and persistence risk classes over south eastern Australia on one day of the Black Summer, with the fire of the next three days as stripes">
   </picture>
 </p>
 
@@ -31,12 +31,17 @@ has a switch for it.
 | persistence | classes from the distance to the fire of the last three days |
 | fire that follows | fire detected on days D+1 to D+3 after the issue day D, the outcome the models are asked about |
 | fire of the last three days | what persistence sees |
-| caught or missed | the fire that follows, coloured green where a switched on model flagged the pixel and red where it did not |
-| land cover, elevation | optional basemaps |
+| land cover | optional basemap |
 
-Ways to compare the models: **overlay** (all layers on one map), **side by side** (one map per model, pan and zoom
-together), **swipe** (two models under one draggable bar) and **agreement** (flagged cells of two models, each alone in
-its colour and both in purple).
+Colours are those of the figures of the report and this README. The risk classes of every model run from yellow (the top
+3 % of land on the ranking of 2019) through orange and red to dark red (the top 0.05 %), fire of the last three days is
+dark grey, fire of the next three days is drawn as diagonal stripes so that the class underneath stays visible, the ocean
+is blue and the coastline black. Blue, orange and grey mark ConvLSTM, XGBoost and persistence only in lists, lines and
+labels, as in the curves.
+
+Ways to compare the models: **one model** (any of the three), **side by side** (one map per model, pan and zoom together),
+**swipe** (two models under one draggable bar) and **agreement** (the flagged cells of two models: yellow where only the
+first flags, orange where only the second, dark red where both).
 
 The score card counts, for the selected day and for the year so far, the share of the fire pixels that each model
 flagged and the share of land it flagged. Both are counted on the 1 km pixels. Over the whole year the ConvLSTM catches

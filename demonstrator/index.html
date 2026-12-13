@@ -7,12 +7,12 @@
 <style>
 :root {
   --bg: #ffffff; --panel: #f6f7f9; --ink: #1a202c; --muted: #5b6472; --line: #d7dbe2; --accent: #1a6fab;
-  --ocean: #cfe0ec; --land: #ececee; --grid: #b9c2cf; --btn: #ffffff; --btnh: #eef1f5; --shadow: 0 1px 3px rgba(20,30,50,.18);
+  --ocean: #cfe0ec; --land: #ececee; --stripe: #74747a; --past: #4d4d52; --grid: #b9c2cf; --btn: #ffffff; --btnh: #eef1f5; --shadow: 0 1px 3px rgba(20,30,50,.18);
   --font: Arimo, Arial, Helvetica, sans-serif;
 }
 :root[data-theme="dark"] {
   --bg: #0d1117; --panel: #161b22; --ink: #e6edf3; --muted: #a3a9b1; --line: #30363d; --accent: #4c9be0;
-  --ocean: #1b2f45; --land: #262d37; --grid: #3d4755; --btn: #1d242d; --btnh: #27303b; --shadow: 0 1px 3px rgba(0,0,0,.6);
+  --ocean: #1b2f45; --land: #2e343c; --stripe: #a5adb8; --past: #d2d7de; --grid: #3d4755; --btn: #1d242d; --btnh: #27303b; --shadow: 0 1px 3px rgba(0,0,0,.6);
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -51,6 +51,7 @@ aside h2:first-child { margin-top: 2px; }
 .row input[type=checkbox], .row input[type=radio] { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
 .sw { display: inline-flex; gap: 1px; }
 .sw i { width: 9px; height: 14px; display: inline-block; border-radius: 2px; }
+.stripe { width: 14px; height: 14px; border-radius: 3px; display: inline-block; flex: 0 0 auto; background: repeating-linear-gradient(135deg, var(--stripe) 0 2px, transparent 2px 5px), var(--land); border: 1px solid var(--line); }
 .dot { width: 14px; height: 14px; border-radius: 3px; display: inline-block; flex: 0 0 auto; }
 .hint { color: var(--muted); font-size: 12px; margin: 2px 0 4px; }
 .seg { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -121,7 +122,8 @@ const MODELS = [
   { key: 'xgboost', name: 'XGBoost', light: '#e07a1a', dark: '#f08a24' },
   { key: 'persistence', name: 'Persistence', light: '#5f5f64', dark: '#a3a9b1' },
 ];
-const ALPHA = [0, 0.20, 0.36, 0.55, 0.78, 1.0];
+/* the colours of the figures of the report and the README: risk classes 1 (slightly raised) to 5 (highest) */
+const RAMP = { light: ['#FFEC8A', '#FFC21F', '#FF7F00', '#EE1B2C', '#A3004F'], dark: ['#8A7A2B', '#C79A1F', '#F08A24', '#FF4B3E', '#FF2D95'] };
 const RANK_WORDS = ['low: the other 97 % of land', 'slightly raised: 1 to 3 % of land', 'raised: 0.3 to 1 %', 'high: 0.1 to 0.3 %', 'very high: 0.05 to 0.1 %', 'highest: top 0.05 % of land'];
 const PERSIST_WORDS = ['no recent fire within 12 km', 'within 12 km of recent fire', 'within 6 km', 'within 2 km', 'within 1 km', 'on a pixel that burned in the last three days'];
 const LC = [
@@ -139,12 +141,13 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const S = {
   theme: (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light',
   i: 0, playing: false,
-  show: { convlstm: true, xgboost: true, persistence: false },
-  mode: 'overlay',                       /* overlay | side | swipe | agree */
+  show: { convlstm: true, xgboost: true, persistence: true },
+  single: 'convlstm',                    /* the model of the one model view */
+  mode: 'overlay',                       /* overlay (one model) | side | swipe | agree */
   display: 'classes',                    /* classes | flagged */
   minClass: 1,
-  fireOut: true, fireRec: false, check: false,
-  base: 'plain',                         /* plain | landcover | elevation */
+  fireOut: true, fireRec: false,
+  base: 'plain',                         /* plain | landcover */
   grat: true,
   pair: ['convlstm', 'xgboost'],
   swipe: 0.5,
@@ -215,9 +218,11 @@ async function loadDay(i) {
   for (const m of MODELS) if (needModel(m.key)) names.push(m.key);
   await Promise.all(names.map(n => getChunk(n, i)));
 }
-function needModel(k) {
-  if (S.mode === 'agree' || S.mode === 'swipe') return S.pair.includes(k);
-  return S.show[k];
+function needModel(k) { return shownModels().includes(k); }
+function shownModels() {
+  if (S.mode === 'overlay') return [S.single];
+  if (S.mode === 'agree' || S.mode === 'swipe') return S.pair.slice();
+  return MODELS.map(m => m.key).filter(k => S.show[k]);
 }
 const day = (name, i) => cache[name + ':' + (i == null ? S.i : i)];
 
@@ -250,22 +255,18 @@ function zoomTo(box, cx0, cy0, cx1, cy1) {                /* cell rectangle */
 function palette() {
   const dark = S.theme === 'dark';
   return {
-    ocean: hex2rgb(cssVar('--ocean')), land: hex2rgb(cssVar('--land')),
-    fireOut: dark ? '#ff4d6d' : '#d4153f', fireRec: dark ? '#d2d7de' : '#2b2b30',
-    caught: dark ? '#3ddc97' : '#14975a', missed: dark ? '#ff4d6d' : '#d4153f',
-    both: dark ? '#c9a7ff' : '#7b3fb8', halo: dark ? '#0d1117' : '#ffffff',
-    grid: cssVar('--grid'), ink: cssVar('--ink'),
+    ocean: hex2rgb(cssVar('--ocean')), land: hex2rgb(cssVar('--land')), ramp: RAMP[S.theme],
+    stripe: dark ? '#A5ADB8' : '#74747A', past: dark ? '#D2D7DE' : '#4D4D52', coast: dark ? '#E6EDF3' : '#000000',
+    halo: cssVar('--bg'), grid: cssVar('--grid'), ink: cssVar('--ink'),
   };
 }
-function lutFor(m, display) {                              /* key = class | flag << 3 */
-  const [r, g, b] = hex2rgb(mcol(m));
+function lutFor(display) {                                 /* key = class | flag << 3; every model uses the same classes and colours */
+  const ramp = RAMP[S.theme].map(hex2rgb);
   const lut = new Uint32Array(16);
   for (let key = 0; key < 16; key++) {
     const cls = key & 7, flag = key >> 3;
-    let a = 0;
-    if (display === 'classes') a = (cls >= S.minClass) ? ALPHA[Math.min(cls, 5)] : 0;
-    else a = flag ? 0.95 : 0;
-    lut[key] = a > 0 ? rgba32(r, g, b, a) : 0;
+    if (display === 'classes') lut[key] = (cls >= 1 && cls >= S.minClass) ? rgba32(...ramp[Math.min(cls, 5) - 1], 1) : 0;
+    else lut[key] = flag ? rgba32(...ramp[3], 1) : 0;
   }
   return lut;
 }
@@ -286,34 +287,24 @@ function baseCanvas(pf) {
   const lut = new Uint32Array(11);
   lut[0] = oc;
   for (let k = 1; k <= 10; k++) {
-    let c = k <= 9 ? lcCols[k - 1] : lc0;
+    const c = k <= 9 ? lcCols[k - 1] : lc0;
     if (S.base === 'landcover') {
       const t = S.theme === 'dark' ? 0.30 : 0.38;
       lut[k] = rgba32(Math.round(lc0[0] * (1 - t) + c[0] * t), Math.round(lc0[1] * (1 - t) + c[1] * t), Math.round(lc0[2] * (1 - t) + c[2] * t), 1);
     } else lut[k] = rgba32(lc0[0], lc0[1], lc0[2], 1);
   }
-  const st = statics.land, el_ = statics.elev;
+  const st = statics.land;
   const acc = new Uint8Array(ow * oh);
-  const elAcc = new Uint8Array(ow * oh);
   for (let y = 0; y < rows; y++) {
-    const oy = (y / pf) | 0, rowo = oy * ow, rows_ = y * cols;
+    const rowo = ((y / pf) | 0) * ow, rows_ = y * cols;
     for (let x = 0; x < cols; x++) {
       const v = st[rows_ + x];
       if (v === 0) continue;
       const o = rowo + ((x / pf) | 0);
       if (acc[o] === 0 || (v >= 1 && v <= 9 && acc[o] === 10)) acc[o] = v;
-      const e = el_[rows_ + x]; if (e > elAcc[o]) elAcc[o] = e;
     }
   }
-  for (let o = 0; o < acc.length; o++) {
-    let c = lut[acc[o]];
-    if (S.base === 'elevation' && acc[o] !== 0) {
-      const t = Math.min(1, elAcc[o] / 140);               /* 0 to 1120 m */
-      const base = lc0, hi = S.theme === 'dark' ? [120, 100, 80] : [176, 150, 118];
-      c = rgba32(Math.round(base[0] * (1 - t) + hi[0] * t), Math.round(base[1] * (1 - t) + hi[1] * t), Math.round(base[2] * (1 - t) + hi[2] * t), 1);
-    }
-    u[o] = c;
-  }
+  for (let o = 0; o < acc.length; o++) u[o] = lut[acc[o]];
   ctx.putImageData(img, 0, 0);
   baseCache[key] = cv;
   return cv;
@@ -330,12 +321,11 @@ function modelCanvas(mkey, arr, pf, display) {
   return cached(key, () => makeModelCanvas(mkey, arr, pf, display));
 }
 function makeModelCanvas(mkey, arr, pf, display) {
-  const m = MODELS.find(x => x.key === mkey);
   const { rows, cols } = M.grid;
   const ow = Math.ceil(cols / pf), oh = Math.ceil(rows / pf);
   const cv = newCanvas(ow, oh), ctx = cv.getContext('2d');
   const img = ctx.createImageData(ow, oh), u = new Uint32Array(img.data.buffer);
-  const lut = lutFor(m, display);
+  const lut = lutFor(display);
   const acc = new Uint8Array(ow * oh);
   for (let i = 0; i < arr.length; i++) {
     const v = arr[i];
@@ -351,30 +341,6 @@ function makeModelCanvas(mkey, arr, pf, display) {
   ctx.putImageData(img, 0, 0);
   return cv;
 }
-function agreeCanvas(a, b, pf) {
-  return cached(['a', S.pair.join(), S.i, pf, S.theme].join('|'), () => makeAgreeCanvas(a, b, pf));
-}
-function makeAgreeCanvas(a, b, pf) {
-  const [ma, mb] = S.pair.map(k => MODELS.find(x => x.key === k));
-  const { rows, cols } = M.grid;
-  const ow = Math.ceil(cols / pf), oh = Math.ceil(rows / pf);
-  const cv = newCanvas(ow, oh), ctx = cv.getContext('2d');
-  const img = ctx.createImageData(ow, oh), u = new Uint32Array(img.data.buffer);
-  const P = palette();
-  const ca = hex2rgb(mcol(ma)), cb = hex2rgb(mcol(mb)), cc = hex2rgb(P.both);
-  const acc = new Uint8Array(ow * oh);
-  for (let i = 0; i < a.length; i++) {
-    const fa = a[i] >> 7, fb = b[i] >> 7;
-    if (!(fa | fb)) continue;
-    const y = (i / cols) | 0, x = i - y * cols;
-    acc[((y / pf) | 0) * ow + ((x / pf) | 0)] |= (fa ? 1 : 0) | (fb ? 2 : 0);
-  }
-  const lut = [0, rgba32(...ca, 0.95), rgba32(...cb, 0.95), rgba32(...cc, 0.95)];
-  for (let o = 0; o < acc.length; o++) if (acc[o]) u[o] = lut[acc[o]];
-  ctx.putImageData(img, 0, 0);
-  return cv;
-}
-
 /* ------------------------------------------------------------------ drawing */
 function pooling(scale) { return Math.max(1, Math.ceil(1.6 / Math.max(scale * ASP, 1e-3))); }
 function drawGrid(ctx, w, h, P) {
@@ -415,30 +381,49 @@ function fireCells(bit) {
   fireIdx[key] = Int32Array.from(out);
   return fireIdx[key];
 }
-function drawFire(ctx, bit, color, P, caughtBy) {
+function drawFire(ctx, bit, P) {
+  /* bit 0: fire of the last three days, dark grey. bit 1: fire of the next three days, diagonal stripes (2 of every 5 cells
+     along the diagonal) so that the risk class underneath stays visible, as in the README event figure */
   const f = day('fire');
   if (!f) return;
   const cells = fireCells(bit);
-  const { rows, cols } = M.grid, v = S.view;
+  const { cols } = M.grid, v = S.view;
   const cw = v.s * ASP, ch = v.s;
-  const wpx = Math.max(cw, 2.6), hpx = Math.max(ch, 2.6);
-  const arrs = caughtBy ? caughtBy.map(k => day(k)) : null;
+  const striped = bit === 1 && cw >= 3;
+  const wpx = Math.max(cw, 2.4), hpx = Math.max(ch, 2.4);
   const W = ctx.canvas.clientWidth, H = ctx.canvas.clientHeight;
-  ctx.save();
-  ctx.lineWidth = 1; ctx.strokeStyle = P.halo;
+  ctx.fillStyle = bit === 1 ? P.stripe : P.past;
   for (let n = 0; n < cells.length; n++) {
     const i = cells[n];
     const y = (i / cols) | 0, x = i - y * cols;
+    if (striped && ((x + y) % 5) >= 2) continue;
     const sx = v.tx + x * cw - (wpx - cw) / 2, sy = v.ty + y * ch - (hpx - ch) / 2;
     if (sx < -6 || sy < -6 || sx > W || sy > H) continue;
-    if (arrs) {
-      let hit = false;
-      for (const a of arrs) if (a && (a[i] >> 7)) { hit = true; break; }
-      ctx.fillStyle = hit ? P.caught : P.missed;
-    } else ctx.fillStyle = color;
     ctx.fillRect(sx, sy, wpx, hpx);
-    if (wpx >= 6) ctx.strokeRect(sx + 0.5, sy + 0.5, wpx - 1, hpx - 1);
   }
+}
+let coastPath = null;
+function buildCoast() {                                     /* the edges between land and ocean cells, in cell units */
+  const { rows, cols } = M.grid, st = statics.land, p = new Path2D();
+  for (let y = 0; y < rows; y++) {
+    const ro = y * cols;
+    for (let x = 0; x < cols; x++) {
+      if (st[ro + x] === 0) continue;
+      if (x === 0 || st[ro + x - 1] === 0) { p.moveTo(x, y); p.lineTo(x, y + 1); }
+      if (x === cols - 1 || st[ro + x + 1] === 0) { p.moveTo(x + 1, y); p.lineTo(x + 1, y + 1); }
+      if (y === 0 || st[ro - cols + x] === 0) { p.moveTo(x, y); p.lineTo(x + 1, y); }
+      if (y === rows - 1 || st[ro + cols + x] === 0) { p.moveTo(x, y + 1); p.lineTo(x + 1, y + 1); }
+    }
+  }
+  return p;
+}
+function drawCoast(ctx, P) {
+  if (!coastPath) coastPath = buildCoast();
+  const v = S.view;
+  ctx.save();
+  ctx.translate(v.tx, v.ty); ctx.scale(v.s * ASP, v.s);
+  ctx.lineWidth = 0.8 / v.s; ctx.strokeStyle = P.coast; ctx.lineJoin = 'round';
+  ctx.stroke(coastPath);
   ctx.restore();
 }
 const flagLists = new Map();
@@ -482,10 +467,10 @@ function drawModel(ctx, k, pf, dw, dh) {
   const arr = day(k);
   if (!arr) return;
   const v = S.view;
-  if (S.display === 'flagged') drawCells(ctx, flagList(k), rgbaCss(mcol(MODELS.find(m => m.key === k)), 0.95));
+  if (S.display === 'flagged') drawCells(ctx, flagList(k), RAMP[S.theme][3]);
   else ctx.drawImage(modelCanvas(k, arr, pf, S.display), v.tx, v.ty, dw, dh);
 }
-function drawView(vw, clipX) {
+function drawView(vw) {
   const c = vw.canvas, ctx = vw.ctx;
   const W = c.clientWidth, H = c.clientHeight;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -497,13 +482,11 @@ function drawView(vw, clipX) {
   ctx.fillStyle = cssVar('--ocean'); ctx.fillRect(0, 0, W, H);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(baseCanvas(pf), v.tx, v.ty, dw, dh);
-  const drawLayer = (cv) => ctx.drawImage(cv, v.tx, v.ty, dw, dh);
   if (S.mode === 'agree') {
     const a = day(S.pair[0]), b = day(S.pair[1]);
     if (a && b) {
-      const [la, lb, lc] = agreeLists();
-      const ma = MODELS.find(m => m.key === S.pair[0]), mb = MODELS.find(m => m.key === S.pair[1]);
-      drawCells(ctx, la, rgbaCss(mcol(ma), 0.95)); drawCells(ctx, lb, rgbaCss(mcol(mb), 0.95)); drawCells(ctx, lc, rgbaCss(P.both, 0.98));
+      const [la, lb, lc] = agreeLists();                    /* only the first, only the second, both: three colours of the ramp */
+      drawCells(ctx, la, P.ramp[1]); drawCells(ctx, lb, P.ramp[2]); drawCells(ctx, lc, P.ramp[4]);
     }
   } else if (S.mode === 'swipe' && vw.swipe) {
     const [A, B] = S.pair;
@@ -514,20 +497,12 @@ function drawView(vw, clipX) {
       ctx.restore();
     }
   } else {
-    const order = ['persistence', 'xgboost', 'convlstm'];
-    const active = S.mode === 'overlay' ? activeModels() : vw.models;
-    for (const k of order) {
-      if (!active.includes(k)) continue;
-      drawModel(ctx, k, pf, dw, dh);
-    }
+    for (const k of (S.mode === 'overlay' ? [S.single] : vw.models)) drawModel(ctx, k, pf, dw, dh);
   }
+  if (S.fireRec) drawFire(ctx, 0, P);
+  if (S.fireOut) drawFire(ctx, 1, P);
+  drawCoast(ctx, P);
   if (S.grat) drawGrid(ctx, W, H, P);
-  if (S.fireRec) drawFire(ctx, 0, P.fireRec, P);
-  if (S.fireOut) {
-    let by = null;
-    if (S.check) by = S.mode === 'swipe' || S.mode === 'agree' ? S.pair : (S.mode === 'overlay' ? activeModels() : vw.models);
-    drawFire(ctx, 1, P.fireOut, P, by && by.length ? by : null);
-  }
 }
 function render() {
   rafPending = false;
@@ -538,7 +513,7 @@ function render() {
 function schedule() { if (!rafPending) { rafPending = true; requestAnimationFrame(render); } }
 
 /* ------------------------------------------------------------------ view layout */
-function activeModels() { return MODELS.map(m => m.key).filter(k => S.show[k]); }
+function activeModels() { return MODELS.map(m => m.key).filter(k => S.show[k]); }   /* the ticked models, for the side by side maps */
 let lastBuild = '';
 function buildViews() {
   const host = $('#views');
@@ -553,7 +528,7 @@ function buildViews() {
     specs = (ks.length ? ks : ['convlstm']).map(k => ({ models: [k], title: MODELS.find(m => m.key === k) }));
   } else if (S.mode === 'swipe') specs = [{ models: S.pair.slice(), swipe: true }];
   else if (S.mode === 'agree') specs = [{ models: S.pair.slice(), agree: true }];
-  else specs = [{ models: activeModels() }];
+  else specs = [{ models: [S.single] }];
   for (const sp of specs) {
     const box = el('div', { class: 'view' });
     const canvas = el('canvas');
@@ -690,7 +665,7 @@ function updateChips() {
     else if (S.mode === 'swipe' || S.mode === 'agree') {
       const [a, b] = S.pair.map(k => MODELS.find(m => m.key === k));
       html = '<i style="background:' + mcol(a) + '"></i>' + a.name + (S.mode === 'swipe' ? ' | ' : ' and ') + '<i style="background:' + mcol(b) + '"></i>' + b.name;
-    } else html = (S.mode === 'overlay' ? activeModels() : vw.models).map(k => { const m = MODELS.find(x => x.key === k); return '<i style="background:' + mcol(m) + '"></i>' + m.name; }).join('&nbsp;&nbsp;') || 'No forecast layer on';
+    } else html = (S.mode === 'overlay' ? [S.single] : vw.models).map(k => { const m = MODELS.find(x => x.key === k); return '<i style="background:' + mcol(m) + '"></i>' + m.name; }).join('&nbsp;&nbsp;') || 'No forecast layer on';
     if (vw.chip._h !== html) { vw.chip.innerHTML = html; vw.chip._h = html; }
   }
 }
@@ -731,7 +706,7 @@ function drawTimeline() {
   const X = i => L + (i + 0.5) * (w - L - R) / n;
   ctx.fillStyle = cssVar('--muted'); ctx.font = '10px Arimo, Arial, sans-serif';
   /* scenario windows */
-  ctx.globalAlpha = 0.16; ctx.fillStyle = cssVar('--accent');
+  ctx.globalAlpha = 0.20; ctx.fillStyle = P.stripe;
   for (const sc of M.scenarios) {
     const a = M.days.indexOf(sc.d_start), b = M.days.indexOf(sc.d_end);
     if (a >= 0 && b >= 0) ctx.fillRect(X(a) - 1, top, X(b) - X(a) + 2, hh);
@@ -739,13 +714,13 @@ function drawTimeline() {
   ctx.globalAlpha = 1;
   /* fire amount bars (square root) */
   const mx = Math.sqrt(Math.max(...st.fire, 1));
-  ctx.fillStyle = P.fireOut; ctx.globalAlpha = 0.85;
+  ctx.fillStyle = P.stripe; ctx.globalAlpha = 0.9;
   const bw = Math.max(1, (w - L - R) / n - 0.6);
   for (let i = 0; i < n; i++) { const v = Math.sqrt(st.fire[i]) / mx * hh; ctx.fillRect(X(i) - bw / 2, top + hh - v, bw, v); }
   ctx.globalAlpha = 1;
   /* seven day caught share per model */
   for (const m of MODELS) {
-    if (!S.show[m.key]) continue;
+    if (!shownModels().includes(m.key)) continue;
     ctx.strokeStyle = mcol(m); ctx.lineWidth = 1.6; ctx.beginPath(); let started = false;
     for (let i = 0; i < n; i++) {
       let sc = 0, sf = 0;
@@ -768,28 +743,28 @@ function drawTimeline() {
 }
 
 /* ------------------------------------------------------------------ side panel */
-function swatch(m) {
-  const [r, g, b] = hex2rgb(mcol(m));
-  return '<span class="sw">' + ALPHA.slice(1).map(a => '<i style="background:rgba(' + r + ',' + g + ',' + b + ',' + a + ')"></i>').join('') + '</span>';
+function rampSwatch() {
+  return '<span class="sw">' + RAMP[S.theme].map(c => '<i style="background:' + c + '"></i>').join('') + '</span>';
 }
 function buildSide() {
   const P = palette();
   const seg = (id, items, cur) => '<div class="seg" id="' + id + '">' + items.map(([k, t]) => '<button data-v="' + k + '" class="' + (cur === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
+  const opts = MODELS.map(m => '<option value="' + m.key + '">' + m.name + '</option>').join('');
   let h = '';
   h += '<h2>Score card</h2><div id="score"></div>';
-  h += '<h2>Compare</h2>' + seg('modeSeg', [['overlay', 'Overlay'], ['side', 'Side by side'], ['swipe', 'Swipe'], ['agree', 'Agreement']], S.mode);
+  h += '<h2>Compare</h2>' + seg('modeSeg', [['overlay', 'One model'], ['side', 'Side by side'], ['swipe', 'Swipe'], ['agree', 'Agreement']], S.mode);
   h += '<div class="hint" id="modeHint"></div>';
-  h += '<div class="row" id="pairRow" style="display:none"><select id="pairA">' + MODELS.map(m => '<option value="' + m.key + '">' + m.name + '</option>').join('') + '</select> with <select id="pairB">' + MODELS.map(m => '<option value="' + m.key + '">' + m.name + '</option>').join('') + '</select></div>';
+  h += '<div class="row" id="pairRow" style="display:none"><select id="pairA">' + opts + '</select> with <select id="pairB">' + opts + '</select></div>';
+  h += '<div class="row" id="singleRow" style="display:none">Model <select id="singleSel">' + opts + '</select></div>';
   h += '<h2>Forecast layers</h2>';
-  for (const m of MODELS) h += '<div class="row"><label><input type="checkbox" data-m="' + m.key + '" ' + (S.show[m.key] ? 'checked' : '') + '> ' + swatch(m) + ' ' + m.name + '</label></div>';
+  for (const m of MODELS) h += '<div class="row"><label><input type="checkbox" data-m="' + m.key + '" ' + (S.show[m.key] ? 'checked' : '') + '> <span class="dot" style="background:' + mcol(m) + '"></span> ' + m.name + '</label></div>';
   h += '<div class="row" style="margin-top:4px">Show ' + seg('dispSeg', [['classes', 'Risk classes'], ['flagged', 'Flagged only']], S.display) + '</div>';
   h += '<div class="row" id="minRow">Lowest class shown <select id="minClass">' + [1, 2, 3, 4, 5].map(k => '<option value="' + k + '"' + (S.minClass === k ? ' selected' : '') + '>' + k + (k === 1 ? ' (all)' : k === 5 ? ' (highest only)' : '') + '</option>').join('') + '</select></div>';
   h += '<h2>Observed fire</h2>';
-  h += '<div class="row"><label><input type="checkbox" id="cFireOut" ' + (S.fireOut ? 'checked' : '') + '> <span class="dot" style="background:' + P.fireOut + '"></span> Fire that follows (next three days)</label></div>';
-  h += '<div class="row"><label><input type="checkbox" id="cCheck" ' + (S.check ? 'checked' : '') + '> <span class="dot" style="background:' + P.caught + '"></span><span class="dot" style="background:' + P.missed + '"></span> Colour it caught or missed</label></div>';
-  h += '<div class="row"><label><input type="checkbox" id="cFireRec" ' + (S.fireRec ? 'checked' : '') + '> <span class="dot" style="background:' + P.fireRec + '"></span> Fire seen in the last three days</label></div>';
+  h += '<div class="row"><label><input type="checkbox" id="cFireOut" ' + (S.fireOut ? 'checked' : '') + '> <span class="stripe"></span> Fire of the next three days</label></div>';
+  h += '<div class="row"><label><input type="checkbox" id="cFireRec" ' + (S.fireRec ? 'checked' : '') + '> <span class="dot" style="background:' + P.past + '"></span> Fire of the last three days</label></div>';
   h += '<h2>Places and dates</h2><div class="seg" id="scSeg"></div>';
-  h += '<h2>Map</h2>' + seg('baseSeg', [['plain', 'Plain'], ['landcover', 'Land cover'], ['elevation', 'Elevation']], S.base);
+  h += '<h2>Map</h2>' + seg('baseSeg', [['plain', 'Plain'], ['landcover', 'Land cover']], S.base);
   h += '<div class="row"><label><input type="checkbox" id="cGrat" ' + (S.grat ? 'checked' : '') + '> Grid lines and cities</label></div>';
   h += '<div class="legendbox" id="lcLegend"></div>';
   h += '<h2>Reading the colours</h2><div class="legendbox" id="legend"></div>';
@@ -801,40 +776,47 @@ function buildSide() {
   $('#minClass').onchange = e => { S.minClass = Number(e.target.value); schedule(); };
   $('#cFireOut').onchange = e => { S.fireOut = e.target.checked; schedule(); };
   $('#cFireRec').onchange = e => { S.fireRec = e.target.checked; schedule(); };
-  $('#cCheck').onchange = e => { S.check = e.target.checked; schedule(); };
   $('#baseSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.base = b.dataset.v; syncSide(); schedule(); };
   $('#cGrat').onchange = e => { S.grat = e.target.checked; schedule(); };
   $('#pairA').value = S.pair[0]; $('#pairB').value = S.pair[1];
-  const pairChange = () => { let a = $('#pairA').value, b = $('#pairB').value; if (a === b) { b = MODELS.find(m => m.key !== a).key; $('#pairB').value = b; } S.pair = [a, b]; afterChange(); };
+  const pairChange = () => { let a = $('#pairA').value, b = $('#pairB').value; if (a === b) { b = MODELS.find(m => m.key !== a).key; $('#pairB').value = b; } S.pair = [a, b]; syncSide(); rebuild(); };
   $('#pairA').onchange = pairChange; $('#pairB').onchange = pairChange;
+  $('#singleSel').value = S.single;
+  $('#singleSel').onchange = e => { S.single = e.target.value; syncSide(); rebuild(); };
   const sc = $('#scSeg');
   sc.innerHTML = '<button data-k="all">Whole of Australia</button>' + M.scenarios.map(s => '<button data-k="' + s.key + '" title="' + s.subtitle + '">' + s.title + '</button>').join('');
   sc.onclick = e => { const b = e.target.closest('button'); if (!b) return; goScenario(b.dataset.k); };
   syncSide();
 }
-const MODE_HINT = {
-  overlay: 'All switched on layers on one map. Later layers sit on top, so ConvLSTM is drawn last.',
-  side: 'One map per switched on model, all at the same place and day. Pan and zoom move together.',
-  swipe: 'Two models on one map. Drag the bar to uncover the other one.',
-  agree: 'Only the flagged cells of two models: each model alone in its colour, both models in purple.',
-};
+const mname = k => MODELS.find(m => m.key === k).name;
+function modeHint() {
+  const [a, b] = S.pair.map(mname);
+  return {
+    overlay: 'One model on the map. Choose the model below.',
+    side: 'One map per ticked model, all at the same place and day. Pan and zoom move together.',
+    swipe: a + ' on the left and ' + b + ' on the right of the bar. Drag the bar to uncover the other one.',
+    agree: 'Only the flagged cells of ' + a + ' and ' + b + ': yellow where only ' + a + ' flags, orange where only ' + b + ' flags, dark red where both do.',
+  }[S.mode];
+}
 function syncSide() {
   document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === S.mode));
   document.querySelectorAll('#dispSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === S.display));
   document.querySelectorAll('#baseSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === S.base));
-  $('#modeHint').textContent = MODE_HINT[S.mode];
+  $('#modeHint').textContent = modeHint();
   $('#pairRow').style.display = (S.mode === 'swipe' || S.mode === 'agree') ? 'flex' : 'none';
+  $('#singleRow').style.display = S.mode === 'overlay' ? 'flex' : 'none';
   $('#minRow').style.display = S.display === 'classes' && S.mode !== 'agree' ? 'flex' : 'none';
-  document.querySelectorAll('input[data-m]').forEach(inp => { inp.disabled = (S.mode === 'swipe' || S.mode === 'agree'); inp.parentElement.style.opacity = inp.disabled ? 0.45 : 1; });
+  document.querySelectorAll('input[data-m]').forEach(inp => { inp.disabled = S.mode !== 'side'; inp.parentElement.style.opacity = inp.disabled ? 0.45 : 1; });
   $('#dispSeg').parentElement.style.display = S.mode === 'agree' ? 'none' : 'flex';
-  const lc = $('#lcLegend');
-  lc.innerHTML = S.base === 'landcover' ? LC.map(c => '<div class="lrow"><span class="dot" style="background:' + c[1] + '"></span>' + c[0] + '</div>').join('') : S.base === 'elevation' ? '<div class="lrow">Brown is higher ground, up to 1100 m and above.</div>' : '';
-  const dark = S.theme === 'dark';
-  const P = palette();
-  let lg = '';
-  lg += '<div class="lrow">' + swatch(MODELS[0]) + swatch(MODELS[1]) + '</div><div class="hint">Model classes, five steps from slightly raised (the top 3 % of land) to highest (the top 0.05 %). The steps were set on the 2019 ranking of land days.</div>';
-  lg += '<div class="lrow">' + swatch(MODELS[2]) + '</div><div class="hint">Persistence classes: distance to the fire of the last three days, from within 12 km to on the burnt pixel.</div>';
-  lg += '<div class="hint">Flagged means a score above the one that gave the best F2 on 2019. Hover the map to read the class of a cell.</div>';
+  $('#lcLegend').innerHTML = S.base === 'landcover' ? LC.map(c => '<div class="lrow"><span class="dot" style="background:' + c[1] + '"></span>' + c[0] + '</div>').join('') : '';
+  const R = RAMP[S.theme];
+  let lg = '<div class="hint">Risk classes, the same colours for every model (ranks on 2019):</div>';
+  for (let k = 5; k >= 1; k--) lg += '<div class="lrow"><span class="dot" style="background:' + R[k - 1] + '"></span>' + RANK_WORDS[k] + '</div>';
+  lg += '<div class="lrow"><span class="dot" style="background:var(--land);border:1px solid var(--line)"></span>' + RANK_WORDS[0] + '</div>';
+  lg += '<div class="hint" style="margin-top:6px">Persistence uses the same colours for its distance classes, from within 12 km of recent fire (yellow) to the burnt pixel itself (dark red).</div>';
+  lg += '<div class="lrow"><span class="stripe"></span>fire of the next three days (stripes)</div>';
+  lg += '<div class="lrow"><span class="dot" style="background:' + palette().past + '"></span>fire of the last three days</div>';
+  lg += '<div class="hint" style="margin-top:6px">Flagged means a score above the one that gave the best F2 on 2019. Blue (ConvLSTM), orange (XGBoost) and grey (persistence) mark the models in lists, lines and labels, as in the curves of the report. Hover the map to read the class of a cell.</div>';
   $('#legend').innerHTML = lg;
 }
 
@@ -890,7 +872,7 @@ function aboutHtml() {
     '<li><b>XGBoost</b>: 664 boosted trees on 562 features per cell, built from the same inputs with windows around the cell. Tuned on 2019.</li>' +
     '<li><b>Persistence</b>: no learning. Cells are ranked by their distance to the fire seen in the last three days.</li></ul>' +
     '<h2>How to read it</h2><ul>' +
-    '<li>Colours are classes of the score ranking, set once on 2019. The darkest class is the top 0.05 % of land, the faintest the top 3 %.</li>' +
+    '<li>The maps use the colours of the report and the README. Risk classes run from yellow (the top 3 % of land) through orange and red to dark red (the top 0.05 %), the same for every model, and they were set once on the ranking of 2019. Fire of the next three days is shown as diagonal stripes, fire of the last three days in dark grey, the coastline in black.</li>' +
     '<li><b>Flagged</b> cells have a score at or above the threshold with the best F2 on 2019 (ConvLSTM probability ' + t.convlstm.toFixed(3) + ', XGBoost margin minus ' + Math.abs(t.xgboost).toFixed(2) + ', persistence within 1.4 pixels of recent fire). Nothing on 2020 was used to set a threshold.</li>' +
     '<li>The score card counts 1 km fire pixels that burn on days D+1 to D+3 after the issue day D. A burning pixel is counted for each issue day that looks at it, so up to three times.</li>' +
     '<li>Cells shown on the map are 2 km wide (2 by 2 pixels). A cell takes the highest class and any flag or fire in its four pixels. The score card is counted on the 1 km pixels.</li>' +
