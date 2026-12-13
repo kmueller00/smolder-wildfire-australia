@@ -1,0 +1,157 @@
+{
+ "eval_year": 2020,
+ "n_days": 350,
+ "neg_sample_frac": 0.002,
+ "scores": "/home/saturn/gwgi/gwgi107h/wildfire_data/firecastnet/experiments_scores/unet_inputs_paperloss_seed123_2020.npy",
+ "thresholds_from": "results/experiments/final/unet_inputs_paperloss_seed123/adaptive_budget_2019.json",
+ "rankings": {
+  "SMOLDER": {
+   "auc_pr": 0.1246950453857746,
+   "auc_pr_ap_auc": 0.1246950453857746,
+   "roc_auc": 0.9321826420995617,
+   "base_rate": 0.00031616307401867634,
+   "fire_px_sampled": 762836,
+   "pixels_weighted": 2412792836.0,
+   "operating_sample": {
+    "threshold": 0.4122500000000002,
+    "recall": 0.3049003979885585,
+    "precision": 0.1390177091595247,
+    "flagged_share": 0.0006934242240099224
+   },
+   "operating_full_data": {
+    "recall": 0.3049003979885585,
+    "precision": 0.14027652548889524,
+    "f2": 0.246940227658656,
+    "mean_share": 0.0006879943568757423
+   },
+   "check": {
+    "auc_pr_in_national_json": 0.1246950453857746,
+    "difference": 0.0,
+    "base_rate_in_national_json": 0.0003165278188391139
+   }
+  },
+  "persistence": {
+   "auc_pr": 0.03587197007362419,
+   "auc_pr_ap_auc": 0.03587197007362419,
+   "roc_auc": 0.9359218884426853,
+   "base_rate": 0.0003162733138424079,
+   "fire_px_sampled": 762836,
+   "pixels_weighted": 2411951836.0,
+   "operating_sample": {
+    "threshold": -1.0983749999999999,
+    "recall": 0.27765469904409334,
+    "precision": 0.06315364190822066,
+    "flagged_share": 0.0013904941839808778
+   },
+   "operating_full_data": {
+    "recall": 0.27765469904409334,
+    "precision": 0.06298917313643584,
+    "f2": 0.16511389471563814,
+    "mean_share": 0.0013952467051519442
+   },
+   "check": {
+    "auc_pr_in_national_json": 0.03611310781396773,
+    "difference": -0.00024113774034353885,
+    "base_rate_in_national_json": 0.0003165278188391139
+   }
+  }
+ },
+ "reliability_SMOLDER": [
+  {
+   "top_from": 0.0,
+   "top_to": 0.0001,
+   "mean_score": 0.9062530175485963,
+   "score_min": 0.8597665429115295,
+   "score_max": 0.9937484264373779,
+   "pixels": 241055.0,
+   "fire_pixels": 88055,
+   "observed_fraction": 0.3652900790276078,
+   "ci95_low": 0.36337001333757907,
+   "ci95_high": 0.36721443828869144
+  },
+  {
+   "top_from": 0.0001,
+   "top_to": 0.0003,
+   "mean_score": 0.796015592196976,
+   "score_min": 0.7416213154792786,
+   "score_max": 0.8597660660743713,
+   "pixels": 482473.0,
+   "fire_pixels": 76973,
+   "observed_fraction": 0.15953846121959156,
+   "ci95_low": 0.15850790888454136,
+   "ci95_high": 0.16057443523267723
+  },
+  {
+   "top_from": 0.0003,
+   "top_to": 0.001,
+   "mean_score": 0.6216753177807128,
+   "score_min": 0.5364289283752441,
+   "score_max": 0.7416197657585144,
+   "pixels": 1688982.0,
+   "fire_pixels": 96482,
+   "observed_fraction": 0.05712435064435263,
+   "ci95_low": 0.05677534614333335,
+   "ci95_high": 0.05747536978759407
+  },
+  {
+   "top_from": 0.001,
+   "top_to": 0.003,
+   "mean_score": 0.4448213921219695,
+   "score_min": 0.3969350755214691,
+   "score_max": 0.5364271402359009,
+   "pixels": 4825435.0,
+   "fire_pixels": 87435,
+   "observed_fraction": 0.01811960994190161,
+   "ci95_low": 0.01800098078399516,
+   "ci95_high": 0.018239006363374013
+  },
+  {
+   "top_from": 0.003,
+   "top_to": 0.01,
+   "mean_score": 0.3552951041755741,
+   "score_min": 0.33432796597480774,
+   "score_max": 0.3969343900680542,
+   "pixels": 16889558.0,
+   "fire_pixels": 111558,
+   "observed_fraction": 0.006605146209273209,
+   "ci95_low": 0.006566626105664526,
+   "ci95_high": 0.006643890762241572
+  },
+  {
+   "top_from": 0.01,
+   "top_to": 0.03,
+   "mean_score": 0.31828029984998885,
+   "score_min": 0.31000816822052,
+   "score_max": 0.3343277871608734,
+   "pixels": 48256020.0,
+   "fire_pixels": 88520,
+   "observed_fraction": 0.001834382528853395,
+   "ci95_low": 0.0018223488062600332,
+   "ci95_high": 0.0018464955680950724
+  },
+  {
+   "top_from": 0.03,
+   "top_to": 0.1,
+   "mean_score": 0.3023375136491369,
+   "score_min": 0.29836004972457886,
+   "score_max": 0.31000816822052,
+   "pixels": 168895672.0,
+   "fire_pixels": 83672,
+   "observed_fraction": 0.0004954064187032573,
+   "ci95_low": 0.00049206177585179,
+   "ci95_high": 0.0004987737844200336
+  },
+  {
+   "top_from": 0.1,
+   "top_to": 1.0,
+   "mean_score": 0.29150446839630567,
+   "score_min": 0.20257841050624847,
+   "score_max": 0.29836001992225647,
+   "pixels": 2171513641.0,
+   "fire_pixels": 130141,
+   "observed_fraction": 5.9931007359488194e-05,
+   "ci95_low": 5.960628822111426e-05,
+   "ci95_high": 6.0257495374400025e-05
+  }
+ ]
+}

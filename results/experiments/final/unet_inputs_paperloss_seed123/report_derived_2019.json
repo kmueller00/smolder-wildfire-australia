@@ -1,0 +1,87 @@
+{
+ "year": 2019,
+ "run_dir": "results/experiments/final/unet_inputs_paperloss_seed123",
+ "sources": {
+  "adaptive": "adaptive_budget_2019.json: adaptive_best",
+  "bands": "operating_point_2019.json: bands.fire_share",
+  "national": "national_2019.json",
+  "persistence": "national_2019_persistence.json"
+ },
+ "fire_share_by_band": {
+  "0-3 km": 0.46284220654658664,
+  "3-10 km": 0.21139661945590155,
+  "> 10 km": 0.32576117399751175
+ },
+ "caught_by_band": {
+  "SMOLDER.f1": {
+   "recall": 0.2992250366184753,
+   "recall_from_bands": 0.2992250366184753,
+   "share_of_caught": {
+    "0-3 km": 0.9322058198538634,
+    "3-10 km": 0.0670107579737528,
+    "> 10 km": 0.0007834221723836002
+   }
+  },
+  "SMOLDER.f2": {
+   "recall": 0.4118866022344931,
+   "recall_from_bands": 0.4118866022344931,
+   "share_of_caught": {
+    "0-3 km": 0.8776933993233604,
+    "3-10 km": 0.11787068707372916,
+    "> 10 km": 0.004435913602910405
+   }
+  },
+  "persistence.f1": {
+   "recall": 0.2803289840594721,
+   "recall_from_bands": 0.28032898405947204,
+   "share_of_caught": {
+    "0-3 km": 1.0,
+    "3-10 km": 0.0,
+    "> 10 km": 0.0
+   }
+  },
+  "persistence.f2": {
+   "recall": 0.3330795065239108,
+   "recall_from_bands": 0.3330795065239108,
+   "share_of_caught": {
+    "0-3 km": 1.0,
+    "3-10 km": 0.0,
+    "> 10 km": 0.0
+   }
+  }
+ },
+ "ratios": {
+  "pooled_auc_pr": 3.4472000199874056,
+  "precision_f2": 2.052250848690994,
+  "auc_pr_over_base_rate_SMOLDER": 386.54624597941,
+  "auc_pr_over_base_rate_persistence": 112.13339630371152,
+  "area_f2_SMOLDER_over_persistence": 0.6025586274199413,
+  "precision_f2_over_base_rate_SMOLDER": 357.1936356438514,
+  "precision_f2_over_base_rate_persistence": 174.04969566546092
+ },
+ "within_10km": {
+  "share_of_all_fire": 0.6742388260024882,
+  "recall_SMOLDER_f2": 0.6081813936524493,
+  "recall_persistence_f2": 0.4940081966188663
+ },
+ "f2_hindsight": {
+  "SMOLDER": {
+   "f2_best_on_sweep": 0.33635103818605905,
+   "mean_share_there": 0.001153118536090533,
+   "f2_at_threshold_used": 0.336351038186059
+  },
+  "persistence": {
+   "f2_best_on_sweep": 0.2213714883893331,
+   "mean_share_there": 0.0019137034698648333,
+   "f2_at_threshold_used": 0.2213714883893331
+  }
+ },
+ "common_days": {
+  "n_days": 349,
+  "n_days_final": 349,
+  "n_days_model_B": 352,
+  "daily_auc_pr_mean_final": 0.18362778216734477,
+  "daily_auc_pr_mean_model_B": 0.17985073342806243,
+  "share_days_final_higher": 0.6189111747851003
+ }
+}

@@ -25,10 +25,12 @@ import os
 import numpy as np
 from sklearn.isotonic import IsotonicRegression
 
+import unet_sample
+
 D = os.environ.get("XGB_OPTUNA", "/home/saturn/gwgi/gwgi107h/wildfire_data/firecastnet/xgb_optuna")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "probabilistic_skill.json")
 EPS, BLOCK, FOLDS, RESAMPLES = 1e-5, 7, 5, 4000
-MODELS = ("persistence", "SMOLDER", "XGBoost")
+MODELS = ("persistence", "SMOLDER", "XGBoost", "U-Net")
 
 
 def load(year):
@@ -37,7 +39,8 @@ def load(year):
     s = np.load(os.path.join(d, "eval_scores.npz"))
     score = {"persistence": np.round(m["persistence"].astype(np.float64), 3),     # removes the 1e-5 tie breaker
              "SMOLDER": m["smolder"].astype(np.float64),
-             "XGBoost": s["XGBoost_all_inputs"].astype(np.float64)}
+             "XGBoost": s["XGBoost_all_inputs"].astype(np.float64),
+             "U-Net": unet_sample.sample_scores(year, m["day"].astype(np.int64), m["pixel"].astype(np.int64))}
     return m["day"].astype(np.int64), m["y"].astype(np.float64), m["weight"].astype(np.float64), score
 
 
@@ -103,7 +106,8 @@ def report(sums, extra=None):
         out["models"][m] = {"brier_skill": res[m][0], "brier_skill_ci95": [float(np.percentile(b[:, 0], 2.5)), float(np.percentile(b[:, 0], 97.5))],
                             "deviance_explained": res[m][1],
                             "deviance_explained_ci95": [float(np.percentile(b[:, 1], 2.5)), float(np.percentile(b[:, 1], 97.5))]}
-    for a, b_ in (("SMOLDER", "persistence"), ("XGBoost", "persistence"), ("XGBoost", "SMOLDER")):
+    for a, b_ in (("SMOLDER", "persistence"), ("XGBoost", "persistence"), ("XGBoost", "SMOLDER"), ("U-Net", "persistence"),
+                  ("U-Net", "SMOLDER"), ("U-Net", "XGBoost")):
         d = boot[a] - boot[b_]
         out["differences"][f"{a} minus {b_}"] = {
             "brier_skill": res[a][0] - res[b_][0], "brier_skill_ci95": [float(np.percentile(d[:, 0], 2.5)), float(np.percentile(d[:, 0], 97.5))],

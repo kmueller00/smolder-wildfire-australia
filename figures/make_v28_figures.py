@@ -39,6 +39,7 @@ from wind_overlay import draw_wind_quiver, load_wind_cache, wind_legend_handle  
 
 RES = os.path.join(REPO, "results")
 RUN = os.path.join(RES, "experiments", "smolder", "causal_b_50ep_seed123", "test_2020")
+UNET_RUN = os.path.join(RES, "experiments", "unet", "unet_inputs_paperloss_seed123", "test_2020")   # the U-Net: national analyses made with the same scripts
 DATA = os.path.join(REPO, "figures", "data")
 OUT = os.environ["FIG_OUT"]
 CM = 1 / 2.54
@@ -59,6 +60,7 @@ if DARK:                                           # colours of the GitHub dark 
 plt.rcParams.update({"font.size": FS, "axes.labelsize": FS, "xtick.labelsize": FS, "ytick.labelsize": FS,
                      "legend.fontsize": FS, "axes.linewidth": 0.6, "pdf.fonttype": 42, "ps.fonttype": 42,
                      "legend.fancybox": False, "text.color": INK, "axes.labelcolor": INK})
+ACCENT3 = "#4CAF7A" if DARK else "#2E7D4F"                    # the U-Net (a third colour next to the ConvLSTM blue and the XGBoost orange)
 OCEAN, LAND = "#FFFFFF", "#ECECEE"
 RECENT, HIT, MISS, FALSE = "#505055", "#33BD80", "#A60E00", "#E8710A"
 if DARK:
@@ -125,13 +127,14 @@ def area_flagged():
 
 
 def area_flagged_web():
-    """README variant of Fig. 5 with the three rankings. ConvLSTM and persistence are the stored national values;
+    """README variant of Fig. 5 with the four rankings. ConvLSTM, U-Net and persistence are the stored national values;
     XGBoost comes from the weighted evaluation sample (results/v28/make_model_curves.py, which checks the method against
     the stored values)."""
     fb = load(RUN, "fine_bands_area_2020.json")
     mc = load(RISK, "model_curves_2020.json")
-    fig = plt.figure(figsize=(8.3 * CM, 8.8 * CM), facecolor=BG)
-    ax = fig.add_axes([0.135, 0.345, 0.835, 0.64])
+    fu = load(UNET_RUN, "fine_bands_area_2020.json")
+    fig = plt.figure(figsize=(8.3 * CM, 9.7 * CM), facecolor=BG)
+    ax = fig.add_axes([0.135, 0.385, 0.835, 0.595])
     series = []
     for key, name, col, lw in (("persistence", "persistence", GREY, 1.4), (None, MODEL, ACCENT, 2.6)):
         if key is None:
@@ -146,14 +149,17 @@ def area_flagged_web():
     ax.plot(100 * np.array(xm["curve_2020"]["share"]), 100 * np.array(xm["curve_2020"]["recall"]), color=ACCENT2,
             lw=1.1, zorder=4)
     series.append(("XGBoost", ACCENT2, 100 * xm["operating_2020"]["share_flagged"], 100 * xm["operating_2020"]["recall_all"]))
+    cu = fu["curves"]["SMOLDER"]["one threshold"]                       # the U-Net: stored national scores, same analysis script
+    ax.plot(100 * np.array(cu["mean_share"]), 100 * np.array(cu["recall"]), color=ACCENT3, lw=1.1, zorder=4)
+    series.append(("U-Net", ACCENT3, 100 * fu["fine_bands"]["SMOLDER"]["mean_share_flagged"], 100 * fu["fine_bands"]["SMOLDER"]["recall_all"]))
     handles = []
     for name, col, area, caught in series:
-        ring = name == "XGBoost"                                       # ring around the ConvLSTM dot, the two coincide
-        ax.plot(area, caught, "o", ms=7.5 if ring else 4.5, mfc="none" if ring else col, mec=col if ring else BG,
-                mew=1.3 if ring else 0.7, zorder=6)
-        handles.append(Line2D([], [], color=col, lw=1.4, marker="o", ms=7.5 if ring else 4.5,
-                              mfc="none" if ring else col, mec=col if ring else BG, mew=1.3 if ring else 0.7,
-                              label=f"{name}: {caught:.1f} % caught on {area:.3f} % of land"))
+        ring = name == "XGBoost"                                       # rings and diamonds around the ConvLSTM dot, the three coincide
+        dia = name == "U-Net"
+        kw = dict(marker="D" if dia else "o", ms=6.0 if dia else (7.5 if ring else 4.5), mfc="none" if (ring or dia) else col,
+                  mec=col if (ring or dia) else BG, mew=1.3 if (ring or dia) else 0.7)
+        ax.plot(area, caught, linestyle="none", zorder=6, **kw)
+        handles.append(Line2D([], [], color=col, lw=1.4, label=f"{name}: {caught:.1f} % caught on {area:.3f} % of land", **kw))
     ax.set_xscale("log")
     ax.set_xlim(0.01, 30)
     ax.set_ylim(0, 100)
@@ -327,7 +333,7 @@ def events_web():
     meta = np.load(os.path.join(DATA, "event_maps_2020_final.npz"))
     w = load_wind_cache()
     W, gap, lm = 17.7, 0.2, 1.25                                         # cm, gap between panels, left margin
-    pw = (W - lm - 0.1 - 3 * gap) / 4
+    pw = (W - lm - 0.1 - 4 * gap) / 5
     top, heads, tick, foot, leg = 0.2, (1.1, 0.6), 0.5, 1.05, 1.90
     H = top + sum(heads) + 2 * (pw + tick + foot) + leg
     fig = plt.figure(figsize=(W * CM, H * CM), facecolor=BG)
@@ -345,10 +351,10 @@ def events_web():
         fig.text(0.05 / W, 1 - (y0 + 0.02) / H, f"{d.day} {d.strftime('%B')} {d.year}, {region}", fontsize=FS_T,
                  fontweight="bold", ha="left", va="top")
         if i == 0:
-            for j, title in enumerate(("What happened", "Persistence", MODEL, "XGBoost")):
+            for j, title in enumerate(("What happened", "Persistence", MODEL, "XGBoost", "U-Net")):
                 fig.text((left(j) + pw / 2) / W, 1 - (y0 + 0.62) / H, title, fontsize=FS_T, ha="center", va="top",
                          fontweight="bold", color=INK)
-        for j, name in enumerate((None, "persistence", "SMOLDER", "XGBoost")):
+        for j, name in enumerate((None, "persistence", "SMOLDER", "XGBoost", "U-Net")):
             ax = fig.add_axes([left(j) / W, 1 - (y0 + head + pw) / H, pw / W, pw / H])
             if name is None:
                 img = np.where(land, 1, 0)
@@ -443,34 +449,42 @@ def importance():
 
 
 def importance_web():
-    """README variant of Fig. 8: permutation importance of the ConvLSTM (stored) and of XGBoost
-    (results/v28/make_xgboost_importance.py, same measures on the weighted 2020 sample)."""
+    """README variant of Fig. 8: permutation importance of the ConvLSTM (stored), of XGBoost
+    (results/v28/make_xgboost_importance.py, same measures on the weighted 2020 sample) and of the U-Net (the script of the
+    ConvLSTM, with groups for the additional inputs of the U-Net)."""
     E = load(RUN, "explain_2020_adaptive_f2.json")
     S = load(RUN, "slow_joint", "explain_2020_slowjoint.json")
     X = load(RISK, "xgboost_importance_2020.json")
-    G, GX = E["groups"], X["groups"]
+    EU = load(UNET_RUN, "explain_2020_adaptive_f2.json")
+    SU = load(UNET_RUN, "slow_joint", "explain_2020_slowjoint.json")
+    G, GX, GU = E["groups"], X["groups"], EU["groups"]
 
     def sd(src, n):
         return max(np.std([1 - v for v in src["folds"][f]["groups"][n]["retention"]]) for f in ("time", "space"))
 
-    conv = {n: (1 - G[n]["retention"], sd(E, n), G[n]["ap_drop"]) for n in G}
-    conv["slow inputs together"] = (1 - S["groups"]["slow inputs together"]["retention"], sd(S, "slow inputs together"),
-                                    S["groups"]["slow inputs together"]["ap_drop"])
+    def table(E_, S_, G_):
+        t = {n: (1 - G_[n]["retention"], sd(E_, n), G_[n]["ap_drop"]) for n in G_}
+        t["slow inputs together"] = (1 - S_["groups"]["slow inputs together"]["retention"], sd(S_, "slow inputs together"),
+                                     S_["groups"]["slow inputs together"]["ap_drop"])
+        return t
+
+    conv, unet = table(E, S, G), table(EU, SU, GU)
     tree = {n: (1 - GX[n]["retention"], sd(X, n), GX[n]["ap_drop"]) for n in GX}
+    skip = ("slow inputs together", "day of year")
     top = sorted(G, key=lambda n: G[n]["retention"])[:8]
-    top += [n for n in sorted(GX, key=lambda n: GX[n]["retention"])[:8] if n not in top and n not in ("slow inputs together", "day of year")]
+    for grp in (GX, GU):
+        top += [n for n in sorted(grp, key=lambda n: grp[n]["retention"])[:8] if n not in top and n not in skip]
     names = top + ["day of year", "slow inputs together"]
     label = {"slow inputs together": "three slow inputs\ntogether"}
+    extra = ("lightning", "population", "road distance", "fire danger index", "live fuel moisture")   # inputs of the U-Net only
     n = len(names)
     y = np.r_[np.arange(n - 2)[::-1] + 3.2, 1.6, 0.0]                  # a gap before the two special rows
-    fig = plt.figure(figsize=(14.2 * CM, (3.2 + 0.62 * n) * CM), facecolor=BG)
-    h = 0.80 - 0.0 * n
-    axes = [fig.add_axes([0.265, 0.115, 0.285, 0.815]), fig.add_axes([0.615, 0.115, 0.285, 0.815])]
-    for ax, data, col, title in ((axes[0], conv, ACCENT, MODEL), (axes[1], tree, ACCENT2, "XGBoost")):
+    fig = plt.figure(figsize=(17.7 * CM, (3.2 + 0.62 * n) * CM), facecolor=BG)
+    axes = [fig.add_axes([0.205 + 0.28 * k, 0.115, 0.205, 0.815]) for k in range(3)]
+    for ax, data, col, title in ((axes[0], conv, ACCENT, MODEL), (axes[1], tree, ACCENT2, "XGBoost"), (axes[2], unet, ACCENT3, "U-Net")):
         for yy, nm in zip(y, names):
             if nm not in data:
-                if ax is axes[0]:
-                    ax.text(1.5, yy, "not tested", fontsize=FS * 0.9, color=GREY, va="center", ha="left")
+                ax.text(1.5, yy, "not an input" if nm in extra else "not tested", fontsize=FS * 0.9, color=GREY, va="center", ha="left")
                 continue
             disp, err, drop = data[nm]
             kw = dict(color=col, alpha=0.55) if nm == "slow inputs together" else dict(color=col)
@@ -480,14 +494,14 @@ def importance_web():
             ax.errorbar(100 * disp, yy, xerr=100 * err, fmt="none", ecolor=INK, elinewidth=0.6, capsize=1.6, capthick=0.6, zorder=4)
             ax.text(100 * (disp + err) + 1.8, yy, pct(drop), fontsize=FS, ha="left", va="center", clip_on=False)
         ax.set_xlim(0, 100)
-        ax.set_xticks([0, 25, 50, 75, 100])
+        ax.set_xticks([0, 50, 100])
         ax.set_ylim(-0.55, y[0] + 0.55)
         ax.set_yticks(y)
         ax.set_yticklabels([label.get(nm, SHORT.get(nm, nm)) for nm in names] if ax is axes[0] else [])
         ax.set_title(title, fontsize=FS_T, fontweight="bold", color=INK, loc="left", pad=4)
         style(ax, grid=False)
         ax.tick_params(axis="y", length=0)
-    fig.text(0.575, 0.008, "Flagged pixels no longer flagged (%), number at the bar: change in AUC-PR", fontsize=FS, ha="center", va="bottom")
+    fig.text(0.585, 0.008, "Flagged pixels no longer flagged (%), number at the bar: change in AUC-PR", fontsize=FS, ha="center", va="bottom")
     save(fig, "fig_importance")
 
 
@@ -632,7 +646,7 @@ def added_over_persistence():
 
 
 def added_over_persistence_web():
-    """README variant of Fig. 6 with the three rankings (XGBoost from make_model_curves.py)."""
+    """README variant of Fig. 6 with the four rankings (XGBoost from make_model_curves.py, the U-Net from its national analysis)."""
     d = load(RUN, "fine_bands_area_2020.json")
     mc = load(RISK, "model_curves_2020.json")
     fb = d["fine_bands"]
@@ -641,18 +655,20 @@ def added_over_persistence_web():
     xo = mc["models"]["XGBoost"]["operating_2020"]
     assert np.allclose(xo["fire_share_by_band"], share, atol=5e-4), "sample and national distance bands disagree"
     groups = (slice(0, 3), slice(3, 5), slice(5, 8))                    # up to 2 km, 2 to 5 km, more than 5 km
-    recall = {"persistence": fb["persistence"]["recall"], MODEL: fb["SMOLDER"]["recall"], "XGBoost": xo["recall_by_band"]}
+    fu = load(UNET_RUN, "fine_bands_area_2020.json")["fine_bands"]["SMOLDER"]
+    recall = {"persistence": fb["persistence"]["recall"], MODEL: fb["SMOLDER"]["recall"], "XGBoost": xo["recall_by_band"],
+              "U-Net": fu["recall"]}
     area = {"persistence": 100 * fb["persistence"]["mean_share_flagged"], MODEL: 100 * fb["SMOLDER"]["mean_share_flagged"],
-            "XGBoost": 100 * xo["share_flagged"]}
+            "XGBoost": 100 * xo["share_flagged"], "U-Net": 100 * fu["mean_share_flagged"]}
     rows = {"all fire": [float(share[g].sum()) for g in groups]}
-    for name in ("persistence", MODEL, "XGBoost"):
+    for name in ("persistence", MODEL, "XGBoost", "U-Net"):
         got = share * np.array(recall[name], float)
         rows[name] = [float(got[g].sum()) for g in groups]
     cols = (ACCENT, ACCENT2, "#8C8C90")
-    order = ("all fire", "persistence", MODEL, "XGBoost")
-    pos = dict(zip(order, (0.0, 1.3, 2.45, 3.6)))
-    fig = plt.figure(figsize=(17.7 * CM, 6.1 * CM), facecolor=BG)
-    ax = fig.add_axes([0.228, 0.135, 0.752, 0.85])
+    order = ("all fire", "persistence", MODEL, "XGBoost", "U-Net")
+    pos = dict(zip(order, (0.0, 1.3, 2.45, 3.6, 4.75)))
+    fig = plt.figure(figsize=(17.7 * CM, 7.3 * CM), facecolor=BG)
+    ax = fig.add_axes([0.228, 0.115, 0.752, 0.875])
     labels = ["All fire of 2020"] + [f"{n} catches\n(flags {area[n]:.3f} % of land a day)" for n in order[1:]]
     for key in order:
         yy = pos[key]
@@ -677,7 +693,7 @@ def added_over_persistence_web():
         start += 100 * value
     ax.set_yticks([pos[k] for k in order])
     ax.set_yticklabels(labels)
-    ax.set_ylim(pos["XGBoost"] + 0.75, -0.72)
+    ax.set_ylim(pos["U-Net"] + 0.75, -0.72)
     ax.set_xlim(0, 100)
     ax.set_xticks([0, 20, 40, 60, 80, 100])
     ax.set_xlabel("Share of all fire of 2020 (%)", labelpad=1.5)
@@ -832,7 +848,7 @@ def model_overview_web():
         ORANGE, ORANGE_F = "#A8662A", "#F7E8D8"
         RED, RED_F = "#9C2F33", "#F5E1E2"
         NEUTRAL_F, NEUTRAL_E, DASH, TILE_BAD = "#EEEEEE", "#55555A", "#8A8A90", "#CFE0EC"
-    W, H, C = 17.7, 8.95, 2.95                                          # cm: width, height of (a) and (b), room below for (c)
+    W, H, C = 17.7, 8.95, 5.95                                          # cm: width, height of (a) and (b), room below for (c) and (d)
     fig = plt.figure(figsize=(W * CM, (H + C) * CM), facecolor=BG)
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, W)
@@ -923,7 +939,7 @@ def model_overview_web():
     text(16.42, 2.55, "Flag", FS_T, RED, fontweight="bold")
     text(16.42, 1.55, "pixels above\none fixed\nthreshold\n(from 2019)")
 
-    text(0.15, -0.42, "(c) The comparison model: gradient-boosted trees (XGBoost) on the same inputs", FS_T, ha="left",
+    text(0.15, -0.42, "(c) A comparison model: gradient-boosted trees (XGBoost) on the same inputs", FS_T, ha="left",
          fontweight="bold")
     box(0.15, -2.85, 17.4, 2.05, "none", DASH, ls=(0, (3, 2)), lw=0.7)
     cy0, ch = -2.6, 1.55
@@ -943,6 +959,26 @@ def model_overview_web():
     box(14.2, cy0, 3.2, ch, RED_F, RED)
     text(15.8, cyc + 0.3, "Flag", FS_T, RED, fontweight="bold")
     text(15.8, cyc - 0.28, "score above one\nfixed threshold")
+
+    text(0.15, -3.3, "(d) A comparison model: a U-Net on the same inputs and some more", FS_T, ha="left", fontweight="bold")
+    box(0.15, -5.85, 17.4, 2.05, "none", DASH, ls=(0, (3, 2)), lw=0.7)
+    cy0, ch = -5.6, 1.55
+    cyc = cy0 + ch / 2
+    box(0.3, cy0, 4.6, ch, NEUTRAL_F, NEUTRAL_E)
+    text(2.6, cyc + 0.45, "Inputs of (b) and more", fontweight="bold")
+    text(2.6, cyc - 0.2, "lightning, population, roads,\nfuel moisture, fire danger")
+    arrow(4.9, cyc, 5.5, cyc)
+    box(5.5, cy0, 4.9, ch, NEUTRAL_F, NEUTRAL_E)
+    text(7.95, cyc + 0.42, "All days as channels", fontweight="bold")
+    text(7.95, cyc - 0.24, "one 1 by 1 convolution per step,\nthen all steps stacked")
+    arrow(10.4, cyc, 11.0, cyc)
+    box(11.0, cy0, 3.1, ch, NEUTRAL_F, NEUTRAL_E)
+    text(12.55, cyc + 0.2, "U-Net", fontweight="bold")
+    text(12.55, cyc - 0.2, "4 levels, skip links")
+    arrow(14.1, cyc, 14.5, cyc)
+    box(14.5, cy0, 2.9, ch, RED_F, RED)
+    text(15.95, cyc + 0.3, "Flag", FS_T, RED, fontweight="bold")
+    text(15.95, cyc - 0.28, "score above one\nfixed threshold")
     save(fig, "fig_model_overview")
 
 
@@ -1039,8 +1075,9 @@ def study_area():
 
 # ---------------------------------------------------------------- figures of the documentation pages (README variant only)
 def _models():
-    """(key in model_curves_2020.json, label, colour, line width) of the three rankings."""
-    return (("persistence", "persistence", GREY, 1.3), ("ConvLSTM", MODEL, ACCENT, 1.9), ("XGBoost", "XGBoost", ACCENT2, 1.0))
+    """(key in model_curves_2020.json, label, colour, line width) of the four rankings."""
+    return (("persistence", "persistence", GREY, 1.3), ("ConvLSTM", MODEL, ACCENT, 1.9), ("XGBoost", "XGBoost", ACCENT2, 1.0),
+            ("U-Net", "U-Net", ACCENT3, 1.0))
 
 
 def _stored_points(AB, mc):
@@ -1052,6 +1089,8 @@ def _stored_points(AB, mc):
         pts[key] = (100 * b["mean_share"], 100 * b["recall"], b["fp_per_tp"])
     o = mc["models"]["XGBoost"]["operating_2020"]
     pts["XGBoost"] = (100 * o["share_flagged"], 100 * o["recall_all"], (1 - o["precision"]) / o["precision"])
+    b = load(UNET_RUN, "adaptive_budget_2020.json")["adaptive_best"]["SMOLDER"]["f2"]      # the U-Net, stored national run
+    pts["U-Net"] = (100 * b["mean_share"], 100 * b["recall"], b["fp_per_tp"])
     return pts
 
 
@@ -1143,18 +1182,20 @@ def docs_distance():
     d = load(RUN, "fine_bands_area_2020.json")
     fb, mc = d["fine_bands"], load(RISK, "model_curves_2020.json")
     xo = mc["models"]["XGBoost"]["operating_2020"]
-    recall = {"persistence": fb["persistence"]["recall"], "ConvLSTM": fb["SMOLDER"]["recall"], "XGBoost": xo["recall_by_band"]}
+    fu = load(UNET_RUN, "fine_bands_area_2020.json")["fine_bands"]["SMOLDER"]
+    recall = {"persistence": fb["persistence"]["recall"], "ConvLSTM": fb["SMOLDER"]["recall"], "XGBoost": xo["recall_by_band"],
+              "U-Net": fu["recall"]}
     area = {"persistence": 100 * fb["persistence"]["mean_share_flagged"], "ConvLSTM": 100 * fb["SMOLDER"]["mean_share_flagged"],
-            "XGBoost": 100 * xo["share_flagged"]}
+            "XGBoost": 100 * xo["share_flagged"], "U-Net": 100 * fu["mean_share_flagged"]}
     share = fb["fire_share"]
     bands = ["0 km (burned itself)", "up to 1 km", "1 to 2 km", "2 to 3 km", "3 to 5 km", "5 to 10 km", "10 to 25 km", "more than 25 km"]
-    fig = plt.figure(figsize=(14.2 * CM, 11.6 * CM), facecolor=BG)
-    ax = fig.add_axes([0.285, 0.085, 0.68, 0.80])
-    h = 0.24
+    fig = plt.figure(figsize=(14.2 * CM, 12.6 * CM), facecolor=BG)
+    ax = fig.add_axes([0.285, 0.08, 0.68, 0.715])
+    h = 0.19
     for k in range(8):
         for j, (key, name, col, _) in enumerate(_models()):
             v = 100 * recall[key][k]
-            y = k + (j - 1) * (h + 0.02)
+            y = k + (j - 1.5) * (h + 0.02)
             ax.barh(y, v, height=h, color=col, zorder=3)
             ax.text(v + 1.2, y, f"{v:.0f}" if v >= 10 else (f"{v:.1f}" if v > 0 else ""), ha="left", va="center", fontsize=FS, zorder=4)
     ax.set_yticks(range(8))

@@ -51,6 +51,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--layers", required=True)
     ap.add_argument("--xgb", required=True)
+    ap.add_argument("--unet", default="", help="output folder of unet_layers.py (optional fourth model)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--standalone", default="")
     ap.add_argument("--factor", type=int, default=2)
@@ -71,7 +72,7 @@ def main():
     for name, folder, prefix in (("convlstm", os.path.join(a.layers, f"f{f}"), "convlstm"),
                                  ("persistence", os.path.join(a.layers, f"f{f}"), "persistence"),
                                  ("fire", os.path.join(a.layers, f"f{f}"), "fire"),
-                                 ("xgboost", a.xgb, "xgb")):
+                                 ("xgboost", a.xgb, "xgb")) + ((("unet", a.unet, "unet"),) if a.unet else ()):
         def chunks():
             for arr in day_arrays(folder, prefix):
                 assert arr.shape == (rows, cols) and arr.dtype == np.uint8, (name, arr.shape, arr.dtype)
@@ -100,6 +101,11 @@ def main():
             stats[m]["flagged"].append(v["flagged"])
             stats[m]["caught"].append(v["caught"])
 
+    if a.unet:
+        um = json.load(open(os.path.join(a.unet, "unet_meta.json")))
+        assert um["days"] == days, "the U-Net days differ from the other layers"
+        stats["unet"] = dict(flagged=[x["flagged"] for x in um["stats"]], caught=[x["caught"] for x in um["stats"]])
+        assert [x["fire"] for x in um["stats"]] == stats["fire"]
     curves = json.load(open(os.path.join(HERE, "..", "..", "results", "v28", "model_curves_2020.json")))["models"]
     manifest = dict(
         title="Model use case demonstrator",
@@ -108,6 +114,8 @@ def main():
         thresholds=dict(convlstm=meta["thr_prob"], xgboost=curves["XGBoost"]["threshold_2019_best_f2"],
                         persistence=1.4142),
     )
+    if a.unet:
+        manifest["thresholds"]["unet"] = float(1.0 / (1.0 + np.exp(-um["threshold_logit"])))
     json.dump(manifest, open(os.path.join(data_dir, "manifest.json"), "w"), separators=(",", ":"))
     total = sum(os.path.getsize(os.path.join(data_dir, n)) for n in os.listdir(data_dir))
     print(f"data folder {total / 1e6:.1f} MB", flush=True)
@@ -115,7 +123,7 @@ def main():
     if a.standalone:
         html = open(os.path.join(a.out, "index.html"), encoding="utf-8").read()
         files = {}
-        for name in ("convlstm", "xgboost", "persistence", "fire", "static"):
+        for name in ("convlstm", "xgboost", "persistence", "fire", "static") + (("unet",) if a.unet else ()):
             files[f"{name}.bin"] = base64.b64encode(open(os.path.join(data_dir, f"{name}.bin"), "rb").read()).decode()
         payload = "<script>window.DEMO_PAYLOAD=" + json.dumps(dict(manifest=manifest, files=files), separators=(",", ":")) + ";</script>"
         assert "<!--PAYLOAD-->" in html

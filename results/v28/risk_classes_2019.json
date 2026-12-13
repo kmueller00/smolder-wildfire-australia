@@ -122,6 +122,44 @@
     "burned_percent": 0.012214968368742404,
     "share_of_all_fire_percent": 21.838170853532226
    }
+  ],
+  "U-Net": [
+   {
+    "cls": 5,
+    "land_percent": 0.050000023857888265,
+    "burned_percent": 31.086481062914135,
+    "share_of_all_fire_percent": 28.64798154061127
+   },
+   {
+    "cls": 4,
+    "land_percent": 0.05001299190865289,
+    "burned_percent": 11.200238683120732,
+    "share_of_all_fire_percent": 10.324341633521072
+   },
+   {
+    "cls": 3,
+    "land_percent": 0.19999535710531213,
+    "burned_percent": 3.9115791171295715,
+    "share_of_all_fire_percent": 14.418639570016364
+   },
+   {
+    "cls": 2,
+    "land_percent": 0.700003451330331,
+    "burned_percent": 1.0092525754724662,
+    "share_of_all_fire_percent": 13.021238715687415
+   },
+   {
+    "cls": 1,
+    "land_percent": 1.999997171967391,
+    "burned_percent": 0.26848267294515177,
+    "share_of_all_fire_percent": 9.896870729121341
+   },
+   {
+    "cls": 0,
+    "land_percent": 96.99999100383043,
+    "burned_percent": 0.013251288894059427,
+    "share_of_all_fire_percent": 23.69092781104254
+   }
   ]
  }
 }

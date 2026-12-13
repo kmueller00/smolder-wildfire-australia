@@ -21,12 +21,14 @@ import os
 import numpy as np
 from sklearn.metrics import average_precision_score
 
+import unet_sample
+
 D = os.environ.get("XGB_OPTUNA", "/home/saturn/gwgi/gwgi107h/wildfire_data/firecastnet/xgb_optuna")
 HERE = os.path.dirname(os.path.abspath(__file__))
 STORED = os.path.join(HERE, "..", "experiments", "smolder", "causal_b_50ep_seed123", "test_2020",
                       "fine_bands_area_2020.json")
 OUT = os.path.join(HERE, "model_curves_2020.json")
-MODELS = ("persistence", "ConvLSTM", "XGBoost")
+MODELS = ("persistence", "ConvLSTM", "XGBoost", "U-Net")
 EDGES = (0, 1, 2, 3, 5, 10, 25)                                       # pixels (1 pixel = 1 km)
 BANDS = ["0 km", "up to 1 km", "1 to 2 km", "2 to 3 km", "3 to 5 km", "5 to 10 km", "10 to 25 km", "more than 25 km"]
 GROUPS = {"within 2 km": slice(0, 3), "2 to 5 km": slice(3, 5), "more than 5 km": slice(5, 8)}
@@ -38,7 +40,8 @@ def load(year):
     s = np.load(os.path.join(d, "eval_scores.npz"))
     score = {"persistence": np.round(m["persistence"].astype(np.float64), 3),     # removes the 1e-5 tie breaker
              "ConvLSTM": m["smolder"].astype(np.float64),
-             "XGBoost": s["XGBoost_all_inputs"].astype(np.float64)}
+             "XGBoost": s["XGBoost_all_inputs"].astype(np.float64),
+             "U-Net": unet_sample.sample_scores(year, m["day"].astype(np.int64), m["pixel"].astype(np.int64))}
     return (score, m["y"].astype(np.float64), m["weight"].astype(np.float64), m["dist_px"].astype(np.float64),
             m["day"].astype(np.int64))
 
@@ -157,7 +160,7 @@ def docs_data(s19, y19, w19, day19, s20, y20, w20, day20):
                                           "precision": [float(v) for v in rc * out["base_rate_2020"] / pr_share]}
         if name != "persistence":                                       # persistence scores are distances, not probabilities
             for yr, (s, yy, ww) in (("2019", (s19, y19, w19)), ("2020", (s20, y20, w20))):
-                p = s[name] if name == "ConvLSTM" else 1 / (1 + np.exp(-s[name]))
+                p = s[name] if name in ("ConvLSTM", "U-Net") else 1 / (1 + np.exp(-s[name]))
                 out["reliability"][yr][name] = reliability(p, yy, ww)
         print("docs data:", name, flush=True)
     return out

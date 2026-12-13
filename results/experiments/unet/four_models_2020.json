@@ -1,0 +1,403 @@
+{
+ "eval_year": 2020,
+ "n_days": 350,
+ "pixels_sampled": 5586896,
+ "fire_pixels": 762836,
+ "sample": "all fire pixels plus 1 in 500 other land pixels, weighted back (weight 1 on fire pixels, 500 on sampled non-fire land pixels)",
+ "base_rate": 0.00031616307401867634,
+ "thresholds": "best F2 on 2019 (four_models_2019.json)",
+ "bootstrap": {
+  "method": "moving-block bootstrap of consecutive issue days",
+  "block_days": 7,
+  "resamples": 4000,
+  "seed": 0
+ },
+ "note": "U-Net extra inputs: the U-Net also reads lightning climatology, population and roads, live fuel moisture, a causal fire danger index and terrain statistics; one training run.",
+ "rankings": {
+  "persistence": {
+   "auc_pr": 0.034595442897571306,
+   "roc_auc": 0.9357760368379138,
+   "auc_pr_new": 0.002172503804582805,
+   "roc_auc_new": 0.8980325902215816,
+   "daily_auc_pr_mean_on_sample": 0.0660273353912335,
+   "best_f2": {
+    "threshold": -2.0000045150503674,
+    "recall": 0.29517353664483587,
+    "precision": 0.05697352517060885,
+    "flagged_share": 0.0016380059410952264,
+    "fp_per_tp": 16.552012044286737,
+    "f2": 0.16075432429410785,
+    "recall_by_distance": {
+     "0 px": 1.0,
+     "up to 1": 1.0,
+     "1-2": 0.7554602301906171,
+     "2-3": 0.0,
+     "3-5": 0.0,
+     "5-10": 0.0,
+     "10-25": 0.0,
+     "> 25": 0.0
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 29.517353664483586,
+     "2-5 px": 0.0,
+     "more than 5 px": 0.0
+    }
+   },
+   "at_smolder_area": {
+    "threshold": -1.0000052713550698,
+    "recall": 0.17029741648270402,
+    "precision": 0.0789284219236908,
+    "flagged_share": 0.0006821592701380186,
+    "fp_per_tp": 11.669707256618095,
+    "f2": 0.13828188517842238,
+    "recall_by_distance": {
+     "0 px": 1.0,
+     "up to 1": 0.5261614511331741,
+     "1-2": 0.0,
+     "2-3": 0.0,
+     "3-5": 0.0,
+     "5-10": 0.0,
+     "10-25": 0.0,
+     "> 25": 0.0
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 17.029741648270402,
+     "2-5 px": 0.0,
+     "more than 5 px": 0.0
+    }
+   },
+   "by_distance": {
+    "0 to 2 km": {
+     "auc_pr": 0.0831696427026726,
+     "roc_auc": 0.6357051077710847
+    },
+    "2 to 5 km": {
+     "auc_pr": 0.0138688617586573,
+     "roc_auc": 0.6214512991952531
+    },
+    "5 to 25 km": {
+     "auc_pr": 0.002581885940433844,
+     "roc_auc": 0.6508361565930618
+    },
+    "beyond 25 km": {
+     "auc_pr": 0.0003796827818727201,
+     "roc_auc": 0.8352144211828056
+    }
+   }
+  },
+  "SMOLDER": {
+   "auc_pr": 0.12056903291368487,
+   "roc_auc": 0.9301788761006933,
+   "auc_pr_new": 0.00584652786336213,
+   "roc_auc_new": 0.890197916188045,
+   "daily_auc_pr_mean_on_sample": 0.15516524038348695,
+   "best_f2": {
+    "threshold": 0.3440678621910986,
+    "recall": 0.30135573045844716,
+    "precision": 0.13967257736719152,
+    "flagged_share": 0.0006821493231588823,
+    "fp_per_tp": 6.159601539900385,
+    "f2": 0.24470278115033356,
+    "recall_by_distance": {
+     "0 px": 0.8910994238662466,
+     "up to 1": 0.7812932009551339,
+     "1-2": 0.6215297707156451,
+     "2-3": 0.4380497421898696,
+     "3-5": 0.2327267512269743,
+     "5-10": 0.042625591234418066,
+     "10-25": 0.0035857674851623414,
+     "> 25": 0.006532902982508679
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 24.48009795028027,
+     "2-5 px": 4.943788704256223,
+     "more than 5 px": 0.7116863913082235
+    }
+   },
+   "at_smolder_area": {
+    "threshold": 0.34407792952928967,
+    "recall": 0.30135573045844716,
+    "precision": 0.13967257736719152,
+    "flagged_share": 0.0006821493231588823,
+    "fp_per_tp": 6.159601539900385,
+    "f2": 0.24470278115033356,
+    "recall_by_distance": {
+     "0 px": 0.8910994238662466,
+     "up to 1": 0.7812932009551339,
+     "1-2": 0.6215297707156451,
+     "2-3": 0.4380497421898696,
+     "3-5": 0.2327267512269743,
+     "5-10": 0.042625591234418066,
+     "10-25": 0.0035857674851623414,
+     "> 25": 0.006532902982508679
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 24.48009795028027,
+     "2-5 px": 4.943788704256223,
+     "more than 5 px": 0.7116863913082235
+    }
+   },
+   "by_distance": {
+    "0 to 2 km": {
+     "auc_pr": 0.3068151438462329,
+     "roc_auc": 0.8506206324641387
+    },
+    "2 to 5 km": {
+     "auc_pr": 0.08912243126061364,
+     "roc_auc": 0.8251445477894923
+    },
+    "5 to 25 km": {
+     "auc_pr": 0.011120074691900107,
+     "roc_auc": 0.8149424434598534
+    },
+    "beyond 25 km": {
+     "auc_pr": 0.004050560874662084,
+     "roc_auc": 0.8109078611521136
+    }
+   }
+  },
+  "trees all inputs tuned": {
+   "auc_pr": 0.12537881247549207,
+   "roc_auc": 0.9619493118750888,
+   "auc_pr_new": 0.006487980593736306,
+   "roc_auc_new": 0.9397278792068301,
+   "daily_auc_pr_mean_on_sample": 0.1600332003392951,
+   "best_f2": {
+    "threshold": -1.4712785482406616,
+    "recall": 0.298003764898353,
+    "precision": 0.1403408263099539,
+    "flagged_share": 0.0006713498050190663,
+    "fp_per_tp": 6.125510275900901,
+    "f2": 0.2433307957831568,
+    "recall_by_distance": {
+     "0 px": 0.8969737288029221,
+     "up to 1": 0.7918499434460223,
+     "1-2": 0.6322840830136242,
+     "2-3": 0.41878980891719747,
+     "3-5": 0.19403722353241123,
+     "5-10": 0.029717682020802376,
+     "10-25": 0.002436576283021064,
+     "> 25": 0.00650517419226034
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 24.766922379122118,
+     "2-5 px": 4.492315517358908,
+     "more than 5 px": 0.5411385933542727
+    }
+   },
+   "at_smolder_area": {
+    "threshold": -1.486087441444397,
+    "recall": 0.299574220409105,
+    "precision": 0.13883498802570554,
+    "flagged_share": 0.0006822077616613082,
+    "fp_per_tp": 6.2027953055669816,
+    "f2": 0.24324888182110418,
+    "recall_by_distance": {
+     "0 px": 0.8989945901166074,
+     "up to 1": 0.7952641280214486,
+     "1-2": 0.6358940277316255,
+     "2-3": 0.4231308765544434,
+     "3-5": 0.19655491108419912,
+     "5-10": 0.030341526490704717,
+     "10-25": 0.0025093099034097523,
+     "> 25": 0.006616089353253697
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 24.862093556150995,
+     "2-5 px": 4.543047260485871,
+     "more than 5 px": 0.5522812242736316
+    }
+   },
+   "by_distance": {
+    "0 to 2 km": {
+     "auc_pr": 0.31669021624014837,
+     "roc_auc": 0.8522570328780856
+    },
+    "2 to 5 km": {
+     "auc_pr": 0.0924731599011175,
+     "roc_auc": 0.8418916929362372
+    },
+    "5 to 25 km": {
+     "auc_pr": 0.013094582216832682,
+     "roc_auc": 0.8505244466457923
+    },
+    "beyond 25 km": {
+     "auc_pr": 0.004350318994723658,
+     "roc_auc": 0.9067531112330935
+    }
+   }
+  },
+  "U-Net extra inputs": {
+   "auc_pr": 0.1246950453857746,
+   "roc_auc": 0.9321826420995617,
+   "auc_pr_new": 0.006663598420819085,
+   "roc_auc_new": 0.8924931272350457,
+   "daily_auc_pr_mean_on_sample": 0.15767933225351283,
+   "best_f2": {
+    "threshold": 0.44641616713924137,
+    "recall": 0.3000749833515985,
+    "precision": 0.14303102708809254,
+    "flagged_share": 0.000663301041067912,
+    "fp_per_tp": 5.991490030929456,
+    "f2": 0.24604493102813738,
+    "recall_by_distance": {
+     "0 px": 0.8576987284891238,
+     "up to 1": 0.7463239914540656,
+     "1-2": 0.6179047216264387,
+     "2-3": 0.4494426751592357,
+     "3-5": 0.2691216776085155,
+     "5-10": 0.07276295044406383,
+     "10-25": 0.0069460607471197484,
+     "> 25": 0.0024234962677048325
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 23.66209775102381,
+     "2-5 px": 5.321982706636813,
+     "more than 5 px": 1.0234178774992266
+    }
+   },
+   "at_smolder_area": {
+    "threshold": 0.4262971296841008,
+    "recall": 0.30290390070736045,
+    "precision": 0.14037468728471397,
+    "flagged_share": 0.0006822243399598688,
+    "fp_per_tp": 6.123791470835172,
+    "f2": 0.2459504280018138,
+    "recall_by_distance": {
+     "0 px": 0.8625312229348931,
+     "up to 1": 0.7517489841229944,
+     "1-2": 0.6247167930399058,
+     "2-3": 0.4555277525022748,
+     "3-5": 0.2733762508764102,
+     "5-10": 0.07460045597359437,
+     "10-25": 0.007229721866635634,
+     "> 25": 0.0025066826384498495
+    },
+    "caught_percent_of_all_fire_by_group": {
+     "within 2 px": 23.83959330708042,
+     "2-5 px": 5.399063494643672,
+     "more than 5 px": 1.05173326901195
+    }
+   },
+   "by_distance": {
+    "0 to 2 km": {
+     "auc_pr": 0.31324185987559605,
+     "roc_auc": 0.8511383367934198
+    },
+    "2 to 5 km": {
+     "auc_pr": 0.10852207721997986,
+     "roc_auc": 0.840699459253501
+    },
+    "5 to 25 km": {
+     "auc_pr": 0.014295769777382554,
+     "roc_auc": 0.8258811317112555
+    },
+    "beyond 25 km": {
+     "auc_pr": 0.0028268798590432268,
+     "roc_auc": 0.8120850709610373
+    }
+   }
+  }
+ },
+ "differences": {
+  "U-Net extra inputs minus SMOLDER": {
+   "auc_pr": 0.004126012472089727,
+   "ci95": [
+    -0.0004976424069031788,
+    0.00824946984790881
+   ],
+   "daily_auc_pr_mean_difference": 0.0025140918700259085,
+   "daily_auc_pr_mean_ci95": [
+    -0.0014215199252761537,
+    0.006027102521064
+   ],
+   "share_of_days_first_higher": 0.54,
+   "share_of_days_second_higher": 0.46,
+   "n_days_compared": 350
+  },
+  "U-Net extra inputs minus trees all inputs tuned": {
+   "auc_pr": -0.0006837670897174714,
+   "ci95": [
+    -0.0064448942379725,
+    0.004766422427802871
+   ],
+   "daily_auc_pr_mean_difference": -0.0023538680857822653,
+   "daily_auc_pr_mean_ci95": [
+    -0.006567539098191297,
+    0.0028055331496134417
+   ],
+   "share_of_days_first_higher": 0.48,
+   "share_of_days_second_higher": 0.52,
+   "n_days_compared": 350
+  },
+  "U-Net extra inputs minus persistence": {
+   "auc_pr": 0.09009960248820328,
+   "ci95": [
+    0.07520073357494798,
+    0.10551229961182004
+   ],
+   "daily_auc_pr_mean_difference": 0.09165199686227936,
+   "daily_auc_pr_mean_ci95": [
+    0.07812211997749854,
+    0.10712097569540716
+   ],
+   "share_of_days_first_higher": 0.9228571428571428,
+   "share_of_days_second_higher": 0.07714285714285714,
+   "n_days_compared": 350
+  },
+  "trees all inputs tuned minus SMOLDER": {
+   "auc_pr": 0.004809779561807198,
+   "ci95": [
+    -0.00036739120578122513,
+    0.009424194480956946
+   ],
+   "daily_auc_pr_mean_difference": 0.004867959955808172,
+   "daily_auc_pr_mean_ci95": [
+    6.716870973989992e-06,
+    0.00853618102952149
+   ],
+   "share_of_days_first_higher": 0.56,
+   "share_of_days_second_higher": 0.44,
+   "n_days_compared": 350
+  },
+  "SMOLDER minus persistence": {
+   "auc_pr": 0.08597359001611357,
+   "ci95": [
+    0.0724840227021124,
+    0.10103321450001422
+   ],
+   "daily_auc_pr_mean_difference": 0.08913790499225345,
+   "daily_auc_pr_mean_ci95": [
+    0.07719887505527159,
+    0.10370858904075346
+   ],
+   "share_of_days_first_higher": 0.92,
+   "share_of_days_second_higher": 0.08,
+   "n_days_compared": 350
+  },
+  "trees all inputs tuned minus persistence": {
+   "auc_pr": 0.09078336957792077,
+   "ci95": [
+    0.075892107837711,
+    0.10653432376268868
+   ],
+   "daily_auc_pr_mean_difference": 0.09400586494806162,
+   "daily_auc_pr_mean_ci95": [
+    0.081244761093304,
+    0.10792582129805263
+   ],
+   "share_of_days_first_higher": 0.9514285714285714,
+   "share_of_days_second_higher": 0.04857142857142857,
+   "n_days_compared": 350
+  }
+ },
+ "held_out_days": {
+  "n_days": 280,
+  "auc_pr": {
+   "persistence": 0.034408052671861505,
+   "SMOLDER": 0.12081563525719488,
+   "trees all inputs tuned": 0.12564356888184472,
+   "U-Net extra inputs": 0.1250566067981699
+  }
+ }
+}

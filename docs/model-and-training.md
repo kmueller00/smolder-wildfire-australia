@@ -58,6 +58,17 @@ EPSG:4326, origin 112.905 E / 9.005 S):
 | elevation, slope, aspect | ETOPO1 | 1 arc-minute | static |
 | climate zone | Koppen-Geiger 1991-2020 (Beck et al. 2023) | 1 km | static |
 
+## Model Type 3: U-Net (a comparison model with additional inputs)
+
+A U-Net replaces the two ConvLSTMs; everything else (loss, validation, checkpoint rule, thresholds, evaluation) is the same. Every daily and
+every 8-day step is compressed to a few features by a 1 x 1 convolution shared over time (8 per daily step, 4 per slow step), these are stacked
+next to all channels of the issue day (about 220 channels), and a U-Net with four levels (widths 64, 96, 128 and 192, a bottom block, two
+3 x 3 convolutions with group normalisation and a residual skip per block, max pooling, bilinear upsampling with skip concatenation) predicts the
+issue day. 3.9 M parameters against the ConvLSTM's 1.19 M. It reads the inputs of the ConvLSTM and in addition lightning climatology,
+population and distance to roads, live fuel moisture, a fire danger index built without look-ahead and terrain statistics over land. One training
+run (seed 123, 21.5 hours on an A100). The code (a patch of four files), the settings and the scripts are in [unet/](../unet/README.md); the results in
+[unet.md](unet.md).
+
 ## Training
 
 | setting | value |

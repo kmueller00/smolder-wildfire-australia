@@ -22,6 +22,8 @@ import os
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 
+import unet_sample
+
 D = os.environ.get("XGB_OPTUNA", "/home/saturn/gwgi/gwgi107h/wildfire_data/firecastnet/xgb_optuna")
 HERE = os.path.dirname(os.path.abspath(__file__))
 LEVELS = (0.0005, 0.001, 0.003, 0.01, 0.03)
@@ -41,7 +43,8 @@ def main():
     s = np.load(os.path.join(D, "eval_scores.npz"))
     w = m["weight"].astype(np.float64)
     sample = {"persistence": m["persistence"].astype(np.float64), "SMOLDER": logit(m["smolder"]),
-              "XGBoost": s["XGBoost_all_inputs"].astype(np.float64)}
+              "XGBoost": s["XGBoost_all_inputs"].astype(np.float64),
+              "U-Net": logit(unet_sample.sample_scores(2019, m["day"].astype(np.int64), m["pixel"].astype(np.int64)))}
     limits = {}
     for name, sc in sample.items():
         order = np.argsort(-sc, kind="stable")
@@ -58,6 +61,8 @@ def main():
                         "score": "- distance in pixels to the fire of days D-2 to D (scipy distance_transform_edt of the not burned pixels); "
                                  "class = number of limits with score >= limit - 1e-4"},
         "XGBoost": {"limits_margin": limits["XGBoost"], "score": "raw margin of the tuned model"},
+        "U-Net": {"limits_logit": limits["U-Net"], "limits_probability": [float(1 / (1 + np.exp(-v))) for v in limits["U-Net"]],
+                  "score": "logit(p) of the U-Net probability, as for SMOLDER"},
     }
     json.dump(out, open(os.path.join(HERE, "risk_class_limits_2019.json"), "w"), indent=1)
 

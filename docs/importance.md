@@ -17,7 +17,7 @@ relative fall of AUC-PR. The patches were also split into 5 blocks of time and
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../figures/readme/fig_importance_dark.png">
-    <img src="../figures/readme/fig_importance.png" width="100%" alt="Permutation importance of the ConvLSTM and of XGBoost">
+    <img src="../figures/readme/fig_importance.png" width="100%" alt="Permutation importance of the ConvLSTM, of XGBoost and of the U-Net">
   </picture>
 </p>
 
@@ -62,28 +62,37 @@ best-F2 threshold of 2019, and the folds (5 blocks of days, 5 west-east bands) g
 sample AUC-PR of the unshuffled model is 0.1254. The day of year is an input of both models, but the stored importance of the ConvLSTM did not test it; it is constant
 within a day and was therefore shuffled across days.
 
-| input | ConvLSTM: flagged pixels no longer flagged | ConvLSTM: fall of AUC-PR | XGBoost: flagged pixels no longer flagged | XGBoost: fall of AUC-PR |
-|---|---|---|---|---|
-| fire radiative power | 52.0 % | 28.9 % | 94.0 % | 74.1 % |
-| fire history | 83.1 % | 52.4 % | 84.5 % | 58.0 % |
-| fuel age | 13.3 % | 7.0 % | 17.3 % | 11.0 % |
-| NDVI (fast branch) | 15.8 % | 7.0 % | 14.2 % | 5.1 % |
-| leaf area index (500 m) | 4.7 % | 1.2 % | 13.0 % | 2.7 % |
-| aspect | 7.8 % | 0.9 % | 0.2 % | 0.1 % |
-| slope | 7.4 % | 1.3 % | 3.8 % | 0.7 % |
-| vapour pressure deficit | 7.0 % | 0.3 % | 3.6 % | 0.8 % |
-| day of year | not tested |  | 6.8 % | 0.6 % |
-| downwind alignment | 5.6 % | 1.2 % | 5.5 % | 1.4 % |
-| biomass | 5.0 % | 1.0 % | 4.1 % | 1.1 % |
-| wind direction (u, v) | 3.6 % | 0.5 % | 2.8 % | 0.2 % |
-| land cover | 2.9 % | 0.2 % | 3.6 % | 0.9 % |
-| elevation | 1.0 % | 0.1 % | 3.4 % | 0.5 % |
-| soil moisture | 2.7 % | -0.0 % | 3.3 % | 0.5 % |
-| precipitation | 0.9 % | -0.1 % | 2.9 % | 0.1 % |
-| maximum air temperature | 2.8 % | 0.8 % | 2.2 % | -0.2 % |
-| climate zone | 2.2 % | -0.2 % | 1.2 % | 0.1 % |
-| wind speed | 1.6 % | 0.1 % | 2.1 % | 0.0 % |
-| three slow inputs together (leaf area index, soil moisture, rain) | 5.8 % | 1.0 % | 15.1 % | 3.4 % |
+| input | ConvLSTM: flagged pixels no longer flagged | ConvLSTM: fall of AUC-PR | XGBoost: flagged pixels no longer flagged | XGBoost: fall of AUC-PR | U-Net: flagged pixels no longer flagged | U-Net: fall of AUC-PR |
+|---|---|---|---|---|---|---|
+| fire radiative power | 52.0 % | 28.9 % | 94.0 % | 74.1 % | 65.5 % | 27.4 % |
+| fire history | 83.1 % | 52.4 % | 84.5 % | 58.0 % | 64.1 % | 27.6 % |
+| fuel age | 13.3 % | 7.0 % | 17.3 % | 11.0 % | 13.5 % | 9.1 % |
+| NDVI (fast branch) | 15.8 % | 7.0 % | 14.2 % | 5.1 % | 18.2 % | 6.6 % |
+| leaf area index (500 m) | 4.7 % | 1.2 % | 13.0 % | 2.7 % | 6.4 % | 0.5 % |
+| aspect | 7.8 % | 0.9 % | 0.2 % | 0.1 % | 6.1 % | 0.9 % |
+| slope | 7.4 % | 1.3 % | 3.8 % | 0.7 % | 6.7 % | 1.1 % |
+| vapour pressure deficit | 7.0 % | 0.3 % | 3.6 % | 0.8 % | 4.2 % | 0.8 % |
+| day of year | not tested |  | 6.8 % | 0.6 % | not tested |  |
+| downwind alignment | 5.6 % | 1.2 % | 5.5 % | 1.4 % | 4.7 % | 1.6 % |
+| biomass | 5.0 % | 1.0 % | 4.1 % | 1.1 % | 3.4 % | 0.8 % |
+| wind direction (u, v) | 3.6 % | 0.5 % | 2.8 % | 0.2 % | 2.5 % | 0.6 % |
+| land cover | 2.9 % | 0.2 % | 3.6 % | 0.9 % | 3.1 % | 0.2 % |
+| elevation | 1.0 % | 0.1 % | 3.4 % | 0.5 % | 3.1 % | 0.1 % |
+| soil moisture | 2.7 % | -0.0 % | 3.3 % | 0.5 % | 3.7 % | 0.5 % |
+| precipitation | 0.9 % | -0.1 % | 2.9 % | 0.1 % | 2.6 % | 0.0 % |
+| maximum air temperature | 2.8 % | 0.8 % | 2.2 % | -0.2 % | 2.5 % | 0.2 % |
+| climate zone | 2.2 % | -0.2 % | 1.2 % | 0.1 % | 1.5 % | 0.2 % |
+| wind speed | 1.6 % | 0.1 % | 2.1 % | 0.0 % | 1.4 % | 0.1 % |
+| road distance | not an input |  | not an input |  | 5.3 % | 1.4 % |
+| live fuel moisture | not an input |  | not an input |  | 4.5 % | 0.5 % |
+| population | not an input |  | not an input |  | 3.3 % | 0.7 % |
+| lightning | not an input |  | not an input |  | 2.2 % | 0.2 % |
+| fire danger index | not an input |  | not an input |  | 0.6 % | 0.1 % |
+| three slow inputs together (leaf area index, soil moisture, rain) | 5.8 % | 1.0 % | 15.1 % | 3.4 % | 8.5 % | 0.8 % |
+
+The U-Net was tested with the script and the draws of the ConvLSTM on the same 1500 patches (`results/experiments/unet/unet_inputs_paperloss_seed123/test_2020/explain_2020_adaptive_f2.json`,
+`slow_joint/explain_2020_slowjoint.json`), flagged above its own best-F2 threshold of 2019, with groups added for its additional inputs; the base AUC-PR of the
+unshuffled U-Net on these patches is 0.1377 (ConvLSTM 0.1346).
 
 Both models rest on the fire inputs, but not in the same way. XGBoost depends more on fire radiative power (94 % of its
 flagged pixels change, AUC-PR falls by 74 %) than on fire history (85 % and 58 %); the ConvLSTM is the other way round
@@ -92,6 +101,12 @@ against 7 %) and the three slow inputs (3.4 % against 1.0 %) more, while NDVI ma
 flagged pixels change). The day of year changes 6.8 % of the flagged pixels and the AUC-PR by 0.6 %, so the trees do not
 lean on the calendar here. The two tests differ in what is shuffled (all land pixels of a 384 x 384 patch on 1500 fire-active patches against
 the weighted sample), so the numbers of the two columns are comparable in order, not exactly in size.
+
+The U-Net rests on the same two inputs and splits its dependence evenly between them: shuffling fire radiative power changes 65.5 % of the
+flagged pixels and lowers AUC-PR by 27.4 %, fire history 64.1 % and 27.6 %; NDVI and fuel age follow
+(18.2 % and 13.5 %). Its additional inputs hardly matter: road distance 5.3 % (AUC-PR falls by 1.4 %), live fuel moisture
+4.5 % (0.5 %), population 3.3 % (0.7 %), lightning 2.2 % (0.2 %) and the fire danger index 0.6 % (0.1 %), which
+fits their lack of effect on AUC-PR. The three slow inputs together change 8.5 % (0.8 %), between the ConvLSTM and XGBoost.
 
 <p align="center">
   <picture>

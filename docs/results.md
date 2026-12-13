@@ -2,7 +2,7 @@
 
 All tables, thresholds, distance bands, events and curves behind the overview.
 
-[Back to the overview](../README.md)
+[Back to the overview](../README.md). The same analyses for the U-Net: [unet.md](unet.md).
 
 ## Summary of both years
 
@@ -96,13 +96,13 @@ daily AUC-PR 0.1127, 95 % interval 0.0934 to 0.1348).
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../figures/docs/fig_national_skill_dark.png">
-    <img src="../figures/docs/fig_national_skill.png" width="100%" alt="Lift over random and daily AUC-PR of persistence, the ConvLSTM and XGBoost">
+    <img src="../figures/docs/fig_national_skill.png" width="100%" alt="Lift over random and daily AUC-PR of persistence, the ConvLSTM, XGBoost and the U-Net">
   </picture>
 </p>
 
 *(a) Lift over a random selection against the share of land flagged, mean
-over the days of 2020. (b) Daily AUC-PR, 7-day running mean.* Persistence, ConvLSTM and XGBoost are all computed from the
-same weighted evaluation sample, so the mean daily AUC-PR of this figure (0.044, 0.155 and 0.160) is not the value of the
+over the days of 2020. (b) Daily AUC-PR, 7-day running mean.* Persistence, ConvLSTM, XGBoost and the U-Net are all computed from the
+same weighted evaluation sample, so the mean daily AUC-PR of this figure (0.044, 0.155, 0.160 and 0.158) is not the value of the
 national run quoted above. XGBoost follows the ConvLSTM day by day. Skill follows
 the fire seasons: high in the northern dry season and spring, low in late
 summer and autumn, when there is little fire to predict.
@@ -130,7 +130,7 @@ about 6 of the 9.4 points, lower catch rates near fire for the rest
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../figures/docs/fig_budget_curves_dark.png">
-    <img src="../figures/docs/fig_budget_curves.png" width="100%" alt="Fire caught and false alarms against the area flagged for persistence, the ConvLSTM and XGBoost">
+    <img src="../figures/docs/fig_budget_curves.png" width="100%" alt="Fire caught and false alarms against the area flagged for persistence, the ConvLSTM, XGBoost and the U-Net">
   </picture>
 </p>
 
@@ -138,8 +138,8 @@ about 6 of the 9.4 points, lower catch rates near fire for the rest
 daily area flagged, 2020. Solid: the same share of land every day; dashed:
 one threshold for all days. Circles: the thresholds chosen on 2019 (best F2).* To
 catch half of the 2020 fire with one threshold, ConvLSTM flags 0.468 % of the
-land per day on average, XGBoost 0.422 % and persistence 0.979 %; for three quarters 3.632 %,
-2.572 % and 7.015 % (diamonds; XGBoost from the evaluation sample, the other two from the national run). Catching 90 % or more needs a fifth of the land or
+land per day on average, XGBoost 0.422 % and the U-Net 0.426 % and persistence 0.979 %; for three quarters 3.632 %,
+2.572 %, 4.150 % and 7.015 % (diamonds; XGBoost from the evaluation sample, the others from the national run). Catching 90 % or more needs a fifth of the land or
 more for both (`fine_bands_area_2020.json`: area_for_recall).
 
 | 2020, best-F2 threshold, fire caught | within 3 km | 3 to 10 km | more than 10 km |
@@ -151,14 +151,14 @@ more for both (`fine_bands_area_2020.json`: area_for_recall).
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../figures/docs/fig_distance_bands_dark.png">
-    <img src="../figures/docs/fig_distance_bands.png" width="80%" alt="Fire caught by distance to recent fire for persistence, the ConvLSTM and XGBoost">
+    <img src="../figures/docs/fig_distance_bands.png" width="80%" alt="Fire caught by distance to recent fire for persistence, the ConvLSTM, XGBoost and the U-Net">
   </picture>
 </p>
 
 In finer bands (`fine_bands_area_2020.json`), persistence catches all fire
 up to 1 km from recent fire and nothing beyond 2 km; ConvLSTM catches somewhat
 less right at the fire (90 % and 79 %) but 45 % at 2 to 3 km and 24 % at 3 to
-5 km (XGBoost: 90 % and 79 % close to the fire, 42 % at 2 to 3 km, 19 % at 3 to 5 km, 3.0 % at 5 to 10 km). Close to recent fire both rankings catch the same share, but ConvLSTM does it
+5 km (XGBoost: 90 % and 79 % close to the fire, 42 % at 2 to 3 km, 19 % at 3 to 5 km, 3.0 % at 5 to 10 km; U-Net: 87 % and 76 %, 46 %, 28 % and 7.6 %). Close to recent fire both rankings catch the same share, but ConvLSTM does it
 with half the area; between 3 and 10 km only ConvLSTM catches fire; beyond
 10 km, where 41.7 % of the 2020 fire lay, hardly any fire was caught
 (ConvLSTM 0.4 % at 10 to 25 km and 0.7 % further away, persistence none).
@@ -167,7 +167,7 @@ with half the area; between 3 and 10 km only ConvLSTM catches fire; beyond
 thresholds of 2019: where ConvLSTM improved most on persistence, and where it
 did worst (`event_maps_2020.json`).
 
-The event maps of the README (two events of 2020, risk classes of persistence, ConvLSTM and XGBoost) and the animation show the same
+The event maps of the README (two events of 2020, risk classes of persistence, ConvLSTM, XGBoost and the U-Net) and the animation show the same
 fires; the numbers below are those of the stored event windows.
 
 Where ConvLSTM works well, all four windows are savanna fires in the north.
@@ -192,7 +192,7 @@ reliable. Over all pixels (no subsample, 8000 score bins, `roc_by_distance_*.jso
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../figures/docs/fig_pr_curves_dark.png">
-    <img src="../figures/docs/fig_pr_curves.png" width="50%" alt="Precision-recall curves of persistence, the ConvLSTM and XGBoost, 2020">
+    <img src="../figures/docs/fig_pr_curves.png" width="50%" alt="Precision-recall curves of persistence, the ConvLSTM, XGBoost and the U-Net, 2020">
   </picture>
 </p>
 
@@ -200,7 +200,8 @@ ConvLSTM has the higher precision at every recall up to about 0.9 (2.5 to 6 time
 recall of 0.3, 1.5 to 2.2 times at 0.7 to 0.8); the curves cross at a recall of about 0.9 (2019: 0.90 to 0.91,
 2020: 0.88 to 0.90), above which persistence is slightly ahead, as in the pooled ROC-AUC. The curves of the figure
 are 2020, from the evaluation sample. XGBoost is level with the ConvLSTM up to a recall of about 0.4 and ahead of it at
-higher recall (precision 0.013 against 0.010 at a recall of 0.7, 0.0025 against 0.0013 at 0.9).
+higher recall (precision 0.013 against 0.010 at a recall of 0.7, 0.0025 against 0.0013 at 0.9). The U-Net curve lies on the ConvLSTM's up to a
+recall of about 0.6 and slightly below it at higher recall.
 
 The score ranks pixels; it is not a probability. In 2020, 97 % of all pixel-days have a mean score of 0.29 to
 0.32, yet the fraction of pixels that burned differs by a factor of about 40 among them (0.00006 to 0.002); the
@@ -209,13 +210,14 @@ highest 0.01 % of scores (mean 0.91) burned in 37 % of the cases, in 2019 (mean 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../figures/docs/fig_score_reliability_dark.png">
-    <img src="../figures/docs/fig_score_reliability.png" width="50%" alt="Reliability of the scores of the ConvLSTM and of XGBoost">
+    <img src="../figures/docs/fig_score_reliability.png" width="50%" alt="Reliability of the scores of the ConvLSTM, XGBoost and the U-Net">
   </picture>
 </p>
 
 XGBoost's margin, turned into a probability, spreads over the whole range, but it is too high at every rank: in 2020 the
 highest 0.01 % of its scores have a mean probability of 0.69 and burned in 36 % of the cases, and the bulk of the land
-(mean 0.0003) burned in 0.004 %. As with the ConvLSTM the score ranks pixels; it should not be read as a probability.
+(mean 0.0003) burned in 0.004 %. As with the ConvLSTM the score ranks pixels; it should not be read as a probability. The U-Net's scores
+behave like the ConvLSTM's, whose loss they share: its highest 0.01 % have a mean score of 0.91 and burned in 37 % of the cases.
 
 Sources: `results/experiments/smolder/causal_b_50ep_seed123/test_2020/`
 (`national_2020.json`, `comparison_2020.json`, `adaptive_budget_2020.json`,

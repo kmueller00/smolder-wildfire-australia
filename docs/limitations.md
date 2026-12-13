@@ -73,12 +73,12 @@ direction from that nearest fire pixel to the pixel: +1 downwind, -1 upwind, 0 a
 model's own downwind alignment input (correlation 1.000), so the sign convention is the same. Mean alignment, with
 the share of pixels on the downwind side in brackets (`results/wind/wind_check_2019.json`):
 
-| distance from recent fire | all ring pixels | observed new fire, wind of day D | observed new fire, mean wind of D+1 to D+3 | ConvLSTM high risk (class 3 and up), wind of day D |
-|---|---|---|---|---|
-| 1 to 2 km | -0.05 (47 %) | -0.15 (40 %) | -0.12 (42 %) | -0.10 (43 %) |
-| 3 to 5 km | -0.02 (49 %) | -0.02 (49 %) | +0.05 (53 %) | +0.06 (54 %) |
-| 6 to 10 km | -0.01 (49 %) | -0.01 (49 %) | +0.12 (56 %) | +0.29 (69 %) |
-| 11 to 15 km | -0.02 (49 %) | -0.11 (42 %) | +0.03 (51 %) | +0.30 (67 %) |
+| distance from recent fire | all ring pixels | observed new fire, wind of day D | observed new fire, mean wind of D+1 to D+3 | ConvLSTM high risk (class 3 and up), wind of day D | U-Net high risk (class 3 and up), wind of day D |
+|---|---|---|---|---|---|
+| 1 to 2 km | -0.05 (47 %) | -0.15 (40 %) | -0.12 (42 %) | -0.10 (43 %) | -0.12 (43 %) |
+| 3 to 5 km | -0.02 (49 %) | -0.02 (49 %) | +0.05 (53 %) | +0.06 (54 %) | +0.02 (51 %) |
+| 6 to 10 km | -0.01 (49 %) | -0.01 (49 %) | +0.12 (56 %) | +0.29 (69 %) | +0.13 (58 %) |
+| 11 to 15 km | -0.02 (49 %) | -0.11 (42 %) | +0.03 (51 %) | +0.30 (67 %) | +0.19 (63 %) |
 
 Right next to recent fire, new fire lies on average slightly upwind of it (-0.15 (40 %); in the tropics
 -0.22 (36 %)), and the models' high-risk pixels do the same. The pixels in this ring have a small bias of their own at 1 to 2 km

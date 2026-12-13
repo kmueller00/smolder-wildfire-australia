@@ -1,13 +1,13 @@
 # Model use case demonstrator
 
-An interactive replay of the test year 2020. Every day, the ConvLSTM, XGBoost and persistence forecasts for the next
+An interactive replay of the test year 2020. Every day, the ConvLSTM, XGBoost, U-Net and persistence forecasts for the next
 three days are shown on a map of Australia next to the fire that really followed. Step through the year, switch each
 layer on and off, and compare the models on the same day and place.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../figures/readme/fig_demonstrator_dark.png">
-    <img src="../figures/readme/fig_demonstrator.png" width="100%" alt="The model use case demonstrator: ConvLSTM, XGBoost and persistence risk classes over south eastern Australia on one day of the Black Summer, with the fire of the next three days as stripes">
+    <img src="../figures/readme/fig_demonstrator.png" width="100%" alt="The model use case demonstrator: ConvLSTM, XGBoost, persistence and U-Net risk classes over south eastern Australia on one day of the Black Summer, with the fire of the next three days as stripes">
   </picture>
 </p>
 
@@ -28,6 +28,7 @@ has a switch for it.
 |---|---|
 | ConvLSTM | the stored scores of the final network (`causal_b_50ep_seed123`), ranked into the five risk classes of the README |
 | XGBoost | the tuned trees (`checkpoints/xgboost_tuned_all.ubj`, 664 trees, 562 features) applied to every land pixel on every issue day |
+| U-Net | the stored national scores of the U-Net (also reads lightning climatology, population and roads, live fuel moisture and a fire danger index), ranked with the class limits of its own 2019 ranking, flagged at its own best-F2 threshold of 2019 ([../unet/README.md](../unet/README.md)) |
 | persistence | classes from the distance to the fire of the last three days |
 | fire that follows | fire detected on days D+1 to D+3 after the issue day D, the outcome the models are asked about |
 | fire of the last three days | what persistence sees |
@@ -36,16 +37,16 @@ has a switch for it.
 Colours are those of the figures of the report and this README. The risk classes of every model run from yellow (the top
 3 % of land on the ranking of 2019) through orange and red to dark red (the top 0.05 %), fire of the last three days is
 dark grey, fire of the next three days is drawn as diagonal stripes so that the class underneath stays visible, the ocean
-is blue and the coastline black. Blue, orange and grey mark ConvLSTM, XGBoost and persistence only in lists, lines and
+is blue and the coastline black. Blue, orange, grey and green mark ConvLSTM, XGBoost, persistence and U-Net only in lists, lines and
 labels, as in the curves.
 
-Ways to compare the models: **one model** (any of the three), **side by side** (one map per model, pan and zoom together),
+Ways to compare the models: **one model** (any of the four), **side by side** (one map per model, two by two for four models, pan and zoom together),
 **swipe** (two models under one draggable bar) and **agreement** (the flagged cells of two models: yellow where only the
 first flags, orange where only the second, dark red where both).
 
 The score card counts, for the selected day and for the year so far, the share of the fire pixels that each model
 flagged and the share of land it flagged. Both are counted on the 1 km pixels. Over the whole year the ConvLSTM catches
-30.5 % of the fire pixels on 0.071 % of the land, XGBoost 29.8 % on 0.066 % and persistence 27.8 % on 0.140 %, the
+30.5 % of the fire pixels on 0.071 % of the land, XGBoost 29.8 % on 0.066 %, the U-Net 30.5 % on 0.069 % and persistence 27.8 % on 0.140 %, the
 numbers of the README.
 
 Rules that keep the replay honest:
@@ -68,7 +69,8 @@ cd $SMOLDER_DATA
 python demonstrator/build/static_layers.py --out work/layers --factor 2
 python demonstrator/build/layers.py --out work/layers --factors 2          # ConvLSTM, persistence, fire, counts
 python demonstrator/build/xgb_national.py --days 13:363 --factor 2 --out work/xgb --check
-python demonstrator/build/pack.py --layers work/layers --xgb work/xgb --out demonstrator
+python demonstrator/build/unet_layers.py --out work/unet --factor 2                # the U-Net layer
+python demonstrator/build/pack.py --layers work/layers --xgb work/xgb --unet work/unet --out demonstrator
 ```
 
 `data/manifest.json` lists the days, the counts of the score card and the byte offsets of every day inside the layer

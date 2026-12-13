@@ -20,6 +20,10 @@ python -m smolder.evaluation.evaluate_national         # national evaluation of 
 python -m smolder.evaluation.explain_topk              # input permutation importance
 python tests/test_archive.py                           # verify archives reproduce full-data inputs
 
+# ---- Model Type 3: U-Net (code as a patch, see unet/README.md)
+git apply unet/unet_and_inputs.patch
+# training, scoring and the national analyses: unet/*.sbatch, results in docs/unet.md
+
 # ---- Model Type 2: Gradient-Boosted Trees (XGBoost)
 COMPACT_STATICS=0 CAUSAL_INPUTS=1 OUT_DIR=/path/to/xgb EVAL_YEAR=2019 \
   SCORES=/path/to/causal_b_50ep_seed123_2019.npy python -m smolder.trees.features

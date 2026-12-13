@@ -27,6 +27,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 main { flex: 1 1 auto; display: flex; min-height: 0; }
 #left { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
 #views { flex: 1 1 auto; display: flex; gap: 6px; padding: 6px; min-height: 0; }
+#views.n4 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+#views.n4 .view { min-height: 0; }
 .view { position: relative; flex: 1 1 0; min-width: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--ocean); touch-action: none; }
 .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .chip { position: absolute; left: 8px; top: 8px; padding: 3px 9px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-weight: 700; box-shadow: var(--shadow); pointer-events: none; display: flex; align-items: center; gap: 6px; }
@@ -117,10 +119,11 @@ table.score td { text-align: right; padding: 3px 3px; border-top: 1px solid var(
 
 /* ------------------------------------------------------------------ constants */
 const ASP = 0.9;                          /* width of a cell relative to its height (cos 26 degrees) */
-const MODELS = [
+let MODELS = [
   { key: 'convlstm', name: 'ConvLSTM', light: '#1a6fab', dark: '#4c9be0' },
   { key: 'xgboost', name: 'XGBoost', light: '#e07a1a', dark: '#f08a24' },
   { key: 'persistence', name: 'Persistence', light: '#5f5f64', dark: '#a3a9b1' },
+  { key: 'unet', name: 'U-Net', light: '#2e7d4f', dark: '#4caf7a' },
 ];
 /* the colours of the figures of the report and the README: risk classes 1 (slightly raised) to 5 (highest) */
 const RAMP = { light: ['#FFEC8A', '#FFC21F', '#FF7F00', '#EE1B2C', '#A3004F'], dark: ['#8A7A2B', '#C79A1F', '#F08A24', '#FF4B3E', '#FF2D95'] };
@@ -141,7 +144,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const S = {
   theme: (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light',
   i: 0, playing: false,
-  show: { convlstm: true, xgboost: true, persistence: true },
+  show: { convlstm: true, xgboost: true, persistence: true, unet: true },
   single: 'convlstm',                    /* the model of the one model view */
   mode: 'overlay',                       /* overlay (one model) | side | swipe | agree */
   display: 'classes',                    /* classes | flagged */
@@ -529,6 +532,7 @@ function buildViews() {
   } else if (S.mode === 'swipe') specs = [{ models: S.pair.slice(), swipe: true }];
   else if (S.mode === 'agree') specs = [{ models: S.pair.slice(), agree: true }];
   else specs = [{ models: [S.single] }];
+  host.className = 'n' + specs.length;
   for (const sp of specs) {
     const box = el('div', { class: 'view' });
     const canvas = el('canvas');
@@ -866,10 +870,11 @@ function applyTheme() {
 function aboutHtml() {
   const t = M.thresholds;
   return '<h2>What this shows</h2>' +
-    '<p>On every day of 2020, three models rank every 1 km land cell of Australia by the chance that fire will burn there in the <b>next three days</b>. This page replays the whole test year, day by day. Switch layers on and off, put the models next to each other, and see which fire each of them caught or missed.</p>' +
-    '<h2>The three models</h2><ul>' +
+    '<p>On every day of 2020, the models and the persistence rule rank every 1 km land cell of Australia by the chance that fire will burn there in the <b>next three days</b>. This page replays the whole test year, day by day. Switch layers on and off, put the models next to each other, and see which fire each of them caught or missed.</p>' +
+    '<h2>The models</h2><ul>' +
     '<li><b>ConvLSTM</b>: a convolutional recurrent network that reads 14 days of weather and fire and 18 steps of slower vegetation and soil inputs, and gives a score for every cell.</li>' +
     '<li><b>XGBoost</b>: 664 boosted trees on 562 features per cell, built from the same inputs with windows around the cell. Tuned on 2019.</li>' +
+    (M.layers.unet ? '<li><b>U-Net</b>: a convolutional encoder and decoder with skip connections on the same task. It also reads lightning climatology, population and roads, live fuel moisture, a fire danger index and terrain statistics that the other two do not. One training run.</li>' : '') +
     '<li><b>Persistence</b>: no learning. Cells are ranked by their distance to the fire seen in the last three days.</li></ul>' +
     '<h2>How to read it</h2><ul>' +
     '<li>The maps use the colours of the report and the README. Risk classes run from yellow (the top 3 % of land) through orange and red to dark red (the top 0.05 %), the same for every model, and they were set once on the ranking of 2019. Fire of the next three days is shown as diagonal stripes, fire of the last three days in dark grey, the coastline in black.</li>' +
@@ -899,6 +904,8 @@ async function boot() {
     $('#msgText').innerHTML = 'This page needs its data folder next to it and has to be opened through a web server, because browsers block file access from a local file.<br>Run <code>python3 -m http.server</code> in this folder and open <code>http://localhost:8000</code>, or use the single file version.<br><small>' + String(e.message || e) + '</small>';
     return;
   }
+  MODELS = MODELS.filter(m => M.layers[m.key] && M.stats[m.key]);
+  S.pair = S.pair.filter(k => MODELS.some(m => m.key === k));
   document.documentElement.setAttribute('data-theme', S.theme);
   try {
     const st = await getChunk('static', 0), el_ = await getChunk('static', 1);

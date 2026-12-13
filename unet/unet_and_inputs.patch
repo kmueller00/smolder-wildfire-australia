@@ -1,0 +1,231 @@
+--- a/smolder/data/zarr_dual_datamodule.py	2026-10-06 12:34:46.000000000 +0200
++++ b/smolder/data/zarr_dual_datamodule.py	2026-12-10 18:50:34.211240626 +0100
+@@ -142,6 +142,12 @@
+     use_ffdi: bool = False
+     use_fmc: bool = False
+     fmc_store: str = "fmc_weekly_ff.zarr"
++    # population (WorldPop) and distance to road (GRIP4), fixed in time
++    use_human: bool = field(default_factory=lambda: os.environ.get("USE_HUMAN", "0") == "1")
++    # scale elevation, slope and lightning with land pixels only (the full grid includes the sea floor)
++    land_stats_terrain: bool = field(default_factory=lambda: os.environ.get("TERRAIN_LAND_STATS", "0") == "1")
++    # <prefix>_<year>.zarr; "ffdi_causal" is the rebuild without the whole-year rainfall
++    ffdi_prefix: str = field(default_factory=lambda: os.environ.get("FFDI_PREFIX", "ffdi"))
+     # Random flip (east-west mirror) + k*90deg rotation, TRAIN ONLY (val_ds
+     # uses deterministic=True, unaffected regardless of this flag). Was never
+     # implemented for this datamodule (only the old v1/v2 single-branch one
+@@ -429,7 +435,7 @@
+         self.ffdi_groups = {}
+         if self.use_ffdi:
+             for year in set(self.cube_year.values()):
+-                self.ffdi_groups[year] = open_zarr_root(f"ffdi_{year}.zarr")
++                self.ffdi_groups[year] = open_zarr_root(f"{cfg.ffdi_prefix}_{year}.zarr")
+         self.vpd_source = str(getattr(cfg, "vpd_source", "montes"))
+         self.perfect_forecast = bool(getattr(cfg, "perfect_forecast", False))
+         assert self.vpd_source in ("montes", "barra"), self.vpd_source
+@@ -580,12 +586,14 @@
+         # same gate (-4 to -9% AP) -- those look like a human-ignition-density
+         # shortcut that doesn't generalize; lightning is real ignition physics.
+         # See aux_xgb_check.py / firecastnet-aux-statics memory.
++        land_ref = np.asarray(g0["landmask"][...]) > 0
++        ref = (lambda a: a[land_ref]) if cfg.land_stats_terrain else (lambda a: a)
+         self.use_lightning = bool(getattr(cfg, "use_lightning", False))
+         if self.use_lightning:
+             lt = np.asarray(g0["lightning"], dtype=np.float32)
+             lt = np.log1p(np.clip(lt, 0, None))
+-            self.lightning_mean = float(lt.mean())
+-            self.lightning_std = float(lt.std()) or 1.0
++            self.lightning_mean = float(ref(lt).mean())
++            self.lightning_std = float(ref(lt).std()) or 1.0
+             self.lightning = ((lt - self.lightning_mean) / self.lightning_std).astype(np.float32)
+ 
+         # Elevation (m, ETOPO1 1 arc-min, bilinear-resampled to grid), identical
+@@ -598,8 +606,8 @@
+         self.use_elevation = bool(getattr(cfg, "use_elevation", False))
+         if self.use_elevation:
+             el = np.asarray(g0["elevation"], dtype=np.float32)
+-            self.elevation_mean = float(el.mean())
+-            self.elevation_std = float(el.std()) or 1.0
++            self.elevation_mean = float(ref(el).mean())
++            self.elevation_std = float(ref(el).std()) or 1.0
+             self.elevation = ((el - self.elevation_mean) / self.elevation_std).astype(np.float32)
+ 
+         # Slope (deg) + aspect (sin/cos of compass bearing), derived from the
+@@ -613,8 +621,8 @@
+         self.use_slope_aspect = bool(getattr(cfg, "use_slope_aspect", False))
+         if self.use_slope_aspect:
+             sl = np.asarray(g0["slope"], dtype=np.float32)
+-            self.slope_mean = float(sl.mean())
+-            self.slope_std = float(sl.std()) or 1.0
++            self.slope_mean = float(ref(sl).mean())
++            self.slope_std = float(ref(sl).std()) or 1.0
+             self.slope = ((sl - self.slope_mean) / self.slope_std).astype(np.float32)
+             self.aspect_sin = np.asarray(g0["aspect_sin"], dtype=np.float32)
+             self.aspect_cos = np.asarray(g0["aspect_cos"], dtype=np.float32)
+@@ -626,6 +634,14 @@
+                 # turns of _augment, and it makes the input what its name says.
+                 self.aspect_cos = -self.aspect_cos
+ 
++        self.use_human = bool(cfg.use_human)
++        if self.use_human:
++            from smolder.data.io import data_dir
++            self.human = []
++            for name in ("static_pop", "static_dist_road"):
++                a = np.log1p(np.maximum(np.load(data_dir() / "aux_rasters" / f"{name}.npy"), 0.0)).astype(np.float32)
++                self.human.append(((a - a[land_ref].mean()) / (a[land_ref].std() or 1.0)).astype(np.float32))
++
+         # fuel_age: days since this pixel last had fire, leakage-free (window
+         # ends at t_end-3, same cutoff as fire_hist_t-3), censored at
+         # fuel_age_lookback if no fire found. DYNAMIC (depends on t_end), so it
+@@ -673,7 +689,8 @@
+         self.fire_hist_start_idx = None
+         self.n_fire_hist_channels = 0
+         if getattr(cfg, "fire_history", False):
+-            static_width = 2 + int(self.use_lightning) + int(self.use_elevation) + 3 * int(self.use_slope_aspect)
++            static_width = (2 + int(self.use_lightning) + int(self.use_elevation) + 3 * int(self.use_slope_aspect)
++                            + 2 * int(self.use_human))
+             doy_width = 2 if getattr(cfg, "add_doy", True) else 0
+             self.fire_hist_start_idx = len(self.fast_idx) + static_width + doy_width
+             n_lags = len(getattr(cfg, "fire_history_lags", None) or [int(getattr(cfg, "fire_history_lag", 3))])
+@@ -689,7 +706,8 @@
+         # ---- compact statics: channels left out of x_slow/x_fast per sample ----
+         self.compact = bool(getattr(cfg, "compact_statics", False))
+         self.static_doy_width = (2 + int(self.use_lightning) + int(self.use_elevation)
+-                                 + 3 * int(self.use_slope_aspect) + (2 if getattr(cfg, "add_doy", True) else 0))
++                                 + 3 * int(self.use_slope_aspect) + 2 * int(self.use_human)
++                                 + (2 if getattr(cfg, "add_doy", True) else 0))
+         if self.compact and getattr(cfg, "vslow_days", 0):
+             raise ValueError("compact_statics does not support the very-slow branch")
+ 
+@@ -1128,7 +1146,8 @@
+         cfg = self.cfg
+         stat = ["biomass", "landmask"] + (["lightning"] if self.use_lightning else []) \
+             + (["elevation"] if self.use_elevation else []) \
+-            + (["slope", "aspect", "aspect"] if self.use_slope_aspect else [])
++            + (["slope", "aspect", "aspect"] if self.use_slope_aspect else []) \
++            + (["population", "road distance"] if self.use_human else [])
+         doy = ["day of year"] * (2 if getattr(cfg, "add_doy", True) else 0)
+         slow = list(SLOW_CHANNELS) + stat + doy
+         fast = [("TMAX" if (c == "LST" and self.causal) else c) for c in FAST_CHANNELS] + stat + doy
+@@ -1276,6 +1295,8 @@
+             static_list.append(self.slope[y0:y0 + self.ph, x0:x0 + self.pw])
+             static_list.append(self.aspect_sin[y0:y0 + self.ph, x0:x0 + self.pw])
+             static_list.append(self.aspect_cos[y0:y0 + self.ph, x0:x0 + self.pw])
++        if self.use_human:
++            static_list += [a[y0:y0 + self.ph, x0:x0 + self.pw] for a in self.human]
+         st = np.stack(static_list, axis=-1)  # (ph,pw,2..7) depending on optional statics
+ 
+         doy_sc = {}
+--- a/smolder/models/conv_lstm_lit_dual.py	2026-10-06 12:34:46.000000000 +0200
++++ b/smolder/models/conv_lstm_lit_dual.py	2026-12-10 18:31:49.000000000 +0100
+@@ -18,6 +18,7 @@
+ 
+ from smolder.models.conv_lstm_lit_v2 import ConvLSTMLitV2
+ from smolder.models.backbones.conv_lstm import ConvLSTMSegDual
++from smolder.models.backbones.unet import UNetStacked
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -32,6 +33,9 @@
+         attn_heads: int = 4,
+         static_dim: int = 0,      # pointwise path for constant-over-time statics (0=disabled)
+         dilation: int = 1,        # same-padding conv dilation, constant param count (see ConvLSTMSegDual)
++        backbone: str = "convlstm",  # "unet": U-Net on stacked days instead of the two ConvLSTMs
++        t_slow: int = 18,
++        t_fast: int = 14,
+         **kwargs,
+     ):
+         # Parent builds a single-branch ConvLSTMSeg from input_dim_grid_nodes; we
+@@ -53,6 +57,8 @@
+             static_dim=int(static_dim),   # deliberately NOT +emb: no kg/lc embeddings here
+             dilation=int(dilation),
+         )
++        if str(backbone) == "unet":
++            self.model = UNetStacked(int(input_dim_slow) + emb, int(input_dim_fast) + emb, int(t_slow), int(t_fast))
+         self.save_hyperparameters()
+ 
+     # ------------------------------------------------------------------
+@@ -99,6 +105,8 @@
+         c_fast = int(self.hparams["input_dim_fast"])
+         xs = self._prep_branch(x_slow, x_cat, c_slow)
+         xf = self._prep_branch(x_fast, x_cat, c_fast)
++        if self.hparams.get("backbone", "convlstm") == "unet":
++            return self.model(xs, xf)                     # (B, 1, H, W): issue day only
+ 
+         h_slow, h_fast_seq = self.model.encode(xs, xf)   # (B,C,H,W), (B,T,C,H,W)
+         B, T, Ch, H, W = h_fast_seq.shape
+--- a/smolder/training/train.py	2026-10-06 12:34:46.000000000 +0200
++++ b/smolder/training/train.py	2026-12-10 18:31:49.000000000 +0100
+@@ -168,6 +168,9 @@
+     model = ConvLSTMLitDual(
+         input_dim_slow=c_slow,
+         input_dim_fast=c_fast,
++        backbone=os.environ.get("BACKBONE", "convlstm"),
++        t_slow=int(b0["x_slow"].shape[1]),
++        t_fast=int(b0["x_fast"].shape[1]),
+         emb_dim_kg=4,
+         emb_dim_lc=6,          # landcover as an input embedding, not a split
+         lc_class_idx=None,     # train on all pixels
+--- /dev/null	2026-12-11 15:23:33.466999798 +0100
++++ b/smolder/models/backbones/unet.py	2026-12-10 18:31:49.000000000 +0100
+@@ -0,0 +1,61 @@
++"""U-Net on stacked days, a drop-in backbone for SMOLDER's two ConvLSTMs.
++
++Every daily and every 8-day step is first compressed to a few features by a 1x1 convolution
++shared over time; these are stacked in time order next to all channels of the issue day
++(statics included). A four-level U-Net then reads the surroundings at several scales. It
++predicts the issue day's target only: an output for an earlier day would see later inputs.
++"""
++import torch
++import torch.nn as nn
++import torch.nn.functional as F
++
++
++class Block(nn.Module):
++    def __init__(self, c_in, c_out):
++        super().__init__()
++        self.conv1 = nn.Conv2d(c_in, c_out, 3, padding=1)
++        self.norm1 = nn.GroupNorm(8, c_out)
++        self.conv2 = nn.Conv2d(c_out, c_out, 3, padding=1)
++        self.norm2 = nn.GroupNorm(8, c_out)
++        self.skip = nn.Conv2d(c_in, c_out, 1) if c_in != c_out else nn.Identity()
++
++    def forward(self, x):
++        h = F.gelu(self.norm1(self.conv1(x)))
++        return F.gelu(self.norm2(self.conv2(h)) + self.skip(x))
++
++
++class UNetStacked(nn.Module):
++    def __init__(self, c_slow, c_fast, t_slow, t_fast, per_slow=4, per_fast=8, widths=(64, 96, 128, 192)):
++        super().__init__()
++        self.stem_slow = nn.Conv2d(c_slow, per_slow, 1)
++        self.stem_fast = nn.Conv2d(c_fast, per_fast, 1)
++        c = c_fast + t_fast * per_fast + t_slow * per_slow
++        self.down = nn.ModuleList()
++        for w in widths:
++            self.down.append(Block(c, w))
++            c = w
++        self.bottom = Block(c, c)
++        self.up = nn.ModuleList()
++        for w in reversed(widths):
++            self.up.append(Block(c + w, w))
++            c = w
++        self.head = nn.Conv2d(c, 1, 1)
++
++    @staticmethod
++    def _stack(stem, x):
++        """(B, T, C, H, W) -> (B, T * features, H, W), the same weights for every step."""
++        B, T, C, H, W = x.shape
++        return F.gelu(stem(x.reshape(B * T, C, H, W))).reshape(B, -1, H, W)
++
++    def forward(self, x_slow, x_fast):
++        x = torch.cat([x_fast[:, -1], self._stack(self.stem_fast, x_fast), self._stack(self.stem_slow, x_slow)], dim=1)
++        skips = []
++        for block in self.down:
++            x = block(x)
++            skips.append(x)
++            x = F.max_pool2d(x, 2)
++        x = self.bottom(x)
++        for block, s in zip(self.up, reversed(skips)):
++            x = F.interpolate(x, size=s.shape[-2:], mode="bilinear", align_corners=False)
++            x = block(torch.cat([x, s], dim=1))
++        return self.head(x)                                    # (B, 1, H, W)
