@@ -460,7 +460,7 @@ def importance_web():
     top = sorted(G, key=lambda n: G[n]["retention"])[:8]
     top += [n for n in sorted(GX, key=lambda n: GX[n]["retention"])[:8] if n not in top and n not in ("slow inputs together", "day of year")]
     names = top + ["day of year", "slow inputs together"]
-    label = {"slow inputs together": "three slow inputs\ntogether", "day of year": "day of year\n(trees only)"}
+    label = {"slow inputs together": "three slow inputs\ntogether"}
     n = len(names)
     y = np.r_[np.arange(n - 2)[::-1] + 3.2, 1.6, 0.0]                  # a gap before the two special rows
     fig = plt.figure(figsize=(14.2 * CM, (3.2 + 0.62 * n) * CM), facecolor=BG)
@@ -470,7 +470,7 @@ def importance_web():
         for yy, nm in zip(y, names):
             if nm not in data:
                 if ax is axes[0]:
-                    ax.text(1.5, yy, "no such input", fontsize=FS * 0.9, color=GREY, va="center", ha="left")
+                    ax.text(1.5, yy, "not tested", fontsize=FS * 0.9, color=GREY, va="center", ha="left")
                 continue
             disp, err, drop = data[nm]
             kw = dict(color=col, alpha=0.55) if nm == "slow inputs together" else dict(color=col)

@@ -205,7 +205,7 @@ Both models rest on the fire inputs. For the ConvLSTM, shuffling fire history ch
 radiative power 52.0 %, NDVI 15.8 % and fuel age 13.3 %; the three slow inputs permuted together change 5.8 % (AUC-PR
 falls by 1.0 %). For XGBoost, fire radiative power changes 94.0 % (AUC-PR falls by 74 %), fire history 84.5 % (58 %), fuel
 age 17.3 % (11 %), NDVI 14.2 %, the leaf area index 13.0 % and the three slow inputs together 15.1 % (3.4 %), so the trees use
-fuel age and the slow inputs more than the network does. The day of year, an input only the trees have, changes 6.8 % of
+fuel age and the slow inputs more than the network does. The day of year, which both models read but only the trees were tested for, changes 6.8 % of
 the flagged pixels and AUC-PR by 0.6 %. Whiskers are the standard deviation over five folds in time and space. The two tests
 shuffle slightly differently (all land pixels of a patch for the ConvLSTM, a weighted draw from the evaluation sample for
 XGBoost), so compare the order of the bars rather than their exact size. More in [docs/importance.md](docs/importance.md).

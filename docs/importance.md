@@ -59,8 +59,8 @@ features of one input: the value of the pixel, the window means around it and th
 pixel takes the group of another pixel of the same day and the same 384 x 384 tile, drawn with the weights of the
 sample so that the partner comes from all land of the tile, not only from the fire pixels. Retention is measured at the
 best-F2 threshold of 2019, and the folds (5 blocks of days, 5 west-east bands) give the whiskers of the figure. The
-sample AUC-PR of the unshuffled model is 0.1254. The day of year is an input only the trees have; it is constant within a
-day and was therefore shuffled across days.
+sample AUC-PR of the unshuffled model is 0.1254. The day of year is an input of both models, but the stored importance of the ConvLSTM did not test it; it is constant
+within a day and was therefore shuffled across days.
 
 | input | ConvLSTM: flagged pixels no longer flagged | ConvLSTM: fall of AUC-PR | XGBoost: flagged pixels no longer flagged | XGBoost: fall of AUC-PR |
 |---|---|---|---|---|
@@ -72,7 +72,7 @@ day and was therefore shuffled across days.
 | aspect | 7.8 % | 0.9 % | 0.2 % | 0.1 % |
 | slope | 7.4 % | 1.3 % | 3.8 % | 0.7 % |
 | vapour pressure deficit | 7.0 % | 0.3 % | 3.6 % | 0.8 % |
-| day of year | no such input |  | 6.8 % | 0.6 % |
+| day of year | not tested |  | 6.8 % | 0.6 % |
 | downwind alignment | 5.6 % | 1.2 % | 5.5 % | 1.4 % |
 | biomass | 5.0 % | 1.0 % | 4.1 % | 1.1 % |
 | wind direction (u, v) | 3.6 % | 0.5 % | 2.8 % | 0.2 % |
