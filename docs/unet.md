@@ -58,23 +58,36 @@ more than 25 km away lower (AUC-PR by distance, `four_models_2020.json`: by_dist
 | 5 to 25 km | 0.0168 | 0.0223 | 0.0251 | 0.0111 | 0.0131 | 0.0143 |
 | beyond 25 km | 0.0030 | 0.0036 | 0.0029 | 0.0041 | 0.0044 | 0.0028 |
 
-## The same additional inputs in the ConvLSTM (2019 only)
+## Apples-to-apples controls: architecture versus inputs (2019 only)
 
-The U-Net reads inputs that the ConvLSTM of the paper does not, so a ConvLSTM was trained once more with the same additional inputs (same loss,
-recipe and seed 123) and scored on 2019 only (`convlstm_extra_inputs_vs_paper_2019.json`, `unet_extra_inputs_vs_paper_2019.json`):
+The U-Net scored on both years reads six additional input groups that the ConvLSTM and XGBoost do not read. To separate
+architecture from inputs without touching 2020, both cross-controls were trained once with the exact loss, recipe and seed
+(123) of the ConvLSTM and scored on 2019 only: a ConvLSTM with the same additional inputs (`convlstm_extra_inputs_vs_paper_2019.json`)
+and a U-Net on the exact inputs of the ConvLSTM (`unet_paperinputs_2019_apples.json`, `unet_paperinputs_vs_paper_2019.json`,
+`unet_paperinputs_national_2019.json`). All five columns below are scored on the same 2019 sample with 7-day moving-block
+bootstrap intervals (4000 resamples, seed 0) and 5-fold out-of-fold isotonic calibration:
 
-| AUC-PR 2019 | ConvLSTM (paper) | ConvLSTM with the additional inputs | U-Net |
-|---|---|---|---|
-| all | 0.2091 | 0.2104 | 0.2100 |
-| 0 to 2 km | 0.438 | 0.437 | 0.429 |
-| 2 to 5 km | 0.154 | 0.165 | 0.172 |
-| 5 to 25 km | 0.0168 | 0.0184 | 0.0251 |
-| beyond 25 km | 0.0030 | 0.0029 | 0.0029 |
-| new fire | 0.0093 | 0.0098 | 0.0119 |
+| 2019 metric | ConvLSTM (paper inputs) | ConvLSTM (additional inputs) | U-Net (paper inputs) | U-Net (additional inputs) | XGBoost (paper inputs) |
+|---|---|---|---|---|---|
+| AUC-PR (all pixels) | 0.2091 | 0.2104 | 0.2099 | 0.2100 | 0.2097 |
+| 0 to 2 km | 0.438 | 0.437 | 0.430 | 0.429 | 0.432 |
+| 2 to 5 km | 0.154 | 0.165 | 0.164 | 0.172 | 0.163 |
+| 5 to 25 km | 0.0168 | 0.0184 | 0.0243 | 0.0251 | 0.0223 |
+| beyond 25 km | 0.0030 | 0.0029 | 0.0029 | 0.0029 | 0.0036 |
+| AUC-PR of new fire | 0.0093 | 0.0098 | 0.0119 | 0.0119 | 0.0107 |
+| ROC-AUC | 0.9299 | 0.9273 | 0.9446 | 0.9415 | 0.9578 |
+| Brier skill (out-of-fold) | 0.1278 | 0.1301 | 0.1291 | 0.1292 | 0.1293 |
+| R² (deviance explained) | 0.3961 | 0.3961 | 0.4108 | 0.4076 | 0.4189 |
 
-The additional inputs add nothing clear to the ConvLSTM (+0.0013, interval -0.0021 to +0.0051), as they added nothing
-to the trees (docs/trees.md). By distance the ConvLSTM with them lies between the paper's ConvLSTM and the U-Net; these are single runs and the
-values by distance were not tested for run to run variation, so this does not show that the architecture causes the U-Net's differences.
+Paired 2019 AUC-PR differences (95 % interval, 7-day blocks): U-Net (paper inputs) minus ConvLSTM `+0.0007 (-0.0052 to +0.0070)`,
+U-Net (paper inputs) minus XGBoost `+0.0001 (-0.0071 to +0.0071)`, U-Net (paper inputs) minus U-Net (additional inputs)
+`-0.0001 (-0.0034 to +0.0035)`, and ConvLSTM (additional inputs) minus ConvLSTM `+0.0013 (-0.0018 to +0.0057)`.
+
+Removing the additional inputs leaves the U-Net's AUC-PR, Brier skill and new-fire AUC-PR unchanged (while ROC-AUC and R²
+are slightly higher without them). All three model families on identical inputs sit within 0.0008 AUC-PR on 2019, less than
+the 0.0027 spread across three seeds of the ConvLSTM. The U-Net's distance profile (higher AUC-PR for new fire and at 2 to
+25 km, slightly lower within 2 km) appears identically on the paper inputs alone, though these are single runs and the values
+by distance were not tested for run to run variation.
 
 ## Operating point and distance to recent fire (2020, thresholds of 2019)
 

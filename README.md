@@ -33,10 +33,10 @@ On the test year 2020, which played no part in building the models, with thresho
   persistence (a random ranking scores 0.0317 %). The ConvLSTM ranks better than persistence on 348 of 350 days.
 - **Gradient-boosted trees (Optuna-tuned XGBoost) and a U-Net on the same task match the ConvLSTM in AUC-PR:** 0.125 and
   0.125 against 0.121 in 2020 and 0.210 and 0.210 against 0.209 in 2019, with confidence intervals that include zero. The
-  U-Net also reads lightning climatology, population and roads, live fuel moisture and a fire danger index; the ConvLSTM
-  with those inputs reached the same AUC-PR on 2019 (0.210). What the models add to persistence can be learned from these
-  inputs by any of the three model types, so better skill is more likely to come from new information than from a new
-  architecture.
+  U-Net also reads lightning climatology, population and roads, live fuel moisture and a fire danger index; on 2019, both
+  a ConvLSTM with those additional inputs (0.210) and a U-Net on the exact inputs of the ConvLSTM (0.210) reached the same
+  AUC-PR. What the models add to persistence can be learned from the same inputs by any of the three model types, so better
+  skill is more likely to come from new information than from a new architecture.
 - **None can predict a fire that starts far from earlier fire.** Of the fire the ConvLSTM catches, 91.1 % lies within
   3 km of fire detected in the previous three days (XGBoost: 92.8 %, U-Net: 89.0 %). Beyond 10 km, where 41.7 % of the 2020 fire lay, hardly any fire
   is caught.
@@ -227,17 +227,21 @@ XGBoost), so compare the order of the bars rather than their exact size. More in
 | trees, fire inputs only | 0.195 | not scored |
 | trees, all inputs (562 features) | 0.210 | 0.125 |
 | ConvLSTM | 0.209 | 0.121 |
+| U-Net (same inputs as ConvLSTM) | 0.210 | not scored |
 | U-Net (additional inputs) | 0.210 | 0.125 |
 
 Weather, vegetation and terrain add skill beyond fire history (all inputs minus fire inputs: +0.0144 in 2019, 95 %
 interval +0.0083 to +0.0222), but the trees get there as well as the network. The trees were tuned on 2019 only. Four
 tree settings were scored on 2020 across experiments; the full disclosure, intervals and sources are in
-[docs/trees.md](docs/trees.md). The U-Net reads the inputs of the ConvLSTM and also lightning climatology, population and
-roads, live fuel moisture, a fire danger index and terrain statistics, and was trained once and scored once on each year. Its
-AUC-PR differs from the ConvLSTM's by +0.0008 in 2019 and +0.0041 in 2020 (intervals include zero). A ConvLSTM trained
-with the same additional inputs reached 0.2104 on 2019 (+0.0013 against the paper run, interval -0.0021 to +0.0051), so
-the additional inputs add nothing clear; the U-Net ranks fire 2 to 25 km from recent fire and new fire somewhat better,
-and fire beyond 25 km somewhat worse (see [docs/results.md](docs/results.md)).
+[docs/trees.md](docs/trees.md). The U-Net scored on both years reads the inputs of the ConvLSTM and also lightning
+climatology, population and roads, live fuel moisture, a fire danger index and terrain statistics, and was trained once
+and scored once on each year. Its AUC-PR differs from the ConvLSTM's by +0.0008 in 2019 and +0.0041 in 2020 (intervals
+include zero). To separate architecture from inputs on 2019, both cross-controls were trained once with the same loss and
+schedule (2019 only): a ConvLSTM with the same additional inputs reached 0.2104 (+0.0013 against the paper run, interval
+-0.0018 to +0.0057) and a U-Net on the exact inputs of the ConvLSTM reached 0.2099 (+0.0007 against the paper run,
+interval -0.0052 to +0.0070; -0.0001 against the U-Net with additional inputs; Brier skill 0.129; new-fire AUC-PR 0.0119).
+The additional inputs add nothing clear to either architecture; the U-Net ranks fire 2 to 25 km from recent fire and new
+fire somewhat better, and fire beyond 25 km somewhat worse (see [docs/unet.md](docs/unet.md) and [docs/results.md](docs/results.md)).
 
 **Scored as probabilities.** The scores are rankings, so each ranking was first mapped to the observed fire frequency
 (isotonic map, 2019 scored out of fold in blocks of 7 days, 2020 with the map fitted on 2019 and applied once).
@@ -299,7 +303,7 @@ Trees, training, explanations and the repository layout: [docs/usage.md](docs/us
 |---|---|
 | [demonstrator/README.md](demonstrator/README.md) | the model use case demonstrator, an interactive replay of 2020 |
 | [docs/results.md](docs/results.md) | all tables for 2019 and 2020, thresholds, distance bands, events, curves |
-| [docs/unet.md](docs/unet.md) | the same analyses for the U-Net, and the control with the same additional inputs |
+| [docs/unet.md](docs/unet.md) | the same analyses for the U-Net, and the 2019 same-inputs and additional-inputs controls |
 | [docs/model-and-training.md](docs/model-and-training.md) | architecture, every input with source and timing, training settings |
 | [docs/trees.md](docs/trees.md) | XGBoost features, tuning, comparison and the 2020 scoring disclosure |
 | [docs/evaluation.md](docs/evaluation.md) | terms, evaluation design, moving-block bootstrap |
