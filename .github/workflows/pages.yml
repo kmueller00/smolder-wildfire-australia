@@ -1,0 +1,60 @@
+name: Deploy demonstrator to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "demonstrator/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Stage demonstrator site
+        run: |
+          mkdir -p _site/demonstrator
+          cp demonstrator/index.html _site/demonstrator/
+          cp -r demonstrator/data _site/demonstrator/
+          touch _site/.nojekyll
+          cat <<'EOF' > _site/index.html
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta http-equiv="refresh" content="0; url=./demonstrator/">
+            <title>SMOLDER 2020 Demonstrator</title>
+          </head>
+          <body>
+            <p>Redirecting to the <a href="./demonstrator/">SMOLDER 2020 demonstrator</a>...</p>
+          </body>
+          </html>
+          EOF
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

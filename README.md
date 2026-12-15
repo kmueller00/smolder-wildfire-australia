@@ -43,7 +43,8 @@ On the test year 2020, which played no part in building the models, with thresho
 
 Every input holds only what was known on the issue day. This was checked input by input
 ([docs/leak-audit.md](docs/leak-audit.md)), because satellite products are often smoothed or gap-filled with later
-data, which makes a forecast look better than it can be in practice.
+data, which makes a forecast look better than it can be in practice. Full leakage and reproducibility disclosure (Kapoor
+& Narayanan Model Info Sheet and per-model cards): [MODEL_INFO_SHEET.md](MODEL_INFO_SHEET.md).
 
 ## Model use case demonstrator
 
@@ -301,6 +302,8 @@ Trees, training, explanations and the repository layout: [docs/usage.md](docs/us
 
 | page | content |
 |---|---|
+| [MODEL_INFO_SHEET.md](MODEL_INFO_SHEET.md) | Kapoor & Narayanan (2022) Model Info Sheet (leakage audit L1 to L3, 2020 access log, uncertainty, reproducibility) and [model cards](docs/model-cards/) |
+| [environment.lock.txt](environment.lock.txt) | pinned Python/PyTorch/XGBoost package versions (`firecastnet_py310`) |
 | [demonstrator/README.md](demonstrator/README.md) | the model use case demonstrator, an interactive replay of 2020 |
 | [docs/results.md](docs/results.md) | all tables for 2019 and 2020, thresholds, distance bands, events, curves |
 | [docs/unet.md](docs/unet.md) | the same analyses for the U-Net, and the 2019 same-inputs and additional-inputs controls |
