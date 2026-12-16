@@ -61,5 +61,15 @@
    0.3100150525569916
   ],
   "score": "logit(p) of the U-Net probability, as for SMOLDER"
+ },
+ "Ensemble": {
+  "limits_rank": [
+   0.9366993262153436,
+   0.9148774879737731,
+   0.881537161392831,
+   0.8462969635809832,
+   0.7966497639368088
+  ],
+  "score": "mean of the three ranks of ConvLSTM, XGBoost and U-Net (ensemble_rankmean_map_2019.json), between 0 and 1"
  }
 }

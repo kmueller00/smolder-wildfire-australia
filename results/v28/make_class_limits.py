@@ -22,6 +22,7 @@ import os
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 
+import ensemble_sample
 import unet_sample
 
 D = os.environ.get("XGB_OPTUNA", "/home/saturn/gwgi/gwgi107h/wildfire_data/firecastnet/xgb_optuna")
@@ -45,6 +46,7 @@ def main():
     sample = {"persistence": m["persistence"].astype(np.float64), "SMOLDER": logit(m["smolder"]),
               "XGBoost": s["XGBoost_all_inputs"].astype(np.float64),
               "U-Net": logit(unet_sample.sample_scores(2019, m["day"].astype(np.int64), m["pixel"].astype(np.int64)))}
+    sample["Ensemble"] = ensemble_sample.rank_mean(sample["SMOLDER"], sample["XGBoost"], sample["U-Net"])
     limits = {}
     for name, sc in sample.items():
         order = np.argsort(-sc, kind="stable")
@@ -63,6 +65,8 @@ def main():
         "XGBoost": {"limits_margin": limits["XGBoost"], "score": "raw margin of the tuned model"},
         "U-Net": {"limits_logit": limits["U-Net"], "limits_probability": [float(1 / (1 + np.exp(-v))) for v in limits["U-Net"]],
                   "score": "logit(p) of the U-Net probability, as for SMOLDER"},
+        "Ensemble": {"limits_rank": limits["Ensemble"],
+                     "score": "mean of the three ranks of ConvLSTM, XGBoost and U-Net (ensemble_rankmean_map_2019.json), between 0 and 1"},
     }
     json.dump(out, open(os.path.join(HERE, "risk_class_limits_2019.json"), "w"), indent=1)
 

@@ -27,7 +27,7 @@ has a switch for it.
 | layer | what it is |
 |---|---|
 | ConvLSTM | the stored scores of the final network (`causal_b_50ep_seed123`), ranked into the five risk classes of the README |
-| XGBoost | the tuned trees (`checkpoints/xgboost_tuned_all.ubj`, 664 trees, 562 features) applied to every land pixel on every issue day |
+| XGBoost | the tuned XGBoost model (`checkpoints/xgboost_tuned_all.ubj`, 664 trees, 562 features) applied to every land pixel on every issue day |
 | U-Net | the stored national scores of the U-Net (also reads lightning climatology, population and roads, live fuel moisture and a fire danger index), ranked with the class limits of its own 2019 ranking, flagged at its own best-F2 threshold of 2019 ([../unet/README.md](../unet/README.md)) |
 | persistence | classes from the distance to the fire of the last three days |
 | fire that follows | fire detected on days D+1 to D+3 after the issue day D, the outcome the models are asked about |

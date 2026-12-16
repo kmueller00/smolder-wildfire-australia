@@ -873,7 +873,7 @@ function aboutHtml() {
     '<p>On every day of 2020, the models and the persistence rule rank every 1 km land cell of Australia by the chance that fire will burn there in the <b>next three days</b>. This page replays the whole test year, day by day. Switch layers on and off, put the models next to each other, and see which fire each of them caught or missed.</p>' +
     '<h2>The models</h2><ul>' +
     '<li><b>ConvLSTM</b>: a convolutional recurrent network that reads 14 days of weather and fire and 18 steps of slower vegetation and soil inputs, and gives a score for every cell.</li>' +
-    '<li><b>XGBoost</b>: 664 boosted trees on 562 features per cell, built from the same inputs with windows around the cell. Tuned on 2019.</li>' +
+    '<li><b>XGBoost</b>: an XGBoost model of 664 trees on 562 features per cell, built from the same inputs with windows around the cell. Tuned on 2019.</li>' +
     (M.layers.unet ? '<li><b>U-Net</b>: a convolutional encoder and decoder with skip connections on the same task. It also reads lightning climatology, population and roads, live fuel moisture, a fire danger index and terrain statistics that the other two do not. One training run.</li>' : '') +
     '<li><b>Persistence</b>: no learning. Cells are ranked by their distance to the fire seen in the last three days.</li></ul>' +
     '<h2>How to read it</h2><ul>' +
@@ -885,7 +885,7 @@ function aboutHtml() {
     '<li>The replay covers the ' + M.dates.length + ' issue days from ' + dateText(0) + ' to ' + dateText(M.dates.length - 1) + ', the days with a full 14 day input window and a full three day outcome.</li></ul>' +
     '<h2>Limits</h2><ul>' +
     '<li>Fire here is what satellites detected as burnt area, not every ignition. Small and short fires can be missed.</li>' +
-    '<li>One test year, one split. The year to year spread in this task is larger than the differences between the networks and the trees.</li>' +
+    '<li>One test year, one split. The year to year spread in this task is larger than the differences between the networks and the XGBoost model.</li>' +
     '<li>The models see weather and vegetation, not suppression, arson or fire breaks.</li></ul>' +
     '<p style="margin-top:12px"><button id="btnCloseAbout">Close</button></p>';
 }

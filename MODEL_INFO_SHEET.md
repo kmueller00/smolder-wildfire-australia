@@ -1,101 +1,187 @@
-# SMOLDER Model Info Sheet (Leakage and Reproducibility Disclosure)
+# Model info sheet
 
-This Model Info Sheet follows the reporting framework of **Kapoor and Narayanan (2022)** (*Leakage and the Reproducibility Crisis in ML-based Science*, arXiv:2207.07048) and **Mitchell et al. (2019)** (*Model Cards for Model Reporting*). It documents the shared task, data splits, leakage arguments (`L1` to `L3`), uncertainty quantification, limitations, and computational reproducibility across every model in this repository.
+What was predicted, how the data were separated, what could have leaked, and what you can and cannot reproduce. It follows
+the model info sheets of Kapoor and Narayanan (2022, *Leakage and the reproducibility crisis in ML-based science*,
+arXiv:2207.07048) and the model cards of Mitchell et al. (2019, *Model cards for model reporting*).
+[Back to the overview](README.md)
 
-Individual model cards:
-- [ConvLSTM (SMOLDER)](docs/model-cards/convlstm.md)
-- [XGBoost model](docs/model-cards/xgboost.md)
-- [U-Net (additional inputs, plus 2019 same-inputs Run A and full-skip Run B controls)](docs/model-cards/unet.md)
+One card per model: [ConvLSTM](docs/model-cards/convlstm.md), [XGBoost model](docs/model-cards/xgboost.md),
+[U-Net](docs/model-cards/unet.md), [ensemble](docs/model-cards/ensemble.md), [persistence](docs/model-cards/persistence.md).
 
----
+## Read this first: 2020 is not an untouched test set
 
-## 1. Scientific Claim, Estimand, Intended Use, and Limits (`[R1]`, `[R2]`)
+Thresholds, checkpoint averaging, risk class limits and probability maps of the final models are fixed on 2019. But 2020
+was looked at many times while the project was developed, and some design choices that are still in the final models were
+made with 2020 scores in view:
 
-- **Target (estimand):** binary VIIRS active-fire detection at 1 km resolution on any of the next three days (`D+1` to `D+3`) for each land pixel of continental Australia (6,885,750 land pixels per day).
-- **Main scientific claim:** a dual-branch ConvLSTM, an Optuna-tuned XGBoost model, and a U-Net all beat a strong domain baseline (persistence) by roughly 3.5x in AUC-PR and Brier skill, and perform **level with each other** (within 95 % moving-block confidence intervals and within the 0.0027 three-seed spread of the ConvLSTM). On 2019, all three model families trained on identical inputs sit within 0.0008 AUC-PR (0.2091 to 0.2099; full-scale skip U-Net Run B reaches 0.2128, interval vs ConvLSTM still crosses zero).
-- **Intended use:** scientific benchmark for continental next-3-day fire risk ranking and attribution.
-- **Out-of-scope uses:**
-  - **Not calibrated probabilities:** neural scores are compressed near 0.29 to 0.32 on 97 % of non-fire land because of `soft_neg = 0.02`; interpret maps as rank classes or post-hoc isotonic-mapped probabilities.
-  - **Not operational dispatch or ignition warning:** 41.7 % of 2020 fire occurs more than 10 km from recent fire, and none of the models reliably predicts new ignitions far from earlier fire (89.0 % to 92.8 % of caught fire lies within 3 km of recent fire).
-  - **Not validated outside Australia or beyond 2020.**
-- **Strong baseline:** persistence (recent fire of days `D-2` to `D`, ranked by negative Euclidean distance).
-- **Negative results and dead ends (reported openly to counter `[D2]` publication bias):**
-  - Adding six extra input groups (lightning climatology, population, road distance, live fuel moisture, causal FFDI, terrain statistics) added at most +0.0013 AUC-PR to ConvLSTM, +0.0001 to U-Net, and nothing clear to XGBoost on 2019.
-  - Removing the loss floor (`soft_neg = 0.0`) lowered ConvLSTM 2019 AUC-PR by -0.0179 (from 0.2091 to 0.1913) while raising ROC-AUC by +0.0174.
-  - Switching architectures among ConvLSTM, XGBoost, and standard U-Net did not clearly move AUC-PR on either year.
-  - A 3-model rank-mean ensemble gains +0.006 to +0.015 AUC-PR over individual models, but is kept out of main claims and figures because the gain is small relative to maintaining three separate models.
+- In July and August 2026, before the first release of this repository, model variants, input groups, sampler settings and
+  checkpoints were compared on 2020. Elevation, slope and aspect, days since the last fire and wind alignment were kept
+  because they raised the 2020 score in an XGBoost screening; a population input and a road distance input were dropped for
+  the opposite result. Fire history dropout (0.3) together with new fire sampling (0.3) was adopted after it scored higher
+  on the 2019 validation patches and on 2020. The patch size of 384 px was compared on both years.
+- Those early models also had a one day label leak, found on 26 September. Their 2020 results (AUC-PR up to 0.4485) are
+  withdrawn. The models were retrained, but we found no record that the choices above were tested again on 2019 alone.
+- Later versions were scored on 2020 as well (table below).
 
----
+So read the 2020 numbers as results on a later year than the training data, not as results on data that had no influence on
+the design. How much this flatters them is unknown. A clean test needs a year that nobody has looked at, and that has not
+been done.
 
-## 2. `[L1]` Clean Train-Test Separation (Info Sheet Q9 to Q17)
+## 1. Claim, intended use and limits
 
-### `[L1.1]` Train, Validation, and Held-Out Test Split (plus 2020 Access Log)
+**Target.** A VIIRS active fire detection (vegetation fire, nominal or high confidence) in a 1 km pixel on any of the days
+D+1 to D+3, from what is known up to day D, for 6,885,750 land pixels of Australia per issue day.
 
-| split | years | valid issue days | role |
+**Claim.** The ConvLSTM, the XGBoost model and the U-Net rank fire about equally well, and far better than persistence.
+Pooled AUC-PR:
+
+| | ConvLSTM | XGBoost model | U-Net (additional inputs) | persistence |
+|---|---|---|---|---|
+| 2019 (validation year) | 0.209 | 0.210 | 0.210 | 0.060 |
+| 2020 (later year) | 0.121 | 0.125 | 0.125 | 0.035 |
+
+The 95 % intervals of the differences between the three models include zero in both years.
+
+**Intended use.** A research benchmark for ranking fire risk over the next three days.
+
+**Not for.**
+- Calibrated probabilities. The raw scores of the two networks are compressed: land without fire sits near 0.29 because of
+  the loss floor. Read the maps as rank classes, or map the scores to probabilities as in the README.
+- Operational warning or dispatch.
+- New ignitions far from fire. 41.7 % of the 2020 fire lay more than 10 km from recent fire and is largely missed; 89 to
+  93 % of the fire that the models catch lies within 3 km of recent fire.
+- Use outside Australia, or in other years, without testing it there.
+
+**Baseline.** Persistence: fire is likely next to fire seen in the last three days ([card](docs/model-cards/persistence.md)).
+
+## 2. [L1] Separation of training and test data
+
+### L1.1 Splits
+
+| split | years | issue days | used for |
 |---|---|---|---|
-| Training | 2015 to 2018 | 1,283 | model weight fitting (ConvLSTM, U-Net, XGBoost) |
-| Validation / selection | 2019 | 349 | checkpoint averaging (top-3 `val_ap`), XGBoost Optuna tuning (`70` days, `days[::5]`), best-F2 thresholds, risk-class limits, isotonic calibration map, ensemble rank map |
-| Held-out test | 2020 | 350 | final evaluation only; nothing was fitted, tuned, or selected on 2020 |
+| training | 2015 to 2018 | 1,283 (25 June 2015 to 28 December 2018) | fitting weights and trees |
+| validation | 2019 | 349 | checkpoint averaging, XGBoost search, thresholds, class limits, probability and rank maps |
+| later year | 2020 | 350 | evaluation; see the caveat above |
 
-**Complete 2020 Test-Set Access Log** (to address Section 2.2 of Kapoor & Narayanan, where researchers have access to the full dataset):
+2019 is used for selection, so its numbers are validation numbers, not test numbers.
 
-| model / experiment | times scored on 2020 | details and source |
+### Every score on 2020 that we have a record of
+
+| date (2026) | what was scored | 2020 AUC-PR | note |
+|---|---|---|---|
+| July and August | many early variants | up to 0.4485 (another protocol) | used to choose between variants; label leak; withdrawn |
+| 26 and 27 September | first ConvLSTM after the label leak fix | 0.083 to 0.090 (two protocols) | some inputs still looked past the issue day |
+| 6 October | provisional ConvLSTM | 0.117 | some inputs still looked past the issue day |
+| 8 October | final ConvLSTM | 0.121 | after the look-ahead audit |
+| 10 December | XGBoost first grid, three settings (fire inputs; all inputs without windows; all inputs) | 0.107, 0.093, 0.111 | a mean of ConvLSTM and XGBoost scores was also computed (0.124) |
+| 10 and 11 December | XGBoost model after the search | 0.125 | the setting was chosen on 70 days of 2019; the search was run after the grid had been scored on 2020 |
+| 13 December | U-Net with additional inputs, once | 0.125 | checkpoint and thresholds fixed on 2019 |
+| 13 December | ensemble of the three models, once | 0.132 | rank maps and threshold fixed on 2019 |
+| never | the two U-Nets on the ConvLSTM's inputs, ConvLSTM seeds 456 and 789, ConvLSTM with additional inputs, the loss without floor, all input tests | | 2019 only |
+
+After the final models were fixed, more analyses were run on their 2020 scores without refitting anything: permutation
+importance, distance bands, events, curves, risk classes, the probability scores, the maps of the demonstrator and the
+agreement between the models. An earlier model was also used for a sensitivity study of the new fire definition on 2020.
+
+### L1.2 Pre-processing
+
+- Channel statistics come from patches of 2015 to 2018
+  (`smolder/data/channel_stats_2015_2018.json`, MD5 `a0681783712da06e90d8ab5736398005`).
+- Best-F2 thresholds, risk class limits, isotonic probability maps and the rank maps of the ensemble are fitted on 2019.
+  The 2019 probability scores are made out of fold (five folds of 7 day blocks).
+- Two static inputs are not strictly earlier than the data they are used with. The **climate zone** is the Koppen-Geiger
+  classification of 1991 to 2020, which includes 2019 and 2020; all three models use it, and permuting it changes 1.2 to
+  2.2 % of the flagged pixels and AUC-PR by at most 0.2 %. **Population** is the WorldPop map of 2020; only the U-Net with
+  additional inputs and the ConvLSTM control read it. Biomass is the map of the year before and land cover that of two years
+  before.
+- Elevation was standardised with statistics that include the sea floor. This leaks nothing, but it leaves little variation
+  over land ([docs/limitations.md](docs/limitations.md)).
+
+### L1.3 Selection and tuning
+
+- **ConvLSTM:** the model is the average of the three best epochs by validation AUC-PR on patches of 2019. Changes to the
+  loss (no switch to focal loss, annealed positive weight) were chosen on the 2019 validation patches. For the settings that
+  2020 had a part in, see the top of this page.
+- **XGBoost model:** a search of 30 settings on every fifth issue day of 2019 (70 days). On the other 279 days of 2019 the
+  chosen model reaches 0.2089 (ConvLSTM 0.2098).
+- **U-Net:** the recipe of the ConvLSTM, with no search of its own.
+
+### L1.4 Duplicates
+
+Each pixel and issue day occurs once. The target windows of consecutive issue days overlap, so intervals come from a
+bootstrap of 7 day blocks, not of single pixels.
+
+## 3. [L2] Is every input allowed?
+
+| inputs | what may be seen on issue day D | note |
 |---|---|---|
-| ConvLSTM (`causal_b_50ep_seed123`) | 1 (final) | scored once after 2019 selection (`results/experiments/final/`); seeds 456 and 789 were scored on 2019 only |
-| XGBoost model | 4 settings across experiments | initial 6-config grid scored `all_D`, `fire_F`, `pixel_D` (job `4598495`); Optuna Trial 18 (`all_OPTUNA`, selected strictly on 70 days of 2019) scored once (jobs `4599458`, `4599800`) plus full-grid replay (`demonstrator/`); fire-only tuned XGBoost scored on 2019 only ([docs/trees.md](docs/trees.md)) |
-| U-Net (additional inputs, `unet_inputs_paperloss_seed123`) | 1 | scored once on 2020 (job `1909716`, 13 Dec) with checkpoint and thresholds frozen on 2019 ([docs/unet.md](docs/unet.md)) |
-| 3-model rank-mean ensemble | 1 | scored once on 2020 (13 Dec) using rank map and thresholds fitted on 2019 only |
-| U-Net (paper inputs, Run A), U-Net full-skip (Run B), ConvLSTM (additional inputs), `soft_neg=0`, extra-input ablations | 0 | strictly 2019 only; 2020 never touched |
+| weather (BARRA-C2 maximum temperature, vapour pressure deficit, 10 m wind) | up to day D | replaced a land surface temperature that was gap filled with later data |
+| NDVI | the newest complete composite (7 day lag) | |
+| leaf area index; soil moisture and rain | 31 day delay; 8 day averages that end on or before D | |
+| fire detections, fire radiative power, distance to fire, days since last fire | up to day D | allowed for a three day forecast; new fire and distance bands are reported separately, so that spread is not read as ignition |
+| elevation, slope, aspect, biomass, land cover, climate zone | static or an earlier year | climate zone: see L1.2 |
+| additional inputs (U-Net and ConvLSTM control only): lightning climatology, population, road distance, live fuel moisture, fire danger index, terrain statistics | static maps, or built from data up to day D | population: see L1.2 |
 
-### `[L1.2]` Pre-Processing Separation
-- **Channel standardization:** `smolder/data/channel_stats_2015_2018.json` (MD5 `a0681783712da06e90d8ab5736398005`) was computed strictly on 2015 to 2018 training data and applied unchanged to 2019 and 2020.
-- **Imputation and missing data:** no joint train-test imputation is used. Missing static/raster values are masked by the fixed land mask and handled causally per timestep (`nan_to_num` after training-set standardization).
-- **Post-hoc calibration and thresholds:** best-F2 operating thresholds, 6-tier risk-class limits, isotonic probability maps, and ensemble rank maps are fitted on 2019 only (2019 probabilistic skill is scored 5-fold out-of-fold in 7-day blocks) and applied frozen to 2020.
-- **Known pre-processing caveat disclosed:** elevation was standardized using statistics that included ocean/sea-floor pixels, compressing land elevation variance. This did not leak test data, but it likely depressed elevation permutation importance and is disclosed in the paper and [docs/limitations.md](docs/limitations.md).
+The check of each input and an event study that looks for information from after the issue day:
+[docs/leak-audit.md](docs/leak-audit.md) and `tests/leak_audit_model_inputs.py`. The event study finds strong look-ahead and
+cannot prove that there is no weak one.
 
-### `[L1.3]` Feature Selection and Hyperparameter Tuning Separation
-- **XGBoost Optuna search (30 trials):** evaluated strictly on every 5th valid issue day of 2019 (`70` days, `2019-01-14` to `2019-12-25`). The remaining `279` held-out days of 2019 (`0.2089` vs ConvLSTM `0.2098`) and all `350` days of 2020 played no role in selecting Trial 18.
-- **Neural models:** hyperparameters were fixed prior to 2020; top-3 checkpoints per run were selected on 2019 validation patches only.
-- **Ablations:** all input ablations (fire-only XGBoost, observed lightning, burn-date memory, ConvLSTM extra inputs, U-Net Run A and Run B) were evaluated on 2019 only.
+## 4. [L3] Does the test set match the question?
 
-### `[L1.4]` Duplicates and Overlapping Targets
-- Each row/pixel-day is uniquely keyed by `(issue_day, row, col)` on the fixed 1 km Australian land grid (`3474 x 4110` raster, `6,885,750` land pixels); there are no duplicate pixel-days.
-- Because the target window spans three consecutive days (`D+1` to `D+3`), consecutive issue days share overlapping target windows. This temporal overlap is explicitly handled in uncertainty estimation via a **7-day moving-block bootstrap** (not i.i.d. pixel resampling).
+- **Forward in time.** Training, validation and the later year follow each other; no folds are shuffled across years.
+- **Not independent in space.** The same land pixels appear in every year, and fire persists over days and neighbouring
+  pixels. That fits the question (the next days in Australia, given past years), and intervals use 7 day blocks. Results by
+  climate zone, latitude band and season are in the `by_group` entry of the national result files of the two networks.
+- **No selection of regions.** All land pixels are evaluated. Comparisons between models use all fire pixels and a 1 in 500
+  sample of the others, weighted back; on 2020 the sample gives the same AUC-PR as the full grid (ConvLSTM 0.1206, U-Net
+  0.1247).
+- **Shift and reach.** Fire was rarer in 2020 (0.032 % of pixel days) than in 2019 (0.054 %), 2020 starts with the end of the
+  2019/20 Black Summer, there is one later year, and nothing was tested outside Australia.
 
----
+## 5. Metrics and uncertainty
 
-## 3. `[L2]` Legitimacy of Every Feature (Info Sheet Q21)
+- Main measures: AUC-PR (all fire, new fire, by distance to recent fire), Brier skill, deviance explained, and fire caught,
+  precision and F2 at a threshold fixed on 2019. Accuracy is not used, because fire is so rare. ROC-AUC is reported but
+  is dominated by the many easy pixels without fire.
+- Intervals are 95 % intervals of a moving block bootstrap (7 day blocks, 4,000 resamples). The seed runs and the loss floor
+  test resample single days (1,000 resamples).
+- Run to run variation was measured for the ConvLSTM only: 0.2091, 0.2066 and 0.2064 for three seeds on 2019. The XGBoost
+  model and every U-Net were trained once.
 
-Every input was audited individually for look-ahead bias (temporal smoothing, multi-day composite end dates, gap-filling with future observations, or multi-year static summaries). Full audit and empirical event-study test (~320 new fires in 2019): [docs/leak-audit.md](docs/leak-audit.md) and `tests/leak_audit_model_inputs.py`.
+## 6. What did not help
 
-| input group | causal rule enforced | legitimacy justification |
+- Six more input groups: ConvLSTM +0.0013 (-0.0018 to +0.0057) on 2019; the U-Net without them is at -0.0001
+  (-0.0034 to +0.0035) from the U-Net with them; the XGBoost model gained nothing, and its fuel moisture group lowered AUC-PR
+  by 0.009.
+- Removing the loss floor: ConvLSTM -0.0179 (-0.0229 to -0.0130) on 2019, with a higher ROC-AUC.
+- Changing the model type between ConvLSTM, XGBoost model and U-Net: no clear change.
+- Denser skip connections in the U-Net: +0.0029 over the plain U-Net (0.0001 to 0.0058) and +0.0036 over the ConvLSTM
+  (-0.0019 to +0.0098), on 2019, one run each.
+- Averaging the three models does help (+0.006 to +0.011 on 2020), but needs all three ([card](docs/model-cards/ensemble.md)).
+
+## 7. What you can reproduce
+
+| | from public material? |
+|---|---|
+| ConvLSTM on 2020 | yes: `checkpoints/smolder_causal_swa.ckpt`, the Zenodo record [10.5281/zenodo.23158319](https://doi.org/10.5281/zenodo.23158319) and `tests/test_archive.py` |
+| XGBoost model on 2020 | the model is in `checkpoints/`, and it reads the inputs of the ConvLSTM; we have not tested a run from the archive alone |
+| training, and every number of 2019 | the inputs of 2015 to 2019 are not archived; they can be built from the public sources with `smolder/data/` |
+| U-Net | the code is a patch in [unet/](unet/README.md); its weights and its additional inputs are not published |
+| tables and figures | the stored result files are in `results/`; several scripts in `results/v28/` also need sample files of the cluster run that are not published |
+
+Software versions: [environment.lock.txt](environment.lock.txt).
+
+| model | to set up | to score all land pixels for one day |
 |---|---|---|
-| Daily weather (BARRA-C2 Tmax, VPD, 10 m u/v wind, wind speed, downwind alignment) | historical/issue-day values up to day `D` only (`PERFECT_FORECAST=0`); replaced spline-gap-filled LST with BARRA-C2 Tmax | directly observable fire-weather state on issue day `D` |
-| Daily vegetation (NDVI) | newest *completed* composite only (7-day lag) | removes look-ahead from ongoing multi-day composites |
-| Slow branch (144 days / 18 8-day steps: HiQ-LAI, soil moisture, precipitation) | HiQ-LAI delayed 31 days to clear its 3-composite symmetric smoother; 8-day bins end on or before day `D` | captures seasonal fuel load and drying without future smoothing |
-| Fire history and FRP (`D-13` to `D`, distance to recent fire, fuel age up to 1,095 days) | raw VIIRS detections matched pixel-for-pixel up to day `D` (`results/leak_audit_fire.json`) | legitimate for next-3-day spread and continuation; to prevent conflating spread with ignition, we also report `AUC-PR of new fire` and `by distance` |
-| Static terrain, land cover, climate zone, biomass | prior-year maps (not multi-year averages covering test years) | fixed or prior-known landscape properties |
-| Additional inputs (U-Net 2019/2020 and ConvLSTM 2019 control only: lightning climatology, population, road distance, live fuel moisture, causal FFDI, terrain stats) | climatology/static maps or strictly causal rolling indices up to day `D` | audited causal; shown via 2019 2x2 controls not to drive headline AUC-PR |
+| XGBoost model | search of 30 settings, 6.3 h on one 72 core CPU node (building the features not counted) | 46 s of features and 212 s of prediction on one 72 core node |
+| ConvLSTM | about 13 h of training on one GPU | about 38 s with 16 data workers and a GPU |
+| U-Net | 13 h (ConvLSTM's inputs) to 21.5 h (additional inputs) on one A100 | about 36 to 41 s with 12 to 16 data workers and a GPU |
 
----
+The hardware differs, so these times are a guide. The XGBoost model is the cheapest to set up, not to map the whole country.
 
-## 4. `[L3]` Test Set Matches Distribution of Scientific Interest (Q11, Q18 to Q20)
+## 8. AI assistance
 
-- **`[L3.1]` Temporal leakage:** strictly forward-in-time (`2015-2018 < 2019 < 2020`). No random or k-fold splitting across time is ever used. Every target window (`D+1` to `D+3`) ends inside its own calendar year split (349 valid issue days in 2019, 350 in 2020).
-- **`[L3.2]` Train-test non-independence:** the same continental land grid is evaluated across years, and fires persist across days and neighbouring pixels. This matches the scientific claim (forecasting future fire across Australia given past Australian years). To avoid overoptimistic significance tests under spatial/temporal autocorrelation, all confidence intervals use a **7-day moving-block bootstrap over consecutive issue days (4,000 resamples, seed 0)**, and results are disaggregated by climate zone (`arid`, `temperate`, `tropical`), latitude band, and season.
-- **`[L3.3]` Sampling bias and distribution shift:**
-  - **No spatial selection bias:** all 6,885,750 Australian land pixels are evaluated (zero regional cherry-picking).
-  - **Verified negative subsampling:** paired comparisons use all fire pixels plus a 1-in-500 sample of non-fire land pixels weighted back by `500` (`6,114,567` pixel-days in 2019; `5,586,896` in 2020). Sampled AUC-PR matches full-grid national evaluation to four decimal places (ConvLSTM `0.1206` vs `0.1206`; U-Net `0.1247` vs `0.1247`; Run A 2019 `0.2099` vs `0.2099`).
-  - **Disclosed distribution shift:** 2020 includes the tail of the 2019/20 Black Summer and has a lower annual base rate (`0.0316 %` vs `0.0543 %` in 2019). Only one test year is evaluated; generalization to other continents or future climate regimes is untested.
-
----
-
-## 5. Metrics, Uncertainty Quantification, and Computational Reproducibility (`[R4]`, `[R5]`)
-
-- **Metric choice (Sect. 2.5):** accuracy is never used under 0.03 % to 0.05 % class imbalance. Primary metrics are **AUC-PR** (pooled and by distance band), **AUC-PR of new fire**, **Brier skill score** and **deviance explained (McFadden R²)** after out-of-fold / frozen isotonic calibration, and **recall / precision / F2 at fixed land area flagged**. ROC-AUC is reported alongside AUC-PR with explicit notes that high ROC-AUC is dominated by easy low-risk negatives.
-- **Uncertainty and significance (Finding 2):** every pairwise model difference reports a 95 % moving-block bootstrap CI (7-day blocks, 4,000 resamples, seed 0). Multi-seed variance is quantified for ConvLSTM (3 seeds: 123, 456, 789; 2019 AUC-PR `0.2091`, `0.2066`, `0.2064`, spread `0.0027`); single-seed status is stated explicitly for XGBoost and all U-Net runs.
-- **Computational reproducibility (`[R5]`):**
-  - **Pinned environment:** [environment.lock.txt](environment.lock.txt) (Python `3.10.19`, `torch==2.5.1+cu121`, `pytorch-lightning==2.5.0`, `xgboost==3.2.0`, `optuna==4.9.0`, `numpy==1.26.4`, `scikit-learn==1.6.1`, `zarr==2.18.3`).
-  - **Data archive:** Zenodo record [10.5281/zenodo.23158319](https://doi.org/10.5281/zenodo.23158319) ([docs/data.md](docs/data.md)).
-  - **Stored results and figure scripts:** every number in the README, docs, and paper is read from JSON files in `results/` and reproducible via `figures/make_v28_figures.py` and `results/v28/make_*.py`.
-  - **AI assistance disclosure:** code, evaluation scripts, documentation, and the interactive replay were developed with assistance from Claude Code, Claude Cowork, and Google Antigravity; every quantitative claim is verified directly against stored JSON outputs and logs.
+Code, evaluation scripts, documentation and the replay were written with help from Claude Code, Claude Cowork and Google
+Antigravity (with Gemini and Claude models). If you find a number here that does not match its result file, please open an
+issue.

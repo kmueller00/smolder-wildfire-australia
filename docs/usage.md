@@ -1,6 +1,6 @@
 # Installation and use
 
-Commands for training, evaluation, trees and figures, and the layout of the repository.
+Commands for training, evaluation, the XGBoost model and figures, and the layout of the repository.
 
 [Back to the overview](../README.md)
 
@@ -24,7 +24,7 @@ python tests/test_archive.py                           # verify archives reprodu
 git apply unet/unet_and_inputs.patch
 # training, scoring and the national analyses: unet/*.sbatch, results in docs/unet.md
 
-# ---- Model Type 2: Gradient-Boosted Trees (XGBoost)
+# ---- Model Type 2: XGBoost model
 COMPACT_STATICS=0 CAUSAL_INPUTS=1 OUT_DIR=/path/to/xgb EVAL_YEAR=2019 \
   SCORES=/path/to/causal_b_50ep_seed123_2019.npy python -m smolder.trees.features
 DATA_DIR=/path/to/xgb VARIANT=all N_TRIALS=30 python -m smolder.trees.tune_optuna

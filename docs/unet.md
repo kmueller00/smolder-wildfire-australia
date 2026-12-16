@@ -9,7 +9,8 @@ convolution per step, then the steps stacked as channels (about 220), and predic
 patch size (384 px), the 50 epochs and the checkpoint rule of the ConvLSTM (the average of the three best epochs on the
 validation patches of 2019). **It reads more than the ConvLSTM:** lightning climatology, population and distance to roads, live fuel
 moisture, a fire danger index built without look-ahead, and terrain statistics over land. One training run (seed 123). Scored once on 2019
-and once on 2020 with the thresholds of 2019. Nothing was tuned on 2020.
+and once on 2020 with the thresholds of 2019. No setting of this run was tuned on 2020; the recipe it takes over from the
+ConvLSTM was partly chosen with 2020 in view ([model info sheet](../MODEL_INFO_SHEET.md#read-this-first-2020-is-not-an-untouched-test-set)).
 
 ## Summary of both years
 
@@ -48,7 +49,7 @@ moving-block bootstrap over 7 consecutive issue days (4000 resamples). `results/
 | U-Net minus persistence | +0.1503 (+0.1317 to +0.1684) | +0.0901 (+0.0752 to +0.1055) |
 
 The three models are level: none of the differences between them is clearly different from zero. The U-Net ranks fire that starts away from
-earlier fire and fire 2 to 25 km from recent fire higher than the ConvLSTM and the trees, fire within 2 km no better, and, in 2020, fire
+earlier fire and fire 2 to 25 km from recent fire higher than the ConvLSTM and the XGBoost model, fire within 2 km no better, and, in 2020, fire
 more than 25 km away lower (AUC-PR by distance, `four_models_2020.json`: by_distance):
 
 | AUC-PR by distance to recent fire | 2019 ConvLSTM | XGBoost | U-Net | 2020 ConvLSTM | XGBoost | U-Net |
@@ -84,10 +85,15 @@ U-Net (paper inputs) minus XGBoost `+0.0001 (-0.0071 to +0.0071)`, U-Net (paper 
 `-0.0001 (-0.0034 to +0.0035)`, and ConvLSTM (additional inputs) minus ConvLSTM `+0.0013 (-0.0018 to +0.0057)`.
 
 Removing the additional inputs leaves the U-Net's AUC-PR, Brier skill and new-fire AUC-PR unchanged (while ROC-AUC and R²
-are slightly higher without them). All three model families on identical inputs sit within 0.0008 AUC-PR on 2019, less than
+are slightly higher without them). The ConvLSTM, the XGBoost model and this U-Net on identical inputs sit within 0.0008 AUC-PR on 2019, less than
 the 0.0027 spread across three seeds of the ConvLSTM. The U-Net's distance profile (higher AUC-PR for new fire and at 2 to
 25 km, slightly lower within 2 km) appears identically on the paper inputs alone, though these are single runs and the values
 by distance were not tested for run to run variation.
+
+**Denser skip connections (2019 only).** A U-Net on the ConvLSTM's inputs whose decoder levels read all encoder levels, the
+bottom and the deeper decoder outputs (3.5 M parameters, one run) reaches AUC-PR 0.2128: +0.0029 over the plain U-Net on the
+same inputs (95 % interval 0.0001 to 0.0058) and +0.0036 over the ConvLSTM (-0.0019 to +0.0098);
+`results/experiments/unet/unet_fullskip_vs_others_2019.json`.
 
 ## Operating point and distance to recent fire (2020, thresholds of 2019)
 
@@ -177,7 +183,7 @@ and the relative fall of AUC-PR (base AUC-PR of the unshuffled U-Net on these pa
 The U-Net rests on the same two inputs as the other models and splits its dependence evenly between them (fire radiative power 65.5 % of the flagged
 pixels, fire history 64.1 %, each lowering AUC-PR by 27 to 28 %), where the ConvLSTM leans on fire history and XGBoost on fire radiative power. Its additional inputs
 matter little: road distance, live fuel moisture, population, lightning and the fire danger index each change 0.6 to 5.3 % of the flagged pixels and lower
-AUC-PR by 0.1 to 1.4 %, which fits the finding that the same inputs added nothing to the ConvLSTM and the trees (the tests of the inputs for the trees are in [trees.md](trees.md)).
+AUC-PR by 0.1 to 1.4 %, which fits the finding that the same inputs added nothing to the ConvLSTM and the XGBoost model (the tests of the inputs for the XGBoost model are in [xgboost.md](xgboost.md)).
 
 ### Importance by land cover and climate zone
 
@@ -228,7 +234,7 @@ Within 1 to 2 km of recent fire the U-Net's high-risk pixels lie slightly upwind
 - **One training run.** The ConvLSTM has two more seeds (run to run range of AUC-PR on 2019: 0.003); the U-Net has none, so its differences from the
   ConvLSTM below about 0.003 on 2019 are within the variation between runs of one model type.
 - **No tuning.** The U-Net uses the recipe of the ConvLSTM; its settings were not searched (XGBoost's were, on 2019).
-- **The tree-only tests** (burn dates, observed lightning, further inputs added to the trees) concern the trees.
+- **The XGBoost-only tests** (burn dates, observed lightning, further inputs added to the XGBoost model) concern the XGBoost model.
 
 Sources: see the files named in each section; the scripts are `demonstrator/build/unet_layers.py`, `results/v28/unet_sample.py` and the
 analyses of `smolder.evaluation` (adaptive_budget, operating_point, fine_bands_area, roc_by_distance, pr_reliability, distance_band_diagnostic,

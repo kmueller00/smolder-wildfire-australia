@@ -1,4 +1,4 @@
-"""Risk classes for the two Fig. 7 events of 2020: persistence, SMOLDER and the tuned trees.
+"""Risk classes for the two Fig. 7 events of 2020: persistence, SMOLDER and the tuned XGBoost model.
 
 A pixel's class says in which share of all land and days a model ranks it. The score limits of the
 shares and the observed fire frequency of each class come from the 2019 evaluation sample; nothing is

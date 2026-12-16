@@ -41,8 +41,11 @@ this upper bound.
 - **Labels are satellite detections.** VIIRS misses fires under cloud or
   canopy, small or short-lived fires and fires between overpasses; missed
   detections enter as negatives, both as targets and in the fire history.
-- **One validation year, one test year, one training seed.** 2020 includes
-  the end of the 2019/20 Black Summer season.
+- **One validation year and one later year, and 2020 is not an untouched test
+  set.** Early development compared variants on it (see the
+  [model info sheet](../MODEL_INFO_SHEET.md#read-this-first-2020-is-not-an-untouched-test-set)).
+  2020 includes the end of the 2019/20 Black Summer season; the 2020 results
+  come from one training run per model.
 - **The scale may be the wrong one for the predictable part.** In 2020, 58.3 %
   of the fire lay within 10 km of fire of the three days before; ConvLSTM
   caught 51.8 % of it (persistence 47.6 %) and almost nothing of the rest

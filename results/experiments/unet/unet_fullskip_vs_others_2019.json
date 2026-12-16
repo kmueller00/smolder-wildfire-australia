@@ -1,0 +1,46 @@
+{
+ "eval_year": 2019,
+ "n_days": 349,
+ "bootstrap": {
+  "block_days": 7,
+  "resamples": 4000,
+  "seed": 0
+ },
+ "auc_pr": {
+  "ConvLSTM": 0.20913252334983592,
+  "XGBoost model": 0.20974567442628403,
+  "U-Net paper inputs": 0.20986422597006477,
+  "U-Net extra inputs": 0.20996766620059254,
+  "U-Net full skips": 0.21275213961551567
+ },
+ "differences": {
+  "U-Net full skips minus ConvLSTM": {
+   "auc_pr": 0.003619616265679748,
+   "ci95": [
+    -0.0019273790571924132,
+    0.009829090175289112
+   ]
+  },
+  "U-Net full skips minus XGBoost model": {
+   "auc_pr": 0.003006465189231644,
+   "ci95": [
+    -0.004599887244309432,
+    0.010276711219123186
+   ]
+  },
+  "U-Net full skips minus U-Net paper inputs": {
+   "auc_pr": 0.002887913645450907,
+   "ci95": [
+    0.00012011964161944141,
+    0.005773260218833302
+   ]
+  },
+  "U-Net full skips minus U-Net extra inputs": {
+   "auc_pr": 0.002784473414923133,
+   "ci95": [
+    -0.0009342468424124198,
+    0.007028006252370342
+   ]
+  }
+ }
+}

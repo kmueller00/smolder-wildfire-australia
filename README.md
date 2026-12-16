@@ -1,7 +1,7 @@
 # SMOLDER
 
 **Where will fire be detected in the next three days?** A daily forecast for every 1 km pixel of Australia, made by a
-dual-branch ConvLSTM, by gradient-boosted trees (XGBoost) that read the same inputs, and by a U-Net that reads those and
+dual-branch ConvLSTM, by an XGBoost model that reads the same inputs, and by a U-Net that reads those and
 some more. The project is called SMOLDER
 (**S**low-**M**emory **O**perator with **L**inked **D**ual branches for **E**stimating fire **R**isk).
 
@@ -24,27 +24,31 @@ weather of the last two weeks, vegetation and soil moisture of the last five mon
 The yardstick is **persistence**, the rule a fire manager would use without a model: fire is likely next to fire that
 is already burning.
 
-On the test year 2020, which played no part in building the models, with thresholds fixed on 2019:
+On 2020, the year after the validation year, with thresholds fixed on 2019. 2020 was also looked at during early
+development, when some input and sampling choices were made, so read these numbers as results on a later year, not on an
+untouched test set ([what exactly](MODEL_INFO_SHEET.md#read-this-first-2020-is-not-an-untouched-test-set)):
 
 - The ConvLSTM catches **30.5 %** of the fire that follows and flags **0.071 %** of the land a day. XGBoost catches
   29.8 % on 0.067 % and the U-Net 30.5 % on 0.069 %. Persistence catches 27.8 % and needs 0.140 %. Precision is 0.1365
   (ConvLSTM), 0.140 (XGBoost), 0.140 (U-Net) and 0.0630 (persistence).
 - Pooled AUC-PR is **0.1206** for the ConvLSTM, **0.125** for XGBoost and **0.125** for the U-Net against 0.0361 for
   persistence (a random ranking scores 0.0317 %). The ConvLSTM ranks better than persistence on 348 of 350 days.
-- **Gradient-boosted trees (Optuna-tuned XGBoost) and a U-Net on the same task match the ConvLSTM in AUC-PR:** 0.125 and
+- **An XGBoost model (Optuna-tuned) and a U-Net on the same task match the ConvLSTM in AUC-PR:** 0.125 and
   0.125 against 0.121 in 2020 and 0.210 and 0.210 against 0.209 in 2019, with confidence intervals that include zero. The
   U-Net also reads lightning climatology, population and roads, live fuel moisture and a fire danger index; on 2019, both
   a ConvLSTM with those additional inputs (0.210) and a U-Net on the exact inputs of the ConvLSTM (0.210) reached the same
   AUC-PR. What the models add to persistence can be learned from the same inputs by any of the three model types, so better
   skill is more likely to come from new information than from a new architecture.
+- **Averaging the ranks of the three models helps a little, at the cost of running all three.** The mean of their ranks has an AUC-PR of 0.132 in 2020, +0.011 above the ConvLSTM, +0.006 above the XGBoost model and +0.007 above the U-Net (intervals exclude zero). The XGBoost model is the cheapest of the three to set up and tune, which is why the figures show the three models separately; the ensemble, why it works and what it costs are in [docs/ensemble.md](docs/ensemble.md).
 - **None can predict a fire that starts far from earlier fire.** Of the fire the ConvLSTM catches, 91.1 % lies within
   3 km of fire detected in the previous three days (XGBoost: 92.8 %, U-Net: 89.0 %). Beyond 10 km, where 41.7 % of the 2020 fire lay, hardly any fire
   is caught.
 
-Every input holds only what was known on the issue day. This was checked input by input
+Every input that changes with time holds only what was known on the issue day; two static maps are not strictly earlier
+(the climate zone of 1991 to 2020, and the population of 2020 in the U-Net). This was checked input by input
 ([docs/leak-audit.md](docs/leak-audit.md)), because satellite products are often smoothed or gap-filled with later
-data, which makes a forecast look better than it can be in practice. Full leakage and reproducibility disclosure (Kapoor
-& Narayanan Model Info Sheet and per-model cards): [MODEL_INFO_SHEET.md](MODEL_INFO_SHEET.md).
+data, which makes a forecast look better than it can be in practice. What could have leaked, how 2020 was used and what
+can be reproduced: [model info sheet](MODEL_INFO_SHEET.md), with one [card per model](docs/model-cards/).
 
 ## Model use case demonstrator
 
@@ -211,30 +215,30 @@ the U-Net the most, persistence 2.3 %).
 All three models rest on the fire inputs. For the ConvLSTM, shuffling fire history changes 83.1 % of the flagged pixels, fire
 radiative power 52.0 %, NDVI 15.8 % and fuel age 13.3 %; the three slow inputs permuted together change 5.8 % (AUC-PR
 falls by 1.0 %). For XGBoost, fire radiative power changes 94.0 % (AUC-PR falls by 74 %), fire history 84.5 % (58 %), fuel
-age 17.3 % (11 %), NDVI 14.2 %, the leaf area index 13.0 % and the three slow inputs together 15.1 % (3.4 %), so the trees use
+age 17.3 % (11 %), NDVI 14.2 %, the leaf area index 13.0 % and the three slow inputs together 15.1 % (3.4 %), so the XGBoost model uses
 fuel age and the slow inputs more than the network does. The U-Net splits its dependence evenly: fire radiative power changes
 65.5 % (AUC-PR falls by 27.4 %) and fire history 64.1 % (27.6 %), then NDVI 18.2 % and fuel age 13.5 %; its additional
 inputs matter little (road distance 5.3 %, live fuel moisture 4.5 %, population 3.3 %, lightning 2.2 %, fire danger index
-0.6 %) and the three slow inputs together change 8.5 %. The day of year, which all models read but only the trees were tested for, changes 6.8 % of
+0.6 %) and the three slow inputs together change 8.5 %. The day of year, which all models read but only the XGBoost model was tested for, changes 6.8 % of
 the flagged pixels and AUC-PR by 0.6 %. Whiskers are the standard deviation over five folds in time and space. The tests
 shuffle slightly differently (all land pixels of a patch for the ConvLSTM and the U-Net, a weighted draw from the evaluation sample for
 XGBoost), so compare the order of the bars rather than their exact size. More in [docs/importance.md](docs/importance.md).
 
-### 7. Gradient-boosted trees and a U-Net as comparison models
+### 7. An XGBoost model and a U-Net as comparison models
 
 | ranking | AUC-PR 2019 | AUC-PR 2020 |
 |---|---|---|
 | persistence | 0.060 | 0.035 |
-| trees, fire inputs only | 0.195 | not scored |
-| trees, all inputs (562 features) | 0.210 | 0.125 |
+| XGBoost model, fire inputs only | 0.195 | not scored |
+| XGBoost model, all inputs (562 features) | 0.210 | 0.125 |
 | ConvLSTM | 0.209 | 0.121 |
 | U-Net (same inputs as ConvLSTM) | 0.210 | not scored |
 | U-Net (additional inputs) | 0.210 | 0.125 |
 
 Weather, vegetation and terrain add skill beyond fire history (all inputs minus fire inputs: +0.0144 in 2019, 95 %
-interval +0.0083 to +0.0222), but the trees get there as well as the network. The trees were tuned on 2019 only. Four
-tree settings were scored on 2020 across experiments; the full disclosure, intervals and sources are in
-[docs/trees.md](docs/trees.md). The U-Net scored on both years reads the inputs of the ConvLSTM and also lightning
+interval +0.0083 to +0.0222), but the XGBoost model gets there as well as the network. It was tuned on 2019 only. Four
+XGBoost settings were scored on 2020 across experiments; the full disclosure, intervals and sources are in
+[docs/xgboost.md](docs/xgboost.md). The U-Net scored on both years reads the inputs of the ConvLSTM and also lightning
 climatology, population and roads, live fuel moisture, a fire danger index and terrain statistics, and was trained once
 and scored once on each year. Its AUC-PR differs from the ConvLSTM's by +0.0008 in 2019 and +0.0041 in 2020 (intervals
 include zero). To separate architecture from inputs on 2019, both cross-controls were trained once with the same loss and
@@ -251,15 +255,15 @@ Brier skill is the gain over always forecasting the base rate; R² is the devian
 | ranking | Brier skill 2019 | Brier skill 2020 | R² (deviance explained) 2019 | R² (deviance explained) 2020 |
 |---|---|---|---|---|
 | persistence | 0.040 | 0.017 | 0.321 | 0.284 |
-| trees, all inputs | 0.129 | 0.071 | 0.419 | 0.381 |
+| XGBoost model, all inputs | 0.129 | 0.071 | 0.419 | 0.381 |
 | ConvLSTM | 0.128 | 0.067 | 0.396 | 0.349 |
 | U-Net | 0.129 | 0.071 | 0.408 | 0.351 |
 
-All three models have about three to four times the Brier skill of persistence. Trees and the ConvLSTM tie on Brier skill
-(trees minus ConvLSTM +0.002 in 2019 and +0.004 in 2020, intervals include zero), but the trees
-are ahead on R² (+0.023 and +0.032, intervals exclude zero). R² is a log loss, so it weighs the many
+All three models have about three to four times the Brier skill of persistence. The XGBoost model and the ConvLSTM tie on Brier skill
+(XGBoost minus ConvLSTM +0.002 in 2019 and +0.004 in 2020, intervals include zero), but the XGBoost model
+is ahead on R² (+0.023 and +0.032, intervals exclude zero). R² is a log loss, so it weighs the many
 low risk pixels, where the ConvLSTM's scores are compressed into 0.29 to 0.32; whether that loss flaw explains the gap has
-not been tested. Details: [docs/trees.md](docs/trees.md).
+not been tested. Details: [docs/xgboost.md](docs/xgboost.md).
 
 ## What the forecast cannot do
 
@@ -296,19 +300,20 @@ python results/v28/make_model_curves.py && python results/v28/make_xgboost_impor
 FIG_WEB=1 FIG_OUT=figures/docs python figures/make_v28_figures.py fig_budget_curves fig_national_skill fig_distance_bands fig_pr_curves fig_score_reliability   # figures of docs/
 ```
 
-Trees, training, explanations and the repository layout: [docs/usage.md](docs/usage.md).
+The XGBoost model, training, explanations and the repository layout: [docs/usage.md](docs/usage.md).
 
 ## Documentation
 
 | page | content |
 |---|---|
-| [MODEL_INFO_SHEET.md](MODEL_INFO_SHEET.md) | Kapoor & Narayanan (2022) Model Info Sheet (leakage audit L1 to L3, 2020 access log, uncertainty, reproducibility) and [model cards](docs/model-cards/) |
+| [MODEL_INFO_SHEET.md](MODEL_INFO_SHEET.md) | leakage, every use of 2020, uncertainty and reproducibility (after Kapoor and Narayanan, 2022), and the [model cards](docs/model-cards/) |
 | [environment.lock.txt](environment.lock.txt) | pinned Python/PyTorch/XGBoost package versions (`firecastnet_py310`) |
 | [demonstrator/README.md](demonstrator/README.md) | the model use case demonstrator, an interactive replay of 2020 |
 | [docs/results.md](docs/results.md) | all tables for 2019 and 2020, thresholds, distance bands, events, curves |
+| [docs/ensemble.md](docs/ensemble.md) | the mean of the ranks of the three models: results, why it works, and what it costs (no figures) |
 | [docs/unet.md](docs/unet.md) | the same analyses for the U-Net, and the 2019 same-inputs and additional-inputs controls |
 | [docs/model-and-training.md](docs/model-and-training.md) | architecture, every input with source and timing, training settings |
-| [docs/trees.md](docs/trees.md) | XGBoost features, tuning, comparison and the 2020 scoring disclosure |
+| [docs/xgboost.md](docs/xgboost.md) | XGBoost features, tuning, comparison and the 2020 scoring disclosure |
 | [docs/evaluation.md](docs/evaluation.md) | terms, evaluation design, moving-block bootstrap |
 | [docs/importance.md](docs/importance.md) | permutation importance and the conditions of caught and missed fire |
 | [docs/leak-audit.md](docs/leak-audit.md) | checks against later information in the inputs |

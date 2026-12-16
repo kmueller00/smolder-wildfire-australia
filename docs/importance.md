@@ -98,7 +98,7 @@ Both models rest on the fire inputs, but not in the same way. XGBoost depends mo
 flagged pixels change, AUC-PR falls by 74 %) than on fire history (85 % and 58 %); the ConvLSTM is the other way round
 (52 % and 29 % for radiative power, 83 % and 52 % for fire history). XGBoost also uses fuel age (AUC-PR falls by 11 %
 against 7 %) and the three slow inputs (3.4 % against 1.0 %) more, while NDVI matters about equally (14 % and 16 % of the
-flagged pixels change). The day of year changes 6.8 % of the flagged pixels and the AUC-PR by 0.6 %, so the trees do not
+flagged pixels change). The day of year changes 6.8 % of the flagged pixels and the AUC-PR by 0.6 %, so the XGBoost model does not
 lean on the calendar here. The two tests differ in what is shuffled (all land pixels of a 384 x 384 patch on 1500 fire-active patches against
 the weighted sample), so the numbers of the two columns are comparable in order, not exactly in size.
 

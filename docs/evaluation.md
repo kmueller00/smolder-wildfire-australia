@@ -56,9 +56,12 @@ evaluation reports:
    caught, missed and falsely flagged pixels;
 6. maps and a 20-day 2020 timelapse of wildfire risk clustering.
 
-Model settings and thresholds were fixed on 2019 (or earlier). For ConvLSTM,
-2020 was evaluated once for a provisional model and once for the final model.
-For XGBoost, four tree settings had a 2020 score computed across jobs `4598495`
+Thresholds and the choice of checkpoints were fixed on 2019. 2020 is not an
+untouched test set: early development compared variants on it, and several
+ConvLSTM versions were scored on it (see the
+[model info sheet](../MODEL_INFO_SHEET.md#read-this-first-2020-is-not-an-untouched-test-set)).
+For XGBoost, four XGBoost settings had a 2020 score computed across jobs `4598495`
 (3 baseline grid variants) and `4599458`/`4599800` (Optuna Trial 18); Trial 18
 was chosen strictly on the 70 validation days of 2019 (`days[::5]`), with zero
-2020 input to hyperparameter choice.
+2020 input to hyperparameter choice. The search was run after the first grid
+had been scored on 2020.

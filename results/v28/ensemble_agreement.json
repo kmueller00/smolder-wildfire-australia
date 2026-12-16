@@ -1,0 +1,112 @@
+{
+ "2019": {
+  "rank_correlation": {
+   "ConvLSTM and XGBoost": {
+    "fire_pixels": 0.9577522823383979,
+    "all_land": 0.507000710548943
+   },
+   "ConvLSTM and U-Net": {
+    "fire_pixels": 0.956029097533204,
+    "all_land": 0.4994094144360023
+   },
+   "XGBoost and U-Net": {
+    "fire_pixels": 0.956073671713991,
+    "all_land": 0.6189684796499286
+   }
+  },
+  "fire_by_votes": {
+   "0": 0.545769263769466,
+   "1": 0.05199593672817753,
+   "2": 0.05534828919709013,
+   "3": 0.3468865103052663
+  },
+  "false_alarms_by_votes": {
+   "1": 0.37104719529636104,
+   "2": 0.21563642142062608,
+   "3": 0.41331638328301284
+  },
+  "unique_fire": {
+   "ConvLSTM": 0.011947735170283571,
+   "XGBoost": 0.01918562962327403,
+   "U-Net": 0.020862571934619933
+  },
+  "ensemble": {
+   "fire_flagged_when_0_flag": 7.860520675274872e-05,
+   "fire_flagged_when_1_flag": 0.2475653057916992,
+   "fire_flagged_when_2_flag": 0.908621572616922,
+   "fire_flagged_when_3_flag": 1.0,
+   "false_alarms_flagged_when_1_flag": 0.1905781584582441,
+   "false_alarms_flagged_when_2_flag": 0.8592483419307295,
+   "false_alarms_flagged_when_3_flag": 1.0
+  },
+  "flagged_pixels_share_of_land": {
+   "ConvLSTM": 0.001071888783442934,
+   "XGBoost": 0.0011363158884692636,
+   "U-Net": 0.0011156056620125656,
+   "Ensemble": 0.0010984666372279722
+  },
+  "fire_caught": {
+   "ConvLSTM": 0.39481381267275034,
+   "XGBoost": 0.4020961395853379,
+   "U-Net": 0.4064420937800685,
+   "Ensemble": 0.41009245015903756
+  },
+  "fire_caught_by_any_model": 0.454230736230534,
+  "false_alarm_weight_share_flagged_by_all_three_of_any": 0.41331638328301284
+ },
+ "2020": {
+  "rank_correlation": {
+   "ConvLSTM and XGBoost": {
+    "fire_pixels": 0.9553930329051452,
+    "all_land": 0.5312987162283374
+   },
+   "ConvLSTM and U-Net": {
+    "fire_pixels": 0.9455261837445794,
+    "all_land": 0.5266097474955889
+   },
+   "XGBoost and U-Net": {
+    "fire_pixels": 0.9483499304457282,
+    "all_land": 0.6275981226921218
+   }
+  },
+  "fire_by_votes": {
+   "0": 0.65471739666193,
+   "1": 0.04537017130811865,
+   "2": 0.045672988689574166,
+   "3": 0.25423944334037724
+  },
+  "false_alarms_by_votes": {
+   "1": 0.3889947594092425,
+   "2": 0.23058599333015722,
+   "3": 0.3804192472606003
+  },
+  "unique_fire": {
+   "ConvLSTM": 0.012960846105847128,
+   "XGBoost": 0.0163967091222753,
+   "U-Net": 0.016012616079996225
+  },
+  "ensemble": {
+   "fire_flagged_when_0_flag": 6.407150379823883e-05,
+   "fire_flagged_when_1_flag": 0.26134065299046516,
+   "fire_flagged_when_2_flag": 0.9136936368072099,
+   "fire_flagged_when_3_flag": 1.0,
+   "false_alarms_flagged_when_1_flag": 0.17942437232088182,
+   "false_alarms_flagged_when_2_flag": 0.8657024793388429,
+   "false_alarms_flagged_when_3_flag": 1.0
+  },
+  "flagged_pixels_share_of_land": {
+   "ConvLSTM": 0.0006821493231588823,
+   "XGBoost": 0.0006713498050190663,
+   "U-Net": 0.000663301041067912,
+   "Ensemble": 0.0006628642029008412
+  },
+  "fire_caught": {
+   "ConvLSTM": 0.30135573045844716,
+   "XGBoost": 0.298003764898353,
+   "U-Net": 0.3000749833515985,
+   "Ensemble": 0.3078695814041288
+  },
+  "fire_caught_by_any_model": 0.34528260333807004,
+  "false_alarm_weight_share_flagged_by_all_three_of_any": 0.3804192472606003
+ }
+}

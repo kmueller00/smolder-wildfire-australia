@@ -78,7 +78,8 @@ persistence in `results/experiments/final/persistence_2019/`.
 ### Test year 2020
 
 The final model was evaluated once on 2020, with the thresholds of 2019
-unchanged.
+unchanged. Earlier versions of the model had been scored on 2020 before; see the
+[model info sheet](../MODEL_INFO_SHEET.md#read-this-first-2020-is-not-an-untouched-test-set).
 
 | 2020, 350 issue days | ConvLSTM | persistence |
 |---|---|---|

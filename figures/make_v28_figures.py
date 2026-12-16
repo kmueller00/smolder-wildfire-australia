@@ -126,6 +126,46 @@ def area_flagged():
     save(fig, "fig_area_flagged")
 
 
+LS = {"persistence": "-", "ConvLSTM": "-", "XGBoost": (0, (4, 1.6)), "U-Net": (0, (1, 1.2))}     # dash pattern of each ranking, so that all can be told apart
+MK = {"ConvLSTM": "^", "XGBoost": "v", "U-Net": "<"}                                         # line markers where dashes carry another meaning
+
+
+def _zoom_insets(ax, curves, series):
+    """The curves coincide below 1 % of the land flagged, so two zooms: (left) the curves between 1 and 10 % of the land
+    flagged, (right) the dots of the thresholds chosen on 2019. Each ranking keeps its own dash pattern."""
+    ins = ax.inset_axes([0.075, 0.545, 0.43, 0.41])
+    for col, lw, x, y, ls in curves:
+        ins.plot(x, y, color=col, lw=min(lw, 1.5) + (0.3 if ls != "-" else 0.0), ls=ls)
+    ins.set_xscale("log")
+    ins.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ins.set_xlim(1, 10)
+    ins.set_ylim(58, 93)
+    ins.set_xticks([1, 3, 10])
+    ins.set_xticklabels(["1", "3", "10"])
+    ins.set_yticks([60, 75, 90])
+    ins2 = ax.inset_axes([0.60, 0.075, 0.36, 0.36])
+    for name, col, area, caught in series:
+        if name == "persistence":
+            continue
+        mk = {"U-Net": "D", "XGBoost": "o"}.get(name, "o")
+        ins2.plot(area, caught, linestyle="none", marker=mk, ms=6.2 if name != MODEL else 4.6, mfc=col if name == MODEL else "none",
+                  mec=col, mew=1.3)
+    ins2.set_xlim(0.0655, 0.0725)
+    ins2.set_ylim(29.5, 30.9)
+    ins2.set_xticks([0.067, 0.070])
+    ins2.set_xticklabels(["0.067", "0.070"])
+    ins2.set_yticks([30, 30.5])
+    for a in (ins, ins2):
+        a.tick_params(labelsize=FS * 0.78, length=2, pad=1.5)
+        for sp in a.spines.values():
+            sp.set_linewidth(0.6)
+        a.set_facecolor(BG)
+        a.grid(True, color=GRID, linewidth=0.4)
+    ax.add_patch(Rectangle((1, 58), 9, 35, fill=False, ec=GREY, lw=0.5, ls=(0, (2, 2)), zorder=2))
+    ins.set_title("zoom: 1 to 10 %", fontsize=FS * 0.8, pad=1.5, loc="left")
+    ins2.set_title("zoom: the dots", fontsize=FS * 0.8, pad=1.5, loc="left")
+
+
 def area_flagged_web():
     """README variant of Fig. 5 with the four rankings. ConvLSTM, U-Net and persistence are the stored national values;
     XGBoost comes from the weighted evaluation sample (results/v28/make_model_curves.py, which checks the method against
@@ -135,7 +175,7 @@ def area_flagged_web():
     fu = load(UNET_RUN, "fine_bands_area_2020.json")
     fig = plt.figure(figsize=(8.3 * CM, 9.7 * CM), facecolor=BG)
     ax = fig.add_axes([0.135, 0.385, 0.835, 0.595])
-    series = []
+    series, curves = [], []
     for key, name, col, lw in (("persistence", "persistence", GREY, 1.4), (None, MODEL, ACCENT, 2.6)):
         if key is None:
             c = fb["curves"]["SMOLDER"]["one threshold"]
@@ -144,13 +184,16 @@ def area_flagged_web():
             c = fb["curves"][key]["one threshold"]
             m = fb["fine_bands"][key]
         ax.plot(100 * np.array(c["mean_share"]), 100 * np.array(c["recall"]), color=col, lw=lw, zorder=3)
+        curves.append((col, lw, 100 * np.array(c["mean_share"]), 100 * np.array(c["recall"]), "-"))
         series.append((name, col, 100 * m["mean_share_flagged"], 100 * m["recall_all"]))
     xm = mc["models"]["XGBoost"]
     ax.plot(100 * np.array(xm["curve_2020"]["share"]), 100 * np.array(xm["curve_2020"]["recall"]), color=ACCENT2,
-            lw=1.1, zorder=4)
+            lw=1.1, ls=LS["XGBoost"], zorder=4)
+    curves.append((ACCENT2, 1.1, 100 * np.array(xm["curve_2020"]["share"]), 100 * np.array(xm["curve_2020"]["recall"]), LS["XGBoost"]))
     series.append(("XGBoost", ACCENT2, 100 * xm["operating_2020"]["share_flagged"], 100 * xm["operating_2020"]["recall_all"]))
     cu = fu["curves"]["SMOLDER"]["one threshold"]                       # the U-Net: stored national scores, same analysis script
-    ax.plot(100 * np.array(cu["mean_share"]), 100 * np.array(cu["recall"]), color=ACCENT3, lw=1.1, zorder=4)
+    ax.plot(100 * np.array(cu["mean_share"]), 100 * np.array(cu["recall"]), color=ACCENT3, lw=1.1, ls=LS["U-Net"], zorder=4)
+    curves.append((ACCENT3, 1.1, 100 * np.array(cu["mean_share"]), 100 * np.array(cu["recall"]), LS["U-Net"]))
     series.append(("U-Net", ACCENT3, 100 * fu["fine_bands"]["SMOLDER"]["mean_share_flagged"], 100 * fu["fine_bands"]["SMOLDER"]["recall_all"]))
     handles = []
     for name, col, area, caught in series:
@@ -159,7 +202,9 @@ def area_flagged_web():
         kw = dict(marker="D" if dia else "o", ms=6.0 if dia else (7.5 if ring else 4.5), mfc="none" if (ring or dia) else col,
                   mec=col if (ring or dia) else BG, mew=1.3 if (ring or dia) else 0.7)
         ax.plot(area, caught, linestyle="none", zorder=6, **kw)
-        handles.append(Line2D([], [], color=col, lw=1.4, label=f"{name}: {caught:.1f} % caught on {area:.3f} % of land", **kw))
+        handles.append(Line2D([], [], color=col, lw=1.4, ls=LS.get(name if name != MODEL else "ConvLSTM", "-"),
+                              label=f"{name}: {caught:.1f} % caught on {area:.3f} % of land", **kw))
+    _zoom_insets(ax, curves, series)
     ax.set_xscale("log")
     ax.set_xlim(0.01, 30)
     ax.set_ylim(0, 100)
@@ -1102,11 +1147,12 @@ def docs_budget():
     grid = 100 * np.array(dd["grid_share"])
     fig = plt.figure(figsize=(14.2 * CM, 9.0 * CM), facecolor=BG)
     axes = [fig.add_axes([0.085, 0.335, 0.385, 0.60]), fig.add_axes([0.595, 0.335, 0.385, 0.60])]
-    for key, name, col, lw in _models():
+    for i_m, (key, name, col, lw) in enumerate(_models()):
         fx, ot = dd["fixed_daily"][key], dd["one_threshold"][key]
-        axes[0].plot(grid, 100 * np.array(fx["recall"]), color=col, lw=lw, zorder=3)
+        mk = dict(marker=MK[key], ms=3.0, markevery=(2 * i_m, 10), mfc=col, mec=col) if key in MK else {}
+        axes[0].plot(grid, 100 * np.array(fx["recall"]), color=col, lw=lw, zorder=3, **mk)
         axes[0].plot(grid, 100 * np.array(ot["recall"]), color=col, lw=lw, ls=(0, (5, 3)), zorder=3)
-        axes[1].plot(grid, fx["fp_per_tp"], color=col, lw=lw, zorder=3)
+        axes[1].plot(grid, fx["fp_per_tp"], color=col, lw=lw, zorder=3, **mk)
         axes[1].plot(grid, ot["fp_per_tp"], color=col, lw=lw, ls=(0, (5, 3)), zorder=3)
         area, caught, fp = pts[key]
         axes[0].plot(area, caught, "o", ms=3.8, mfc=BG, mec=col, mew=1.1, zorder=6)
@@ -1131,7 +1177,7 @@ def docs_budget():
             ax.set_yticklabels(["1", "3", "10", "30", "100", "300"])
         style(ax)
         ax.text(-0.17, 1.03, f"({tag})", transform=ax.transAxes, fontsize=FS_T, fontweight="bold", va="bottom")
-    handles = [Line2D([], [], color=c, lw=1.6, label=n) for _, n, c, _ in _models()]
+    handles = [Line2D([], [], color=c, lw=1.6, label=n, **(dict(marker=MK[k], ms=3.0, mfc=c, mec=c) if k in MK else {})) for k, n, c, _ in _models()]
     handles += [Line2D([], [], color=INK, lw=1.2, label="same area every day"),
                 Line2D([], [], color=INK, lw=1.2, ls=(0, (5, 3)), label="one threshold for all days"),
                 Line2D([], [], marker="o", ms=3.8, mfc=BG, mec=INK, mew=1.1, ls="none", label="threshold chosen on 2019 (best F2)"),
@@ -1149,11 +1195,11 @@ def docs_national():
     a = fig.add_axes([0.075, 0.275, 0.36, 0.64])
     b = fig.add_axes([0.565, 0.275, 0.41, 0.64])
     for key, name, col, lw in _models():
-        a.plot(grid, dd["fixed_daily"][key]["lift"], color=col, lw=lw, zorder=4)
+        a.plot(grid, dd["fixed_daily"][key]["lift"], color=col, lw=lw, ls=LS[key], zorder=4)
         ap = np.array([np.nan if v is None else v for v in dd["daily_ap"][key]], float)
         run = np.array([np.nanmean(ap[max(0, i - 3):i + 4]) for i in range(len(ap))])         # centred 7 day mean
         dates = [datetime.date.fromisoformat(d) for d in dd["dates"]]
-        b.plot(dates, run, color=col, lw=lw, zorder=4)
+        b.plot(dates, run, color=col, lw=lw, ls=LS[key], zorder=4)
     a.axhline(1, color=GREY, lw=0.8, ls=":", zorder=2)
     a.text(0.03, 1.15, "random flagging", fontsize=FS, color=GREY, va="bottom", transform=a.get_yaxis_transform())
     a.set_xscale("log")
@@ -1173,8 +1219,8 @@ def docs_national():
     for ax, tag in ((a, "a"), (b, "b")):
         style(ax)
         ax.text(-0.17 if tag == "a" else -0.14, 1.03, f"({tag})", transform=ax.transAxes, fontsize=FS_T, fontweight="bold", va="bottom")
-    fig.legend(handles=[Line2D([], [], color=c, lw=1.6, label=n) for _, n, c, _ in _models()], loc="lower center", ncol=3,
-               frameon=False, bbox_to_anchor=(0.5, 0.0), columnspacing=2.0, handlelength=1.8)
+    fig.legend(handles=[Line2D([], [], color=c, lw=1.6, ls=LS[k], label=n) for k, n, c, _ in _models()], loc="lower center", ncol=2,
+               frameon=False, bbox_to_anchor=(0.5, 0.0), columnspacing=2.0, handlelength=2.6)
     save(fig, "fig_national_skill")
 
 
@@ -1218,7 +1264,7 @@ def docs_pr():
     fig = plt.figure(figsize=(8.3 * CM, 7.2 * CM), facecolor=BG)
     ax = fig.add_axes([0.16, 0.2, 0.80, 0.77])
     for key, name, col, lw in _models():
-        ax.plot(dd["pr"][key]["recall"], dd["pr"][key]["precision"], color=col, lw=lw, label=name, zorder=3)
+        ax.plot(dd["pr"][key]["recall"], dd["pr"][key]["precision"], color=col, lw=max(lw, 1.3), ls=LS[key], label=name, zorder=3)
     ax.axhline(dd["base_rate_2020"], color=GREY, lw=0.8, ls=":", zorder=2)
     ax.text(0.98, dd["base_rate_2020"] * 1.15, "random ranking", fontsize=FS, color=GREY, ha="right", va="bottom")
     ax.set_yscale("log")
@@ -1229,7 +1275,7 @@ def docs_pr():
     ax.set_xlabel("Recall (share of fire caught)", labelpad=1.5)
     ax.set_ylabel("Precision", labelpad=1.5)
     style(ax)
-    ax.legend(loc="upper right", frameon=False, fontsize=FS, handlelength=1.6)
+    ax.legend(loc="upper right", frameon=False, fontsize=FS, handlelength=2.6)
     save(fig, "fig_pr_curves")
 
 

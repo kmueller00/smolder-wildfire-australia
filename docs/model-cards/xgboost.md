@@ -1,37 +1,57 @@
-# Model Card: XGBoost Model
+# Model card: XGBoost model
 
-Part of the [SMOLDER Model Info Sheet](../../MODEL_INFO_SHEET.md) (Kapoor & Narayanan 2022; Mitchell et al. 2019). Full details: [docs/trees.md](../trees.md).
+[Model info sheet](../../MODEL_INFO_SHEET.md) | [Details](../xgboost.md) | [Back to the overview](../../README.md)
 
-## 1. Model Identity
-- **Name:** XGBoost model (`checkpoints/xgboost_tuned_all.ubj`, Optuna Trial 18).
-- **Architecture:** gradient-boosted decision trees (`xgboost==3.2.0`, `best_iteration=663` / `664` trees, `max_depth=9`, `eta=0.0232`, `min_child_weight=637.0`, `colsample_bytree=0.1517`, `reg_alpha=8.35`, `weight_power=0.75`).
-- **Features:** `562` tabular features per pixel extracted directly from `DualWindowDataset.sample_at` (`384 x 384 px` causal tiles) so every input value and causal lag matches ConvLSTM exactly, including multiscale integral-image window means (`r <= 30 px` fast, `r <= 38 px` slow) and N/S/E/W directional fire/elevation windows.
-- **Training set (2015 to 2018):** every 3rd valid issue day (`4,647,835` rows: up to `6,000` fire + `4,000` near `<= 30 px` + `4,000` far-land pixels per day).
-- **Training and tuning cost:** 30-trial Optuna search took `6 h 51 min` (`377.7 min`) on one 72-core CPU node (excluding feature extraction). Full-country daily scoring: ~46 s features + ~212 s prediction on one 72-core CPU node.
+## The model
 
-## 2. Quantitative Performance (2019 Validation, 2020 Held-Out Test)
+- **What it does:** the same forecast as the ConvLSTM, one pixel at a time.
+- **Features:** 562 per pixel, built from the same inputs with the same time lags: the values of every input, window means
+  around the pixel (up to 30 px for the daily inputs and 38 px for the slow ones) and fire and elevation in the four
+  directions.
+- **Settings:** `checkpoints/xgboost_tuned_all.ubj` (xgboost 3.2.0), 664 trees, depth 9, learning rate 0.0232, minimum
+  child weight 637, column sample 0.15, L1 penalty 8.35, weight power 0.75. The best of a search with 30 trials.
+- **Training:** 2015 to 2018, every third issue day, 4,647,835 rows (per day up to 6,000 fire pixels, 4,000 pixels near fire
+  and 4,000 far from it).
+- **Cost:** the search took 6.3 hours on one 72 core CPU node (building the features not counted). A map of the whole country
+  for one day takes about 46 s of features and 212 s of prediction on such a node.
 
-Scored on the identical national evaluation sample (`6,114,567` pixel-days in 2019; `5,586,896` in 2020). Thresholds and isotonic map fitted on 2019 only.
+## Results
 
-| metric | 2019 (val) | 2020 (test) |
+Thresholds and probability maps fitted on 2019. [2020 is not an untouched test year](../../MODEL_INFO_SHEET.md#read-this-first-2020-is-not-an-untouched-test-set).
+
+| | 2019 (validation) | 2020 (later year) |
 |---|---|---|
-| Pooled AUC-PR | `0.2097` | `0.1254` |
-| Pooled ROC-AUC | `0.9578` | `0.9619` |
-| AUC-PR of new fire | `0.0107` | `0.0065` |
-| Brier skill (isotonic) | `0.129` (`0.108` to `0.150`) | `0.071` (`0.056` to `0.086`) |
-| Deviance explained (McFadden R²) | `0.419` | `0.381` |
-| Fire caught at 2019 best-F2 threshold | `40.2 %` | `29.8 %` |
-| Share of land flagged | `0.114 %` | `0.067 %` |
-| Precision / F2 | `0.192` / `0.330` | `0.140` / `0.243` |
-| Difference vs ConvLSTM (95 % 7-day block CI) | `+0.0006` (`-0.0078` to `+0.0097`) | `+0.0048` (`-0.0004` to `+0.0094`) |
+| pooled AUC-PR | 0.2097 | 0.1254 |
+| pooled ROC-AUC | 0.9578 | 0.9619 |
+| AUC-PR of new fire | 0.0107 | 0.0065 |
+| Brier skill (95 % interval) | 0.129 (0.108 to 0.150) | 0.071 (0.056 to 0.086) |
+| deviance explained | 0.419 | 0.381 |
+| fire caught at the best-F2 threshold, sample | 40.2 % | 29.8 % |
+| land flagged, sample | 0.114 % | 0.067 % |
+| precision and F2 | 0.192 and 0.330 | 0.140 and 0.243 |
+| AUC-PR minus ConvLSTM (95 % interval) | +0.0006 (-0.0078 to +0.0097) | +0.0048 (-0.0004 to +0.0094) |
 
-## 3. Controls and Ablations (2019 Only)
-- **Held-out 2019 days (`279` days excluded from Optuna tuning):** `0.2089` (ConvLSTM `0.2098`).
-- **Fire-inputs-only ablation (`237` features, Trial 18 settings, `822` trees):** `0.1954` on 2019 (`all minus fire` = `+0.0144`, 95 % CI `+0.0083` to `+0.0222`). Not scored on 2020.
-- **Additional-input ablations (2019 only):** observed lightning, lightning climatology, population, road distance, live fuel moisture, and peak wind added no clear gain; burn-date memory added ~2 %.
+Deviance explained is higher than for the networks in both years. It weighs the many low scores, which AUC-PR does not.
+Whether the loss floor of the networks explains the gap has not been tested.
 
-## 4. Known Limitations and 2020 Disclosure
-- **2020 test-set access disclosure:** Optuna Trial 18 was chosen strictly on `70` days of 2019 (`days[::5]`). Across experiments, **four** XGBoost settings had a 2020 score computed: `all_D`, `fire_F`, `pixel_D` (initial 6-config grid, job `4598495`) and Trial 18 `all_OPTUNA` (jobs `4599458`, `4599800`). No setting or threshold was selected on 2020.
-- **Single training run:** no multi-seed spread was computed for XGBoost.
-- **Higher deviance explained (R²):** XGBoost leads on R² (`0.381` vs `0.349`) because R² is log-loss-sensitive to low-risk pixels where ConvLSTM scores are compressed by `soft_neg=0.02`; this is a separate calibration/tail property, not an overall ranking advantage.
-- **Input dependence (2020 permutation):** leans primarily on FRP (`94.0 %` no longer flagged, `-74 %` AUC-PR) and fire history (`84.5 %`, `-58 %`).
+## Tests on 2019 only
+
+- **The 279 days of 2019 not used for the search:** 0.2089 (ConvLSTM 0.2098).
+- **Fire inputs only** (237 features): 0.1954; all inputs minus fire inputs +0.0144 (0.0083 to 0.0222).
+- **More inputs** (lightning, population, roads, fuel moisture, peak wind, observed lightning): no gain; the fuel moisture
+  group lowered AUC-PR by 0.009.
+- **Longer burn memory** (January to September 2019): +0.0034 with six years of burn dates, +0.0022 (not clear of zero) with
+  three.
+
+## What it depends on
+
+Permutation importance on 2020: shuffling fire radiative power changes 94.0 % of the flagged pixels and lowers AUC-PR by
+74 %; fire history changes 84.5 % and lowers it by 58 %. See [docs/importance.md](../importance.md).
+
+## Limits
+
+- Four settings have a 2020 score: three of the first grid and the final one. The final one was chosen on 70 days of 2019,
+  but the search was run after the first grid had been scored on 2020.
+- The inputs it reads include some that were selected on 2020 during early development (see the info sheet).
+- One training run; variation between runs was not measured.
+- 93 % of the fire it catches lies within 3 km of recent fire.
